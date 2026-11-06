@@ -78,6 +78,631 @@
     "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
     "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
    ]
+  },
+  {
+   "date": "2026-10-18",
+   "slug": "mars-transfer",
+   "topic": "How spacecraft reach Mars",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 280.27,
+    "short": 129.47
+   },
+   "files": {
+    "long": "mars-transfer-youtube-16x9.mp4",
+    "short": "mars-transfer-vertical-9x16.mp4",
+    "long-srt": "mars-transfer-youtube-16x9.srt",
+    "long-vtt": "mars-transfer-youtube-16x9.vtt",
+    "short-srt": "mars-transfer-vertical-9x16.srt",
+    "short-vtt": "mars-transfer-vertical-9x16.vtt",
+    "long-sheet": "mars-transfer-youtube-16x9-sheet.jpg",
+    "short-sheet": "mars-transfer-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Basics of Space Flight, Chapter 4: Trajectories <https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/>",
+    "NASA Goddard (D. P. Stern), From Stargazers to Starships: Flight to Mars, the Return Trip <https://pwg.gsfc.nasa.gov/stargaze/Smars3.htm>",
+    "NASA NSSDCA, Mars Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>",
+    "NASA NSSDCA, Earth Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html>",
+    "ESA, Mars moon lander set to launch on 19 October (trend) <https://www.esa.int/Science_Exploration/Space_Science/Mars_moon_lander_set_to_launch_on_19_October>",
+    "NASA Science, NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission (trend) <https://science.nasa.gov/directorates/smd/planetary-science-division/nasa-to-help-unlock-mysteries-of-mars-moons-in-upcoming-mission/>"
+   ]
+  },
+  {
+   "date": "2026-10-19",
+   "slug": "orionid-meteors",
+   "topic": "How shooting stars glow",
+   "palettes": {
+    "16x9": "anie-dark",
+    "9x16": "archie-dark"
+   },
+   "durations": {
+    "long": 299.93,
+    "short": 133.27
+   },
+   "files": {
+    "long": "orionid-meteors-youtube-16x9.mp4",
+    "short": "orionid-meteors-vertical-9x16.mp4",
+    "long-srt": "orionid-meteors-youtube-16x9.srt",
+    "long-vtt": "orionid-meteors-youtube-16x9.vtt",
+    "short-srt": "orionid-meteors-vertical-9x16.srt",
+    "short-vtt": "orionid-meteors-vertical-9x16.vtt",
+    "long-sheet": "orionid-meteors-youtube-16x9-sheet.jpg",
+    "short-sheet": "orionid-meteors-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Orionids <https://science.nasa.gov/solar-system/meteors-meteorites/orionids/>",
+    "American Meteor Society, Meteor FAQs <https://www.amsmeteors.org/faq/>",
+    "American Meteor Society, Fireball FAQs <https://www.amsmeteors.org/fireballs/faqf/>",
+    "NASA Science, Meteors and Meteorites: Facts <https://science.nasa.gov/solar-system/meteors-meteorites/facts/>",
+    "NASA JPL Small-Body Database, 1P/Halley (orbit used for the drawing) <https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1P>",
+    "Space (the space news site), How to see the Orionid meteor shower 2026 peak this week (trend) <https://www.space.com/stargazing/meteor-showers/how-to-see-the-orionid-meteor-shower-2026-peak-this-week-and-when-to-look>"
+   ]
+  },
+  {
+   "date": "2026-10-20",
+   "slug": "telescope-focus",
+   "topic": "How a space telescope focuses",
+   "palettes": {
+    "16x9": "archie-light",
+    "9x16": "mono-light"
+   },
+   "durations": {
+    "long": 303,
+    "short": 138.67
+   },
+   "files": {
+    "long": "telescope-focus-youtube-16x9.mp4",
+    "short": "telescope-focus-vertical-9x16.mp4",
+    "long-srt": "telescope-focus-youtube-16x9.srt",
+    "long-vtt": "telescope-focus-youtube-16x9.vtt",
+    "short-srt": "telescope-focus-vertical-9x16.srt",
+    "short-vtt": "telescope-focus-vertical-9x16.vtt",
+    "long-sheet": "telescope-focus-youtube-16x9-sheet.jpg",
+    "short-sheet": "telescope-focus-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, NASA Roman Team Checks Out Main Instrument, Sharpens Telescope's Focus (14 Oct 2026) <https://science.nasa.gov/blogs/roman/2026/10/14/nasa-roman-team-checks-out-main-instrument-sharpens-telescopes-focus/>",
+    "NASA Science, Roman Space Telescope: The Telescope <https://science.nasa.gov/mission/roman-space-telescope/telescope/>",
+    "NASA Science, Hubble: Optics (the two-mirror Cassegrain design) <https://science.nasa.gov/mission/hubble/observatory/design/optics/>",
+    "NASA Goddard Scientific Visualization Studio, Roman launch narrative: spacecraft overview (light path) <https://svs.gsfc.nasa.gov/vis/a010000/a015000/a015090/Launch_Flash_Talk_Spacecraft_Overview_Narrative.pdf>",
+    "Wikipedia, Cassegrain reflector (pointer: the two-mirror layout) <https://en.wikipedia.org/wiki/Cassegrain_reflector>",
+    "ScienceDaily, the focus result (17 Oct 2026; trend) <https://www.sciencedaily.com/releases/2026/10/261016070630.htm>"
+   ]
+  },
+  {
+   "date": "2026-10-21",
+   "slug": "harness-evolution",
+   "topic": "How an AI agent harness improves itself",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 310.97,
+    "short": 147.11,
+    "x": 131
+   },
+   "files": {
+    "long": "harness-evolution-youtube-16x9.mp4",
+    "short": "harness-evolution-vertical-9x16.mp4",
+    "x": "harness-evolution-x-9x16.mp4",
+    "long-srt": "harness-evolution-youtube-16x9.srt",
+    "long-vtt": "harness-evolution-youtube-16x9.vtt",
+    "short-srt": "harness-evolution-vertical-9x16.srt",
+    "short-vtt": "harness-evolution-vertical-9x16.vtt",
+    "x-srt": "harness-evolution-x-9x16.srt",
+    "x-vtt": "harness-evolution-x-9x16.vtt",
+    "long-sheet": "harness-evolution-youtube-16x9-sheet.jpg",
+    "short-sheet": "harness-evolution-vertical-9x16-sheet.jpg",
+    "x-sheet": "harness-evolution-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 3,
+   "sources": [
+    "arXiv, Harness²: Recursive Agent Harnessing for an Open World (Xu, Chen, CuiZhu et al., Google Cloud AI Research, 9 Oct 2026) <https://arxiv.org/abs/2610.14224>",
+    "GitHub, google-research/harness2 (README: the eight components, parallel and sequential recursion, Apache 2.0, not an officially supported Google product) <https://github.com/google-research/harness2>",
+    "arXiv, ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 6 Oct 2022): the thought-action-observation loop <https://arxiv.org/abs/2210.03629>",
+    "OpenAI developer docs, deprecations page: function calling announced 13 June 2023 <https://developers.openai.com/api/docs/deprecations>",
+    "Anthropic, Introducing the Model Context Protocol (25 Nov 2024): a universal open standard for connecting AI systems to data and tools <https://www.anthropic.com/news/model-context-protocol>",
+    "Anthropic, Building effective agents (19 Dec 2024): the augmented LLM (retrieval, tools, memory) and the agent-computer interface <https://www.anthropic.com/research/building-effective-agents>",
+    "arXiv, SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 6 May 2024): interface design moves agent scores without changing weights <https://arxiv.org/abs/2405.15793>",
+    "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the harness as the system around a base model (the post the paper cites for its Agent = Model + Harness view) <https://lilianweng.github.io/posts/2026-07-04-harness/>",
+    "Hugging Face Papers, Harness² (submitted to Daily Papers 14 Oct 2026; trend only) <https://huggingface.co/papers/2610.14224>",
+    "Trendshift, google-research/harness2 (daily star gains 14-19 Oct 2026; trend only) <https://trendshift.io/repositories/307358>"
+   ]
+  },
+  {
+   "date": "2026-10-22",
+   "slug": "el-nino",
+   "topic": "How El Niño builds in the Pacific",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 319.58,
+    "short": 151.71,
+    "x": 134.6
+   },
+   "files": {
+    "long": "el-nino-youtube-16x9.mp4",
+    "short": "el-nino-vertical-9x16.mp4",
+    "x": "el-nino-x-9x16.mp4",
+    "long-srt": "el-nino-youtube-16x9.srt",
+    "long-vtt": "el-nino-youtube-16x9.vtt",
+    "short-srt": "el-nino-vertical-9x16.srt",
+    "short-vtt": "el-nino-vertical-9x16.vtt",
+    "x-srt": "el-nino-x-9x16.srt",
+    "x-vtt": "el-nino-x-9x16.vtt",
+    "long-sheet": "el-nino-youtube-16x9-sheet.jpg",
+    "short-sheet": "el-nino-vertical-9x16-sheet.jpg",
+    "x-sheet": "el-nino-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NOAA Climate Prediction Center, El Niño/Southern Oscillation (ENSO) Diagnostic Discussion (8 October 2026) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml>",
+    "NOAA Climate Prediction Center, ENSO: Recent Evolution, Current Status and Predictions (19 October 2026) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/lanina/enso_evolution-status-fcsts-web.pdf>",
+    "NOAA Climate Prediction Center, Frequently Asked Questions about El Niño and La Niña (26 April 2012) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ensofaq.shtml>",
+    "NOAA Climate Prediction Center, The ENSO Cycle: Evolution: Low-Level Winds (19 December 2005) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensocycle/cycle_winds.shtml>",
+    "NASA Earth Observatory, NASA Satellites Observe Historic 2026 El Niño (15 October 2026) <https://science.nasa.gov/earth/earth-observatory/nasa-satellites-observe-historic-2026-el-nino/>",
+    "NASA Earth Observatory, El Niño Is Underway (18 June 2026) <https://science.nasa.gov/earth/earth-observatory/el-nino-is-underway/>",
+    "NASA Jet Propulsion Laboratory, NASA-European Sea Level Mission Homes in on El Niño (27 May 2026) <https://www.jpl.nasa.gov/news/nasa-european-sea-level-mission-homes-in-on-el-nino/>",
+    "NASA Sea Level Change Portal, How do satellites measure sea-level change? <https://sealevel.nasa.gov/faq/19/how-do-satellites-measure-sea-level-change/>",
+    "NOAA Pacific Marine Environmental Laboratory, What is El Niño? <https://www.pmel.noaa.gov/elnino/what-is-el-nino>",
+    "NOAA Pacific Marine Environmental Laboratory, Frequently asked questions about El Niño <https://www.pmel.noaa.gov/elnino/faq>",
+    "NOAA PMEL Global Tropical Moored Buoy Array, Moorings <https://www.pmel.noaa.gov/gtmba/moorings>",
+    "NOAA PMEL Publications, Kessler, McPhaden and Weickmann, Forcing of intraseasonal Kelvin waves in the equatorial Pacific (1995) <https://pmel.noaa.gov/pubs/outstand/kess1565/abstract.shtml>",
+    "NOAA National Weather Service JetStream, ENSO Patterns (26 July 2023) <https://www.noaa.gov/jetstream/tropical/enso/enso-patterns>",
+    "NOAA's ENSO Blog (archived), Michelle L'Heureux, Oceanic Kelvin waves: The next polar vortex (22 January 2015) <https://www.climate.gov/news-features/blogs/enso/oceanic-kelvin-waves-next-polar-vortex>",
+    "NOAA's ENSO Blog (archived), Tom Di Liberto, The Walker Circulation: ENSO's atmospheric buddy (1 August 2014) <https://www.climate.gov/news-features/blogs/enso/walker-circulation-ensos-atmospheric-buddy>",
+    "NOAA's climate site (archived), El Niño and La Niña: Frequently asked questions (18 January 2016) <https://www.climate.gov/news-features/understanding-climate/el-ni%C3%B1o-and-la-ni%C3%B1a-frequently-asked-questions>",
+    "The Weather Channel, What a historic super El Niño ahead means for your fall and winter (16 October 2026) <https://weather.com/2026/10/16/news/weather/super-el-nino-update-winter>"
+   ]
+  },
+  {
+   "date": "2026-10-23",
+   "slug": "lava-fountain",
+   "topic": "How a lava fountain fires",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "paletteRule": "needs-colour",
+   "durations": {
+    "long": 307.97,
+    "short": 144.8,
+    "x": 130
+   },
+   "files": {
+    "long": "lava-fountain-youtube-16x9.mp4",
+    "short": "lava-fountain-vertical-9x16.mp4",
+    "x": "lava-fountain-x-9x16.mp4",
+    "long-srt": "lava-fountain-youtube-16x9.srt",
+    "long-vtt": "lava-fountain-youtube-16x9.vtt",
+    "short-srt": "lava-fountain-vertical-9x16.srt",
+    "short-vtt": "lava-fountain-vertical-9x16.vtt",
+    "x-srt": "lava-fountain-x-9x16.srt",
+    "x-vtt": "lava-fountain-x-9x16.vtt",
+    "long-sheet": "lava-fountain-youtube-16x9-sheet.jpg",
+    "short-sheet": "lava-fountain-vertical-9x16-sheet.jpg",
+    "x-sheet": "lava-fountain-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update after lava fountain episode 55 (20 October 2026) <https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-20T18:46:06+00:00>",
+    "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update on lava fountain episode 55 (17 October 2026) <https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-17T15:47:29+00:00>",
+    "USGS Hawaiian Volcano Observatory, Photo and video chronology: Kīlauea summit episode 55 (17 October 2026) <https://www.usgs.gov/observatories/hvo/news/photo-video-chronology-kilauea-summit-episode-55-0>",
+    "USGS Hawaiian Volcano Observatory, Kīlauea summit eruption information and episode table (read 21 October 2026) <https://www.usgs.gov/volcanoes/kilauea/science/eruption-information>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: An intrusion during an eruption at the summit of Kīlauea (1 October 2026) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-intrusion-during-eruption-summit-kilauea>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: The ups and downs of episode forecasting using tilt data (17 September 2026) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-ups-and-downs-episode-forecasting-using-tilt-data>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: Hawaii Five-O! Fifty fountaining episodes at Kīlauea summit (2 July 2026) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-hawaii-five-o-fifty-fountaining-episodes-kilauea-summit>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: Catching up on Kīlauea: 36 episodes and counting (13 November 2025) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-catching-kilauea-36-episodes-and-counting>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: When have lava fountains formed on Kīlauea and what are their hazards? (6 March 2025) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-when-have-lava-fountains-formed-kilauea-and-what-are-their>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: Where is magma stored in Kīlauea? (11 January 2024) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-where-magma-stored-kilauea>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: Tiltmeters measure tiny changes that can have big consequences (27 September 2018) <https://www.usgs.gov/observatories/hvo/news/volcano-watch-tiltmeters-measure-tiny-changes-can-have-big-consequences>",
+    "USGS Hawaiian Volcano Observatory, Volcano Watch: Gases are what drives volcanoes' spectacular fountains (1 October 1993) <https://www.usgs.gov/news/volcano-watch-gases-are-what-drives-volcanoes-spectacular-fountains>",
+    "USGS, Professional Paper 1801 chapter 8: The dynamics of Hawaiian-style eruptions, a century of study (2014) <https://pubs.usgs.gov/pp/1801/downloads/pp1801_Chap8_Mangan.pdf>",
+    "Honolulu Star-Advertiser, Kilauea lava fountaining ends after nearly 6 hours in Halemaumau crater (17 October 2026) <https://www.staradvertiser.com/2026/10/17/breaking-news/lava-fountaining-returns-to-kilaueas-halemaumau-crater-5/>"
+   ]
+  },
+  {
+   "date": "2026-10-25",
+   "slug": "phone-time",
+   "topic": "How your phone knows the time",
+   "palettes": {
+    "16x9": "archie-dark",
+    "9x16": "anie-dark"
+   },
+   "durations": {
+    "long": 297.57,
+    "short": 136.17
+   },
+   "files": {
+    "long": "phone-time-youtube-16x9.mp4",
+    "short": "phone-time-vertical-9x16.mp4",
+    "long-srt": "phone-time-youtube-16x9.srt",
+    "long-vtt": "phone-time-youtube-16x9.vtt",
+    "short-srt": "phone-time-vertical-9x16.srt",
+    "short-vtt": "phone-time-vertical-9x16.vtt",
+    "long-sheet": "phone-time-youtube-16x9-sheet.jpg",
+    "short-sheet": "phone-time-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "BIPM, SI base unit: second <https://www.bipm.org/en/si-base-units/second>",
+    "NIST, Time and Frequency from A to Z: C to Ce (cesium oscillator) <https://www.nist.gov/pml/time-and-frequency-division/popular-links/time-frequency-z/time-and-frequency-z-c-ce>",
+    "NIST, Time and Frequency from A to Z: Ch to Cy (clock) <https://www.nist.gov/pml/time-and-frequency-division/popular-links/time-frequency-z/time-and-frequency-z-ch-cy>",
+    "NIST, Second: The Present <https://www.nist.gov/si-redefinition/second/second-present>",
+    "ITU, Coordinated Universal Time: An overview (P. Tavella, BIPM, 2023) <https://www.itu.int/hub/2023/07/coordinated-universal-time-an-overview/>",
+    "NIST, How is UTC(NIST) related to Coordinated Universal Time (UTC) <https://www.nist.gov/pml/time-and-frequency-division/how-utcnist-related-coordinated-universal-time-utc-international>",
+    "National Physical Laboratory, Time scales <https://www.npl.co.uk/research/time-frequency/time-scales>",
+    "IETF, RFC 5905: Network Time Protocol Version 4 <https://www.rfc-editor.org/rfc/rfc5905>",
+    "IETF, RFC 4330: Simple Network Time Protocol Version 4 <https://www.rfc-editor.org/rfc/rfc4330>",
+    "NIST (A. N. Novick and M. A. Lombardi), Practical Limitations of NTP Time Transfer <https://tf.nist.gov/general/pdf/2776.pdf>",
+    "3GPP, TS 22.042: Network Identity and TimeZone (NITZ), service description <https://www.etsi.org/deliver/etsi_ts/122000_122099/122042/17.00.00_60/ts_122042v170000p.pdf>",
+    "Android Open Source Project, Time overview (time detection and time zones) <https://source.android.com/docs/core/connect/time>",
+    "IEEE and The Open Group, POSIX Base Definitions: Seconds Since the Epoch <https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html>",
+    "IANA, Time Zone Database <https://www.iana.org/time-zones>",
+    "European Parliament and Council, Directive 2000/84/EC on summer-time arrangements <https://www.legislation.gov.uk/eudr/2000/84/pdfs/eudr_20000084_adopted_en.pdf>",
+    "UK Government, The Summer Time Order 2002 <https://www.legislation.gov.uk/uksi/2002/262/made>",
+    "UK Government, When do the clocks change? <https://www.gov.uk/when-do-the-clocks-change>",
+    "IEEE Instrumentation and Measurement Magazine (M. A. Lombardi, NIST), The Evolution of Time Measurement, Part 2: Quartz Clocks <https://tf.nist.gov/general/pdf/2534.pdf>",
+    "Raltron, Tuning Fork Crystal Units, Series R26 (datasheet) <https://www.raltron.com/webproducts/specs/CRYSTAL/R26.pdf>",
+    "Microchip, AT03155: Real-Time-Clock Calibration and Compensation (application note) <http://ww1.microchip.com/downloads/en/appnotes/atmel-42251-rtc-calibration-and-compensation_ap-note_at03155.pdf>"
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "slug": "inkjet-drop",
+   "topic": "How an inkjet fires its drops",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "archie-light"
+   },
+   "durations": {
+    "long": 280.14,
+    "short": 125
+   },
+   "files": {
+    "long": "inkjet-drop-youtube-16x9.mp4",
+    "short": "inkjet-drop-vertical-9x16.mp4",
+    "long-srt": "inkjet-drop-youtube-16x9.srt",
+    "long-vtt": "inkjet-drop-youtube-16x9.vtt",
+    "short-srt": "inkjet-drop-vertical-9x16.srt",
+    "short-vtt": "inkjet-drop-vertical-9x16.vtt",
+    "long-sheet": "inkjet-drop-youtube-16x9-sheet.jpg",
+    "short-sheet": "inkjet-drop-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Transducer Research Foundation (Hilton Head 1996), A Chronology of Thermal Ink-Jet Structures (C. C. Beatty) <https://transducer-research-foundation.org/technical_digests/HiltonHead_1996/hh1996_0200.pdf>",
+    "Annual Review of Materials Research (2010), Inkjet Printing of Functional and Structural Materials (B. Derby), University of Manchester repository <https://pure.manchester.ac.uk/ws/files/174918681/DERBYwithfigures_2017_02_22_19_00_59_UTC_.pdf>",
+    "IOP Publishing, Journal of Physics: Conference Series 105 (2008), Inkjet printing: the physics of manipulating liquid jets and drops (Martin, Hoath, Hutchings) <https://iopscience.iop.org/article/10.1088/1742-6596/105/1/012001/pdf>",
+    "IEEE Journal of Microelectromechanical Systems (2007), One Inch Thermal Bubble Jet Printhead With Laser Structured Integrated Polyimide Nozzle Plate (Lindemann et al.) <https://imtek.uni-freiburg.de/data/lehrstuehle/app/dokumente/publikationen/publpdf2007/lindemann-one-inch-thermal-bubble-jet.pdf>",
+    "Cornell University, Cornell Chronicle (1996), From room temperature to 570 degrees, faster than it takes to read the first word of this headline <https://news.cornell.edu/index%2ephp/node/293141>",
+    "University of Twente (2021), The retraction of jetted slender viscoelastic liquid filaments (Sen et al.), preprint <https://pof-snoeijer.tnw.utwente.nl/Papers/Submitted/Sen2021.pdf>",
+    "American Physical Society, Physical Review Fluids 3, 110504 (2018), Bubble puzzles: From fundamentals to applications (D. Lohse) <https://arxiv.org/pdf/2001.00848>",
+    "US National Nanotechnology Initiative, Just How Small Is Nano? <https://www.nano.gov/about-nanotechnology/just-how-small-is-nano/>",
+    "Science News, Peek into hidden worlds revealed by the 2026 Nikon Small World contest (21 Oct 2026) <https://sciencenews.org/article/nikon-small-world-contest-2026-photos>",
+    "NBC New York, All the small things: photo contest reveals the unseen world around us (21 Oct 2026) <https://www.nbcnewyork.com/news/national-international/nikon-small-world-photo-competition-2026/6561056/>",
+    "Hewlett-Packard Journal (May 1985), Thermodynamics and Hydrodynamics of Thermal Ink Jets (Allen, Meyer, Knight) <https://www.hparchive.com/Journals/HPJ-1985-05.pdf>",
+    "Hewlett-Packard Journal (Oct 1988), Development of a High-Resolution Thermal Inkjet Printhead; DeskJet Printer Chassis and Mechanism Design <https://hparchive.com/Journals/HPJ-1988-10.pdf>",
+    "Hewlett-Packard Journal (Feb 1994), An Inside View of the Drop Generation Process (Canfield) <https://hparchive.com/Journals/HPJ-1994-02.pdf>",
+    "Canon, Inkjet Printers (technology page: nozzles per print-head chip) <https://global.canon/en/technology/canon-tech/tech/ij/>"
+   ]
+  },
+  {
+   "date": "2026-10-27",
+   "slug": "foldable-screen",
+   "topic": "How a folding phone bends",
+   "palettes": {
+    "16x9": "mono-dark",
+    "9x16": "anie-light"
+   },
+   "durations": {
+    "long": 280.5,
+    "short": 123.98
+   },
+   "files": {
+    "long": "foldable-screen-youtube-16x9.mp4",
+    "short": "foldable-screen-vertical-9x16.mp4",
+    "long-srt": "foldable-screen-youtube-16x9.srt",
+    "long-vtt": "foldable-screen-youtube-16x9.vtt",
+    "short-srt": "foldable-screen-vertical-9x16.srt",
+    "short-vtt": "foldable-screen-vertical-9x16.vtt",
+    "long-sheet": "foldable-screen-youtube-16x9-sheet.jpg",
+    "short-sheet": "foldable-screen-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "SPIE, Proceedings Vol. 9083 (2014), Mechanics of flexible electronics and photonics based on inorganic micro- and nanomaterials (Lu, Yang, Qiao), University of Texas at Austin <https://sites.utexas.edu/nanshulu/wp-content/uploads/sites/6035/2021/08/c3.pdf>",
+    "MIT OpenCourseWare, 2.001 Mechanics and Materials I (2006), Lecture 20: Beam Bending <https://www.ocw.mit.edu/courses/2-001-mechanics-materials-i-fall-2006/cdc72a2007bf26b85b8c6ac32c9df1ac_lec18.pdf>",
+    "New Jersey Institute of Technology, MET 301 (2013), Bending of Beam, Lecture 2-1 <https://web.njit.edu/~sengupta/met%20301/Fall%202013/Lecture%202-1.pdf>",
+    "Lehigh University, International Materials Institute (2005), Optical and Photonic Glasses, Lecture 8: Mechanical Properties <https://www.lehigh.edu/imi/teched/OPG/lecture8.pdf>",
+    "MDPI Materials (2025), Thin-Film Encapsulation for OLEDs and Its Advances: Toward Engineering <https://pmc.ncbi.nlm.nih.gov/articles/PMC12251312/>",
+    "IntechOpen (2019), Optically Clear Adhesives for OLED (Abrahamson, Beagi, Salmon, Campbell) <https://www.intechopen.com/chapters/68746>",
+    "MDPI Materials (2022), Analysis on the Mechanical Behavior of Flexible Screens (Niu, Ding, Liu) <https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9032455/fullTextXML>",
+    "Light: Science and Applications (2023), Fabrication of practical deformable displays: advances and challenges (Kim et al.) <https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9984414/fullTextXML>",
+    "Advanced Science (2026), Isosorbide-Based Optically Clear Adhesives With Ultrahigh Transparency and Rapid Strain Recovery for Flexible Displays (Choi et al.) <https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13526423/fullTextXML>",
+    "Soft Science (2024), Towards the optimal design of optically clear adhesives for flexible display (Park et al.) <https://www.oaepublish.com/articles/ss.2024.22>",
+    "European Patent Office, EP 4 391 499 A1 (2024), Foldable Hinge and Electronic Device <https://data.epo.org/publication-server/rest/v1.2/patents/EP4391499NWA1/document.html>",
+    "US National Nanotechnology Initiative, Just How Small Is Nano? <https://www.nano.gov/about-nanotechnology/just-how-small-is-nano/>",
+    "Digital Trends, iPhone Duo's foldable screen is not perfect, after all (22 Oct 2026) <https://www.digitaltrends.com/phones/someone-folded-the-iphone-duo-over-11000-times-and-the-crease-did-exactly-what-many-feared/>",
+    "CTV News (AP), One Tech Tip: dos and don'ts for folding phones (23 Oct 2026) <https://ctvnews.ca/sci-tech/article/one-tech-tip-as-apples-duo-phone-is-released-here-are-dos-and-donts-for-folding-phones>",
+    "Samsung Display Newsroom (2020), UTG (Ultra Thin Glass), Display Terminology 57 <https://news.samsungdisplay.com/23582>",
+    "Samsung Display Newsroom (2025), foldable OLED 2.5 times stronger <https://news.samsungdisplay.com/34357?type=main>",
+    "Samsung Display Newsroom (2020), foldable OLED with a 1.4R curvature <https://news.samsungdisplay.com/24427>",
+    "SCHOTT, Solutions magazine 1-2022, No more shattered screens <https://www.schott.com/en-tw/solutions-magazine/edition-1-2022/no-more-shattered-screens>"
+   ]
+  },
+  {
+   "date": "2026-10-30",
+   "slug": "robot-umpire",
+   "topic": "How a robot umpire calls a strike",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 301.5,
+    "short": 121.4
+   },
+   "files": {
+    "long": "robot-umpire-youtube-16x9.mp4",
+    "short": "robot-umpire-vertical-9x16.mp4",
+    "long-srt": "robot-umpire-youtube-16x9.srt",
+    "long-vtt": "robot-umpire-youtube-16x9.vtt",
+    "short-srt": "robot-umpire-vertical-9x16.srt",
+    "short-vtt": "robot-umpire-vertical-9x16.vtt",
+    "long-sheet": "robot-umpire-youtube-16x9-sheet.jpg",
+    "short-sheet": "robot-umpire-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Major League Baseball, press release: MLB announces ABS Challenge System coming to the Major Leagues beginning in the 2026 season <https://www.mlb.com/press-release/press-release-mlb-announces-abs-challenge-system-coming-to-the-major-leagues-beginning-in-the-2026-season>",
+    "Baseball Savant (MLB), ABS Dashboard <https://baseballsavant.mlb.com/abs>",
+    "Major League Baseball, 5 things fans need to know about ABS Challenge System (2026) <https://www.mlb.com/news/abs-challenge-system-2026-mlb-season-overview>",
+    "Sports Illustrated, How the ABS challenge system works (2026) <https://www.si.com/mlb/how-abs-challenge-system-works>",
+    "The Physics Teacher, Vol. 47 (2009), The Anatomy of a Pitch: Doing Physics with PITCHf/x Data (Kagan), California State University, Chico <https://physics.csuchico.edu/baseball/Pubs/PitchFX.pdf>",
+    "University of Illinois Grainger College of Engineering (2012), The Knuckleball Mystique (Nathan) <https://grainger.illinois.edu/news/stories/2012-06-19-knuckleball-mystique-using-pitchfx-distinguish-perception-reality>",
+    "The Hardball Times (2020), There's Lots of Physics To Do Now That Hawk-Eye Is Up and Running (Kagan) <https://tht.fangraphs.com/theres-lots-of-physics-to-do-now-that-hawk-eye-is-up-and-running>",
+    "Exploratorium, Biological Baseball (Carlson) <https://annex.exploratorium.edu/baseball/articles/biological-baseball.html>",
+    "Major League Baseball, Brewers get measured for ABS challenge system (2026) <https://www.mlb.com/news/brewers-get-measured-for-abs-challenge-system>",
+    "Mondaq (2026), How The Hawk-Eye System And Intellectual Property Are Reshaping Baseball Officiating <https://webiis08.mondaq.com/uk/patent/1779756/how-the-hawkeye-system-and-intellectual-property-are-reshaping-baseball-officiating>",
+    "AP via WSLS, World Series MVP's .381 average and 10 ABS overturns (28 Oct 2026) <https://www.wsls.com/sports/2026/10/29/milwaukees-william-contreras-wins-world-series-mvp-with-381-average-10-abs-overturns/>",
+    "CNN, Game 4 live coverage of the World Series (28 Oct 2026) <https://www.cnn.com/2026/10/28/sport/live-news/game-4-world-series>",
+    "Heavy, a catcher's perfect night of ABS challenges in Game 3 (27 Oct 2026) <https://heavy.com/sports/mlb/milwaukee-brewers/william-contreras-abs-challenges-world-series/>",
+    "Major League Baseball, video: the first World Series ABS challenge (23 Oct 2026) <https://www.mlb.com/video/jacob-misiorowski-called-strike-to-victor-mesa-jr-capture-review>"
+   ]
+  },
+  {
+   "date": "2026-10-31",
+   "slug": "giant-pumpkin",
+   "topic": "How a giant pumpkin gets so heavy",
+   "palettes": {
+    "16x9": "anie-dark",
+    "9x16": "archie-dark"
+   },
+   "durations": {
+    "long": 301.17,
+    "short": 124.53
+   },
+   "files": {
+    "long": "giant-pumpkin-youtube-16x9.mp4",
+    "short": "giant-pumpkin-vertical-9x16.mp4",
+    "long-srt": "giant-pumpkin-youtube-16x9.srt",
+    "long-vtt": "giant-pumpkin-youtube-16x9.vtt",
+    "short-srt": "giant-pumpkin-vertical-9x16.srt",
+    "short-vtt": "giant-pumpkin-vertical-9x16.vtt",
+    "long-sheet": "giant-pumpkin-youtube-16x9-sheet.jpg",
+    "short-sheet": "giant-pumpkin-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Science News Explores (2020), Here's how giant pumpkins get so big (Brookshire) <https://www.snexplores.org/article/heres-how-giant-pumpkins-get-so-big>",
+    "Smithsonian Magazine (2015), The Secret to Growing the World's Largest Pumpkin (Wei-Haas) <https://www.smithsonianmag.com/science-nature/surprising-science-giant-pumpkins-180957099/>",
+    "OpenStax, Biology 2e (Rice University), 30.5 Transport of Water and Solutes in Plants <https://openstax.org/books/biology-2e/pages/30-5-transport-of-water-and-solutes-in-plants>",
+    "OpenStax, Biology 2e (Rice University), 8.1 Overview of Photosynthesis <https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis>",
+    "Guinness World Records, Heaviest pumpkin <https://www.guinnessworldrecords.com/world-records/heaviest-pumpkin>",
+    "Plant, Cell & Environment (2015), The making of giant pumpkins: how selective breeding changed the phloem of Cucurbita maxima from source to sink (Savage, Haines and Holbrook), abstract at the US National Library of Medicine <https://pubmed.ncbi.nlm.nih.gov/25546629/>",
+    "University of Georgia Cooperative Extension, Water at UGA (2025), Bonus Water Fun Fact: Halloween Edition (Hawkins) <https://site.extension.uga.edu/water/?p=1493>",
+    "MassLive via Yahoo News, A 3,156-pound jack-o'-lantern unveiled in Salem just set a new world record (28 Oct 2026) <https://www.yahoo.com/news/articles/3-156-pound-jack-o-172059279.html>",
+    "Boston Globe Media, a world-record jack-o'-lantern debuts in Salem (28 Oct 2026) <https://www.boston.com/news/local-news/2026/10/28/chicken-finger-king-debuts-world-record-jack-o-lantern-in-salem/>"
+   ]
+  },
+  {
+   "date": "2026-11-01",
+   "slug": "earth-tilt",
+   "topic": "How Earth's tilt shortens the days",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "archie-light"
+   },
+   "durations": {
+    "long": 303.2,
+    "short": 122.4
+   },
+   "files": {
+    "long": "earth-tilt-youtube-16x9.mp4",
+    "short": "earth-tilt-vertical-9x16.mp4",
+    "long-srt": "earth-tilt-youtube-16x9.srt",
+    "long-vtt": "earth-tilt-youtube-16x9.vtt",
+    "short-srt": "earth-tilt-vertical-9x16.srt",
+    "short-vtt": "earth-tilt-vertical-9x16.vtt",
+    "long-sheet": "earth-tilt-youtube-16x9-sheet.jpg",
+    "short-sheet": "earth-tilt-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Space Place, What Causes the Seasons? <https://spaceplace.nasa.gov/seasons/en/>",
+    "National Weather Service (Cleveland office), The Seasons, the Equinox, and the Solstices <https://www.weather.gov/cle/seasons>",
+    "NOAA Global Monitoring Laboratory, General Solar Position Calculations (sunrise and sunset) <https://gml.noaa.gov/grad/solcalc/solareqns.PDF>",
+    "NIST (National Institute of Standards and Technology), Daylight Saving Time Rules <https://www.nist.gov/pml/div688/dst.cfm>",
+    "NASA Goddard, From Stargazers to Starships: The Angle of the Sun's Rays (Stern) <https://pwg.gsfc.nasa.gov/stargaze/Sunangle.htm>",
+    "My NASA Data (NASA Langley), Awenasa Goes to Camp! Lesson Plan: sunlight's angle and the seasons <https://mynasadata.larc.nasa.gov/sites/default/files/2025-11/Awenasa%20Goes%20to%20Camp%20Lesson%20Plan.pdf>",
+    "ABC7 Los Angeles, Daylight saving time 2026 ending: when to fall back (30 Oct 2026) <https://abc7.com/story/daylight-saving-time-2026-ending-when-fall-back/19913454/>"
+   ]
+  },
+  {
+   "date": "2026-11-02",
+   "slug": "solar-array",
+   "topic": "How a space station solar array unrolls",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 287.97,
+    "short": 133.13
+   },
+   "files": {
+    "long": "solar-array-youtube-16x9.mp4",
+    "short": "solar-array-vertical-9x16.mp4",
+    "long-srt": "solar-array-youtube-16x9.srt",
+    "long-vtt": "solar-array-youtube-16x9.vtt",
+    "short-srt": "solar-array-vertical-9x16.srt",
+    "short-vtt": "solar-array-vertical-9x16.vtt",
+    "long-sheet": "solar-array-youtube-16x9-sheet.jpg",
+    "short-sheet": "solar-array-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA, Space Station blog: Spacewalkers Install Roll-Out Solar Array for Power Generation (29 Oct 2026) <https://www.nasa.gov/blogs/spacestation/2026/10/29/spacewalkers-install-roll-out-solar-arrays-for-power-generation/>",
+    "Spaceflight Now, NASA nears end of space station solar array upgrade with Oct. 29 and Nov. 5 spacewalks (28 Oct 2026) <https://spaceflightnow.com/2026/10/28/nasa-nears-end-of-space-station-solar-array-upgrade-with-oct-29-and-nov-5-spacewalks/>",
+    "Spaceflight Now, Spacewalking astronauts unfurl upgraded solar array to boost space station power (29 Oct 2026) <https://spaceflightnow.com/2026/10/29/spacewalking-astronauts-unfurl-upgraded-solar-array-to-boost-space-station-power/>",
+    "NASA Technical Reports Server, Structural Analysis Methods for the Roll-Out Solar Array Flight Experiment (Chamberlain, Kiefer and Banik; NASA Langley, Deployable Space Systems and the Air Force Research Laboratory) <https://ntrs.nasa.gov/api/citations/20200002441/downloads/20200002441.pdf>",
+    "US Department of Energy, Solar Photovoltaic Cell Basics <https://www.energy.gov/cmei/systems/solar-photovoltaic-cell-basics>"
+   ]
+  },
+  {
+   "date": "2026-11-03",
+   "slug": "typhoon",
+   "topic": "How a typhoon spins up",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 293.1,
+    "short": 131.63
+   },
+   "files": {
+    "long": "typhoon-youtube-16x9.mp4",
+    "short": "typhoon-vertical-9x16.mp4",
+    "long-srt": "typhoon-youtube-16x9.srt",
+    "long-vtt": "typhoon-youtube-16x9.vtt",
+    "short-srt": "typhoon-vertical-9x16.srt",
+    "short-vtt": "typhoon-vertical-9x16.vtt",
+    "long-sheet": "typhoon-youtube-16x9-sheet.jpg",
+    "short-sheet": "typhoon-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "RNZ Pacific, Super Typhoon In-fa: Marianas braces for fifth major storm (30 Oct 2026) <https://www.rnz.co.nz/news/pacific/2235442/super-typhoon-in-fa-marianas-braces-for-fifth-major-storm>",
+    "NOAA National Ocean Service, How do hurricanes form? <https://oceanservice.noaa.gov/facts/how-hurricanes-form.html>",
+    "NASA Space Place, How Do Hurricanes Form? <https://spaceplace.nasa.gov/hurricanes/en/>",
+    "University of British Columbia, Practical Meteorology (R. Stull), Chapter 16: Tropical Cyclones <https://www.eoas.ubc.ca/books/Practical_Meteorology/prmet102/Ch16-TropCycl-v102.pdf>",
+    "NOAA National Weather Service JetStream, Tropical Cyclone Structure <https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure>",
+    "Marianas Variety, Typhoon Warning issued for 3 Northern Islands; damaging winds could start Friday (29 Oct 2026) <https://www.mvariety.com/news/local/typhoon-warning-issued-for-3-northern-islands-damaging-winds-could-start-friday/article_4e31b1dc-a047-4379-ab57-c83c994b94ee.html>"
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "slug": "voyager-power",
+   "topic": "How Voyager makes power from heat",
+   "palettes": {
+    "16x9": "archie-dark",
+    "9x16": "anie-dark"
+   },
+   "durations": {
+    "long": 287.27,
+    "short": 123.73
+   },
+   "files": {
+    "long": "voyager-power-youtube-16x9.mp4",
+    "short": "voyager-power-vertical-9x16.mp4",
+    "long-srt": "voyager-power-youtube-16x9.srt",
+    "long-vtt": "voyager-power-youtube-16x9.vtt",
+    "short-srt": "voyager-power-vertical-9x16.srt",
+    "short-vtt": "voyager-power-vertical-9x16.vtt",
+    "long-sheet": "voyager-power-youtube-16x9-sheet.jpg",
+    "short-sheet": "voyager-power-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "ScienceDaily, from NASA's Jet Propulsion Laboratory: NASA's Voyager 1 is about to reach a historic one-light-day milestone (3 Nov 2026) <https://www.sciencedaily.com/releases/2026/11/261103003152.htm>",
+    "NASA Science, Voyager blog: NASA Engineers Help Prolong Voyager 2's Science Mission (4 Aug 2026) <https://science.nasa.gov/blogs/voyager/2026/08/04/nasa-engineers-help-prolong-voyager-2s-science-mission/>",
+    "NASA Science, Cassini's Radioisotope Thermoelectric Generators (RTGs) <https://science.nasa.gov/mission/cassini/radioisotope-thermoelectric-generator>",
+    "NASA, Multi-Mission Radioisotope Thermoelectric Generator (MMRTG) fact sheet <https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf>",
+    "NASA Science, About Plutonium-238 <https://science.nasa.gov/about-plutonium-238/>",
+    "NASA Science, Voyager's Multi-Hundred Watt Radioisotope Thermoelectric Generator (MHW-RTG) <https://science.nasa.gov/resource/voyagers-radioisotope-thermoelectric-generator-rtg-2/>",
+    "NASA Jet Propulsion Laboratory, Education: Calculating Solar Power in Space <https://www.jpl.nasa.gov/edu/resources/lesson-plan/calculating-solar-power-in-space/>",
+    "NASA Science, Voyager: The Spacecraft <https://science.nasa.gov/mission/voyager/spacecraft>",
+    "NASA Science, Plutonium-238 fact sheet (Radioisotope Power Systems) <https://science.nasa.gov/wp-content/uploads/2024/02/app-rps-pu-238-fs-12-10-12-2.pdf>",
+    "NASA Science, Voyager 1: What Is a Light-Day? <https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/>",
+    "NASA Planetary Data System, Voyager 1 host catalog (spacecraft power) <https://pds.nasa.gov/data/pds3/releases/latest/2020/202010-ppi/zzold/hostVG1.CAT>"
+   ]
+  },
+  {
+   "date": "2026-11-05",
+   "slug": "polar-vortex",
+   "topic": "How the polar vortex breaks down",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "archie-light"
+   },
+   "durations": {
+    "long": 301.67,
+    "short": 133.48
+   },
+   "files": {
+    "long": "polar-vortex-youtube-16x9.mp4",
+    "short": "polar-vortex-vertical-9x16.mp4",
+    "long-srt": "polar-vortex-youtube-16x9.srt",
+    "long-vtt": "polar-vortex-youtube-16x9.vtt",
+    "short-srt": "polar-vortex-vertical-9x16.srt",
+    "short-vtt": "polar-vortex-vertical-9x16.vtt",
+    "long-sheet": "polar-vortex-youtube-16x9-sheet.jpg",
+    "short-sheet": "polar-vortex-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Met Office blog, Deep dive: Could changes high above the Arctic influence the UK's weather? (4 Nov 2026) <https://www.metoffice.gov.uk/blog/2026/deep-dive-could-changes-high-above-the-arctic-influence-the-uks-weather>",
+    "NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026; the page is replaced each month) <https://www.cpc.ncep.noaa.gov/products/predictions/long_range/fxus07.html>",
+    "NOAA NWS Bismarck, Sudden Stratospheric Warming Events <https://www.weather.gov/bis/sudden_stratospheric_warming_events>",
+    "NOAA Climate, Understanding the Arctic polar vortex <https://www.climate.gov/news-features/understanding-climate/understanding-arctic-polar-vortex>",
+    "NOAA Climate ENSO Blog, On the sudden stratospheric warming and polar vortex of early 2021 <https://www.climate.gov/news-features/blogs/enso/sudden-stratospheric-warming-and-polar-vortex-early-2021>",
+    "NOAA Climate Polar Vortex Blog, Welcome to the Polar Vortex Blog! <https://www.climate.gov/news-features/blogs/polar-vortex/welcome-polar-vortex-blog>",
+    "NOAA Climate Polar Vortex Blog, The stratosphere is talking down to the troposphere, but will it listen? <https://www.climate.gov/news-features/blogs/polar-vortex/stratosphere-talking-down-troposphere-will-it-listen>",
+    "NOAA Climate Polar Vortex Blog, Predicting the chances of a polar vortex disruption this winter <https://www.climate.gov/news-features/blogs/polar-vortex/predicting-chances-polar-vortex-disruption-winter>",
+    "Met Office, Sudden Stratospheric Warming (Learn about weather) <https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/wind/sudden-stratospheric-warming>",
+    "Met Office blog, What is a Sudden Stratospheric Warming? (17 Nov 2025) <https://www.metoffice.gov.uk/blog/2025/what-is-sudden-stratospheric-warming>",
+    "Met Office blog, New year begins with a sudden stratospheric warming (5 Jan 2021) <https://www.metoffice.gov.uk/blog/2021/new-year-begins-with-a-sudden-stratospheric-warming>",
+    "NASA Goddard Space Flight Center, Ozone Watch: What is a Polar Stratospheric Warming? <https://ozonewatch.gsfc.nasa.gov/facts/warming_NH.html>",
+    "NASA Goddard Space Flight Center, Ozone Watch: What is the Polar Vortex? <https://ozonewatch.gsfc.nasa.gov/facts/vortex_NH.html>",
+    "Hong Kong Observatory, A Brief Discussion on the Polar Vortex and Sudden Stratospheric Warmings <https://www.hko.gov.hk/en/education/climate/general-climatology/00776-a-brief-discussion-on-the-polar-vortex-and-sudden-stratospheric-warmings.html>"
+   ]
   }
  ]
 }
