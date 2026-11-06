@@ -269,16 +269,16 @@ const idle = (b: Clock, t: number) => { const s = state(b, t); return s.th.map((
 const beats: Record<string, BeatDef> = {
   hook: {
     acc: 'power',
-    text: 'This week, scans cracked the code of a 400-year-old padlock found on a Welsh beach. Here’s how a lock like it works.',
-    short: 'This week, scans cracked the code of a 400-year-old padlock found on a Welsh beach. Here’s how it works.',
+    text: 'Scans have cracked the code of a 400-year-old padlock found on a Welsh beach. Here’s how a lock like it works.',
+    short: 'Scans have cracked the code of a 400-year-old padlock found on a Welsh beach. Here’s how one works.',
     shot: C.wide,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), undefined, { th: idle(b, t) }); },
   },
   parts: {
     acc: 'power',
-    text: 'Its body is four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
-    short: 'Its body is four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
+    text: 'Its body has four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
+    short: 'Its body has four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
     shot: C.wide,
     items: [NTS, { id: 'rg', text: 'LETTER RINGS', at: 1.2 }, { id: 'sk', text: 'SHACKLE', at: 2.4 }],
     view: (b, t) => {
@@ -302,7 +302,7 @@ const beats: Record<string, BeatDef> = {
   locked: {
     acc: 'signal',
     text: 'Turn any ring wrong, and its notch is out of line: the tooth catches on solid metal, and the bar can’t slide out.',
-    short: 'Turn any ring wrong, and its tooth catches on solid metal: the bar can’t slide out.',
+    short: 'Turn any ring wrong, and the tooth catches on solid metal: the bar can’t slide out.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'ss', text: 'SIDE SECTION', phase: 'reveal', at: .5, until: 'read' }, { id: 'ct2', text: 'CAUGHT', at: 1.2 }],
     view: (b, t) => {
@@ -337,7 +337,7 @@ const beats: Record<string, BeatDef> = {
   },
   stuck: {
     acc: 'power',
-    text: 'This lock had lain shut for centuries. Nobody who tried could find its code, and grit inside made turning the rings risky.',
+    text: 'This lock had lain shut for centuries. Nobody who tried could find its code, and with grit inside, trying codes risked damage.',
     shot: C.wide,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c)); },
@@ -356,7 +356,7 @@ const beats: Record<string, BeatDef> = {
   },
   slices: {
     acc: 'signal',
-    text: 'A computer builds the images into slices and a 3D picture, showing exactly where each ring’s notch sits.',
+    text: 'A computer builds the images into slices and a 3D picture, showing where each ring’s notch sits.',
     short: 'A computer builds them into slices and a 3D picture, showing where each ring’s notch sits.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'sc', text: 'ONE SLICE', phase: 'reveal', at: .5, until: 'read' }, { id: 'nn', text: 'NOTCH', at: 1.2 }],
@@ -368,8 +368,8 @@ const beats: Record<string, BeatDef> = {
   },
   read: {
     acc: 'power',
-    text: 'Match each notch to the letter beside it, and you have the code. For this lock, it spelled ANCE.',
-    short: 'Match each notch to the letter beside it, and you have the code: ANCE.',
+    text: 'Match each notch to the letter it lines up with, and you have the code. For this lock, it spelled ANCE.',
+    short: 'Match each notch to the letter it lines up with: the code is ANCE.',
     shot: C.close,
     items: [NTS, { id: 'an', text: 'A · N · C · E', at: 1.2 }],
     view: (b, t) => {
@@ -380,7 +380,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-rings': {
     acc: 'power',
-    text: 'A combination padlock is a stack of rings, each with a notch inside, and a key-like bar with a tooth in each.',
+    text: 'A letter padlock is a stack of rings, each with a notch inside, and a key-like bar with a tooth in each.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'rings'); },
   },
