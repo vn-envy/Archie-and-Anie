@@ -131,9 +131,9 @@ function sideIn(C0: number[], R: number, t: number, slideK: number, aligned: boo
   const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R, st = col('structure', 'stroke');
   const fill0 = K.mixHex(page().surface, page().ink, .22), hl = col('power', 'face', 'lit'), tc = K.markOn('signal', page().surface, 3.4);
   let s = '';
-  const w = .34, x0 = -.72;
+  const w = .34, x0 = -.72, hit = aligned.every(Boolean) ? 0 : clamp((slideK - .8) / .2);
   for (let i = 0; i < 4; i++) {
-    const a = x0 + i * (w + .06), b = a + w, fill = aligned[i] ? fill0 : hl;
+    const a = x0 + i * (w + .06), b = a + w, fill = aligned[i] ? fill0 : K.mixHex(K.mixHex(fill0, hl, .5), hl, hit);
     // the ring's top section: outer part solid; the inner edge has a groove the tooth rides in, or a gap right
     // through when its notch is at the top
     s += pathEl([[X(a), Y(-.7)], [X(b), Y(-.7)], [X(b), Y(-.36)], [X(a), Y(-.36)]], st, 2, { close: true, fill });
@@ -298,7 +298,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'or', text: 'ONE RING, FACE ON', phase: 'reveal', at: .5, until: 'read' }, { id: 'nt', text: 'NOTCH', at: 1.2 }, { id: 'tt', text: 'TOOTH', at: 2.4 }],
     view: (b, t) => {
-      const c = b.cam(t), tn = has(b, 'nt') ? b.at('nt') : b.b, th = -Math.PI / 2 + Math.max(0, tn - t) * .55;
+      const c = b.cam(t), tn = has(b, 'nt') ? b.at('nt') : b.b, th = -Math.PI / 2 + Math.max(0, tn - t) * .55 + .45 * Math.sin(Math.max(0, t - tn) * 1.3) * clamp((t - tn) / 1);
       const over = ntsTag(b, t) + magnifier(b, t, c, P3(UC[2], Math.PI * .25, RO), 'ring', 'or', { th }) + magTag(b, 'or', t) + sideTag(b, 'nt', t, -1, .1) + sideTag(b, 'tt', t, 1, -.45);
       return view(b, t, c, over, capBub());
     },
@@ -335,7 +335,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'op', text: 'OPEN', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), s = state(b, t);
-      const over = ntsTag(b, t) + lab(b, 'op', t, c, [SX + s.slide, 0, ZA + SY * .6], [30, 170], [50, 130], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'op', t, c, [EP + EPT, 0, ZA - ER * .7], [-40, 150], [-40, 150], 'end', 'end');
       return view(b, t, c, over, blockCap(c), 'shackle');
     },
   },
