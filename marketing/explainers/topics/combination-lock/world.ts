@@ -300,7 +300,9 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t), tn = has(b, 'nt') ? b.at('nt') : b.b, th = -Math.PI / 2 + Math.max(0, tn - t) * .55 + .45 * Math.sin(Math.max(0, t - tn) * 1.3) * clamp((t - tn) / 1);
       const over = ntsTag(b, t) + magnifier(b, t, c, P3(UC[2], Math.PI * .25, RO), 'ring', 'or', { th }) + magTag(b, 'or', t) + sideTag(b, 'nt', t, -1, .1) + sideTag(b, 'tt', t, 1, -.45);
-      return view(b, t, c, over, capBub());
+      // once the ring settles, a slow light runs along the four rings: every ring has its own notch and tooth
+      const env = clamp((t - tn) / 1.5) * (1 - clamp((t - b.b + 1.5) / 1.5)), rl = [0, 1, 2, 3].map(i => env * (.5 + .5 * Math.cos(2 * Math.PI * ((t - tn) / 5 - i / 4))));
+      return view(b, t, c, over, capBub(), undefined, { rl });
     },
   },
   locked: {
