@@ -703,6 +703,46 @@
     "NASA Goddard Space Flight Center, Ozone Watch: What is the Polar Vortex? <https://ozonewatch.gsfc.nasa.gov/facts/vortex_NH.html>",
     "Hong Kong Observatory, A Brief Discussion on the Polar Vortex and Sudden Stratospheric Warmings <https://www.hko.gov.hk/en/education/climate/general-climatology/00776-a-brief-discussion-on-the-polar-vortex-and-sudden-stratospheric-warmings.html>"
    ]
+  },
+  {
+   "date": "2026-11-06",
+   "slug": "combination-lock",
+   "topic": "How a combination padlock opens",
+   "palettes": {
+    "16x9": "mono-dark",
+    "9x16": "anie-light"
+   },
+   "durations": {
+    "long": 280.4,
+    "short": 125.92
+   },
+   "files": {
+    "long": "combination-lock-youtube-16x9.mp4",
+    "short": "combination-lock-vertical-9x16.mp4",
+    "long-srt": "combination-lock-youtube-16x9.srt",
+    "long-vtt": "combination-lock-youtube-16x9.vtt",
+    "short-srt": "combination-lock-vertical-9x16.srt",
+    "short-vtt": "combination-lock-vertical-9x16.vtt",
+    "long-sheet": "combination-lock-youtube-16x9-sheet.jpg",
+    "short-sheet": "combination-lock-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Museum Wales and Cardiff University, CT Scans Help Unlock 400-Year-Old Mystery (4 Nov 2026) <https://press.museum.wales/news/ct-scans-help-unlock-400-year-old-mystery>",
+    "BBC News Wales, Code cracked for shipwreck padlock solving 400-year-old mystery (3 Nov 2026) <https://www.bbc.co.uk/news/articles/c69qz9jzq4jro>",
+    "Live Science, Cryptic padlock from a 400-year-old shipwreck finally opened, but it leaves a mystery (5 Nov 2026) <https://www.livescience.com/archaeology/cryptic-padlock-from-a-400-year-old-shipwreck-finally-opened-but-it-leaves-a-mystery>",
+    "Gizmodo, A Smugglers' Padlock Stayed Locked for 400 Years, and Scientists Just Cracked Its Code (5 Nov 2026) <https://gizmodo.com/a-smugglers-padlock-stayed-locked-for-400-years-and-scientists-just-cracked-its-code-2000835694>",
+    "ZME Science, Scientists Used CT and Finally Opened a 400-Year-Old Lock From a Welsh Shipwreck (5 Nov 2026) <https://www.zmescience.com/science/news-science/scientists-used-ct-and-finally-opened-a-400-year-old-lock-from-a-welsh-shipwreck/>",
+    "Museum Wales Collections Online, Post-Medieval copper alloy combination lock (2025.17H/2.6) <https://museum.wales/collections/online/object/f33a582e-7d7d-35f0-8011-f0cac35e8aba>",
+    "Museum Wales press office, Shipwrecked Treasures Displayed in New Exhibition in Swansea (26 Jun 2026) <https://press.museum.wales/news/shipwrecked-treasures-displayed-in-new-exhibition-in-swansea>",
+    "Victoria and Albert Museum, Padlock, brass, France, about 1780 (M.11-1991) <https://collections.vam.ac.uk/item/O374312/>",
+    "Portable Antiquities Scheme, letter-combination padlock record SUSS-BF6BE2 <https://finds.org.uk/database/artefacts/record/id/529010>",
+    "Wikipedia, Combination lock (background) <https://en.wikipedia.org/wiki/Combination_lock>",
+    "NIH National Institute of Biomedical Imaging and Bioengineering, Computed Tomography (CT) <https://www.nibib.nih.gov/science-education/science-topics/computed-tomography-ct>",
+    "Stanford University MicroCT Facility, Interaction of X-Rays with Matter <https://mct.stanford.edu/about-microct/interaction-x-rays-matter>",
+    "Stanford University MicroCT Facility, Generating an Image <https://mct.stanford.edu/about-microct/generating-image>"
+   ]
   }
  ]
 }
