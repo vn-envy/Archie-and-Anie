@@ -20,7 +20,7 @@ const UC = [-1.05, -.35, .35, 1.05];                  // the rings' centres alon
 const EP = 1.5, EPT = .16, ER = 1.1;                  // the end plates: position (+-u), thickness, radius
 const ZA = 1.7;                                       // the lock's axis height above the display block
 const SH = .12, SX = 2.25, SY = 1.95, SL = -1.95;     // the shackle: bar radius, its right leg, its top, its left leg
-type WS = { lit?: string; litK?: number; th?: number[]; slide?: number; ct?: number; gu?: number; slice?: number; spin?: number };
+type WS = { lit?: string; litK?: number; rl?: number[]; th?: number[]; slide?: number; ct?: number; gu?: number; slice?: number; spin?: number };
 
 const cyl = (c: Cam, a: V3, b: V3, r: number, role: string, state = 'normal', op?: number) => K.em(K.cylAxis(a, b, r), c, role, state, op === undefined ? {} : { op });
 const P3 = (u: number, phi: number, r: number): V3 => [u, r * Math.cos(phi), ZA + r * Math.sin(phi)];
@@ -91,7 +91,7 @@ function draw(v: View, t: number) {
   let s = block(c) + scanner(c, ws, t, false);
   // the left end plate, the rings back to front, the right end plate, then the shackle
   s += cyl(c, [-EP - EPT, 0, ZA], [-EP, 0, ZA], ER, 'structure', 'normal') + (lk('plates') > .003 ? cyl(c, [-EP - EPT, 0, ZA], [-EP, 0, ZA], ER, 'structure', 'lit', lk('plates')) : '');
-  for (let i = 0; i < 4; i++) s += ring(c, i, th[i], lk('rings') || (ws.lit === 'ring' + i ? (ws.litK ?? 1) : 0));
+  for (let i = 0; i < 4; i++) s += ring(c, i, th[i], Math.max(lk('rings'), ws.rl ? ws.rl[i] : 0));
   s += cyl(c, [EP, 0, ZA], [EP + EPT, 0, ZA], ER, 'structure', 'normal') + (lk('plates') > .003 ? cyl(c, [EP, 0, ZA], [EP + EPT, 0, ZA], ER, 'structure', 'lit', lk('plates')) : '');
   s += shackle(c, s0, lk('shackle'));
   s += slicePlane(c, ws) + scanner(c, ws, t, true);
@@ -384,8 +384,10 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => {
       // the rings swing round and back (each its own way), so the recap moves; they start and end where the beats around them do
+      // and a slow wave of light runs along the four rings, one after another
       const c = b.cam(t), f = Math.sin(Math.PI * clamp((t - b.a) / Math.max(1, b.b - b.a))) ** 2, sp = [1.7, -1.4, 1.2, -1.6];
-      return view(b, t, c, ntsTag(b, t), blockCap(c), 'rings', { th: state(b, t).th.map((v, i) => v + sp[i] * f) });
+      const env = clamp((t - b.a) / 1.5) * (1 - clamp((t - b.b + 1.5) / 1.5)), rl = [0, 1, 2, 3].map(i => env * (.5 + .5 * Math.cos(2 * Math.PI * ((t - b.a) / 5 - i / 4))));
+      return view(b, t, c, ntsTag(b, t), blockCap(c), undefined, { th: state(b, t).th.map((v, i) => v + sp[i] * f), rl });
     },
   },
   'r-open': {
