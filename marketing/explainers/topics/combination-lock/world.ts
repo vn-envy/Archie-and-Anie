@@ -242,7 +242,7 @@ const act = (b: Clock, t: number, id: string, d = 3, after = 1.25) => { const t0
 /** the beat's own change runs as its action; everything else blends in from the beat before over the camera move */
 const ACT: Record<string, { id: string; d: number; kind: string }> = {
   code: { id: 'cd', d: 4, kind: 'turning' }, open: { id: 'op', d: 2.5, kind: 'opening' }, stuck: { id: '-', d: 2.5, kind: 'closing' },
-  ct: { id: 'xr', d: 4, kind: 'scanning' }, slices: { id: 'sl', d: 3, kind: 'scanning' },
+  // the scanner and the slice blend in over the camera move (before their labels), not as an action
   'r-open': { id: '-', d: 3, kind: 'opening' }, 'r-scan': { id: '-', d: 3, kind: 'scanning' },
 };
 function state(b: Clock, t: number): St {
