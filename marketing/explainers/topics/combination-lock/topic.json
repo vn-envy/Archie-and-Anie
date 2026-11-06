@@ -3,38 +3,99 @@
  "topic": "How a combination padlock opens",
  "kind": "daily",
  "trend": {
-  "what": "",
-  "where": [],
-  "seen": ""
+  "what": "A brass letter-combination padlock from a 1583 shipwreck, found in the sand of a Welsh beach and shut ever since, was opened after museum experts used micro-CT scans to see how the notches inside its four rings lined up with the letters and read off its code, ANCE. Museum Wales and Cardiff University announced it on 4 Nov 2026; BBC News (3-4 Nov), Phys.org, Popular Science, Nation.Cymru, The Independent (4 Nov), Live Science, Gizmodo and ZME Science (5 Nov) covered it. The video explains the generic mechanism of a letter-combination padlock (rings with a notch inside, a key-like bar with a tooth in each ring) and how X-ray CT sees inside without opening. It shows no people, names no one and leaves out the wreck's losses.",
+  "where": [
+   "news: Museum Wales and Cardiff University joint release, CT Scans Help Unlock 400-Year-Old Mystery (4 Nov 2026): 'museum experts used CT scanning technology to examine the lock's internal mechanism without causing any damage'; 'the four-letter code that secured it for centuries: ANCE'",
+   "news: BBC News Wales, Code cracked for shipwreck padlock solving 400-year-old mystery (3-4 Nov 2026): four rings, six letters on each, 1,296 combinations",
+   "news: Phys.org, Popular Science, Nation.Cymru, The Independent (4 Nov 2026), Live Science, Gizmodo and ZME Science (5 Nov 2026)",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above"
+  ],
+  "seen": "3-5 November 2026, searched 6 November 2026; the coverage cited is within the 7 days before the post date, 6 November 2026"
  },
  "sources": [
   {
-   "title": "Primary or authoritative source 1",
-   "url": "https://..."
+   "title": "Museum Wales and Cardiff University, CT Scans Help Unlock 400-Year-Old Mystery (4 Nov 2026)",
+   "url": "https://press.museum.wales/news/ct-scans-help-unlock-400-year-old-mystery"
   },
   {
-   "title": "Source 2",
-   "url": "https://..."
+   "title": "BBC News Wales, Code cracked for shipwreck padlock solving 400-year-old mystery (3 Nov 2026)",
+   "url": "https://www.bbc.co.uk/news/articles/c69qz9jzq4jro"
   },
   {
-   "title": "Source 3 (the long cut needs three)",
-   "url": "https://..."
+   "title": "Live Science, Cryptic padlock from a 400-year-old shipwreck finally opened (5 Nov 2026)",
+   "url": "https://www.livescience.com/archaeology/cryptic-padlock-from-a-400-year-old-shipwreck-finally-opened-but-it-leaves-a-mystery"
+  },
+  {
+   "title": "Gizmodo, 400-Year-Old Shipwreck Padlock Unlocked Using CT Scans (5 Nov 2026)",
+   "url": "https://gizmodo.com/a-smugglers-padlock-stayed-locked-for-400-years-and-scientists-just-cracked-its-code-2000835694"
+  },
+  {
+   "title": "ZME Science, Scientists Used CT and Finally Opened a 400-Year-Old Lock From a Welsh Shipwreck (5 Nov 2026)",
+   "url": "https://www.zmescience.com/science/news-science/scientists-used-ct-and-finally-opened-a-400-year-old-lock-from-a-welsh-shipwreck/"
+  },
+  {
+   "title": "Museum Wales Collections Online, Post-Medieval copper alloy combination lock (2025.17H/2.6)",
+   "url": "https://museum.wales/collections/online/object/f33a582e-7d7d-35f0-8011-f0cac35e8aba"
+  },
+  {
+   "title": "Museum Wales press office, Shipwrecked Treasures Displayed in New Exhibition in Swansea (26 Jun 2026)",
+   "url": "https://press.museum.wales/news/shipwrecked-treasures-displayed-in-new-exhibition-in-swansea"
+  },
+  {
+   "title": "Victoria and Albert Museum, Padlock, brass, France, about 1780 (M.11-1991)",
+   "url": "https://collections.vam.ac.uk/item/O374312/"
+  },
+  {
+   "title": "Portable Antiquities Scheme, letter-combination padlock record SUSS-BF6BE2",
+   "url": "https://finds.org.uk/database/artefacts/record/id/529010"
+  },
+  {
+   "title": "Wikipedia, Combination lock (background)",
+   "url": "https://en.wikipedia.org/wiki/Combination_lock"
+  },
+  {
+   "title": "NIH National Institute of Biomedical Imaging and Bioengineering, Computed Tomography (CT)",
+   "url": "https://www.nibib.nih.gov/science-education/science-topics/computed-tomography-ct"
+  },
+  {
+   "title": "Stanford University MicroCT Facility, Interaction of X-Rays with Matter",
+   "url": "https://mct.stanford.edu/about-microct/interaction-x-rays-matter"
+  },
+  {
+   "title": "Stanford University MicroCT Facility, Generating an Image",
+   "url": "https://mct.stanford.edu/about-microct/generating-image"
   }
  ],
  "post": {
-  "youtubeTitle": "How a combination padlock opens",
-  "hook": "One line that makes a scroller stop.",
+  "youtubeTitle": "How a combination padlock opens: a 400-year-old code read by CT",
+  "shortsTitle": "How a combination padlock opens",
+  "hook": "Scans just cracked the code of a 400-year-old padlock found on a Welsh beach. Here's how a lock like it works.",
   "lines": [
-   "One short line.",
-   "Another short line."
+   "Each of its four rings has a notch inside, and only the right letters line every notch up with the teeth of a key-like bar, so the bar can slide out.",
+   "X-ray CT showed where each notch sat, and this lock's code turned out to be ANCE."
   ],
   "hashtags": [
-   "#howitworks",
+   "#history",
+   "#engineering",
    "#science",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#history",
    "#engineering"
   ],
   "tags": [
-   "how it works"
-  ]
+   "combination lock",
+   "combination padlock",
+   "how a combination lock works",
+   "letter lock",
+   "ct scan",
+   "micro ct",
+   "shipwreck",
+   "archaeology",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "Museum Wales; Cardiff University; BBC; V&A; NIH; Stanford University."
  }
 }

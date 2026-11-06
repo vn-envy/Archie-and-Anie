@@ -31,10 +31,10 @@ function ring(c: Cam, i: number, th: number, lk: number) {
   const u0 = UC[i] - HW, u1 = UC[i] + HW;
   let s = cyl(c, [u0, 0, ZA], [u1, 0, ZA], RO, 'power', 'normal');
   if (lk > .003) s += cyl(c, [u0, 0, ZA], [u1, 0, ZA], RO, 'power', 'lit', lk);
-  // the letter marks: ten round the ring, drawn where the surface faces the viewer
+  // the letter marks: six round the ring (six letters each), drawn where the surface faces the viewer
   const mk = col('power', 'stroke');
-  for (let k = 0; k < 10; k++) {
-    const phi = Math.PI / 2 + th + k * Math.PI / 5, vis = Math.cos(phi) + Math.sin(phi);
+  for (let k = 0; k < 6; k++) {
+    const phi = Math.PI / 2 + th + k * Math.PI / 3, vis = Math.cos(phi) + Math.sin(phi);
     if (vis < .25) continue;
     const big = k === 0;
     s += pathEl([scr(c, P3(UC[i] - (big ? .2 : .12), phi, RO + .005)), scr(c, P3(UC[i] + (big ? .2 : .12), phi, RO + .005))], mk, big ? 3 : 1.6, { op: Math.min(1, (vis - .25) * 3) });
@@ -115,7 +115,7 @@ function ringIn(C0: number[], R: number, t: number, th: number) {
   const fill = col('power', 'face', 'lit');
   let s = `<path d="M${outer.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z M${inner.reverse().map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z" fill="${fill}" fill-rule="evenodd" stroke="${st}" stroke-width="2"/>`;
   // the letter marks round the outside (turning with the ring), the top one bold
-  for (let k = 0; k < 10; k++) { const a = th + k * Math.PI / 5; s += pathEl([[X((ro - .02) * Math.sin(a)), Y(-(ro - .02) * Math.cos(a))], [X((ro + .1) * Math.sin(a)), Y(-(ro + .1) * Math.cos(a))]], st, k === 0 ? 4 : 2); }
+  for (let k = 0; k < 6; k++) { const a = th + k * Math.PI / 3; s += pathEl([[X((ro - .02) * Math.sin(a)), Y(-(ro - .02) * Math.cos(a))], [X((ro + .1) * Math.sin(a)), Y(-(ro + .1) * Math.cos(a))]], st, k === 0 ? 4 : 2); }
   // the stem and its tooth (fixed, pointing up)
   const tc = K.markOn('signal', page().surface, 3.4);
   s += dot(X(0), Y(0), R * .16, col('structure', 'mid'), 1, ` stroke="${st}" stroke-width="2"`);
@@ -277,8 +277,8 @@ const beats: Record<string, BeatDef> = {
   },
   parts: {
     acc: 'power',
-    text: 'Its body is a stack of four rings that each turn on their own, with letters round the outside of every ring.',
-    short: 'Its body is a stack of four rings that each turn on their own, with letters round every ring.',
+    text: 'Its body is four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
+    short: 'Its body is four rings that each turn freely, with six letters round each one: 1,296 possible codes.',
     shot: C.wide,
     items: [NTS, { id: 'rg', text: 'LETTER RINGS', at: 1.2 }, { id: 'sk', text: 'SHACKLE', at: 2.4 }],
     view: (b, t) => {
@@ -289,8 +289,8 @@ const beats: Record<string, BeatDef> = {
   },
   notch: {
     acc: 'signal',
-    text: 'Inside, each ring has one notch. The shackle’s stem runs through the middle, with a tooth sitting in every ring.',
-    short: 'Inside, each ring has one notch, and the shackle’s stem has a tooth sitting in every ring.',
+    text: 'Inside, each ring has a notch. A key-like bar runs through the middle, with a tooth sitting in every ring.',
+    short: 'Inside, each ring has a notch, and a key-like bar has a tooth sitting in every ring.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'or', text: 'ONE RING, FACE ON', phase: 'reveal', at: .5, until: 'read' }, { id: 'nt', text: 'NOTCH', at: 1.2 }, { id: 'tt', text: 'TOOTH', at: 2.4 }],
     view: (b, t) => {
@@ -301,8 +301,8 @@ const beats: Record<string, BeatDef> = {
   },
   locked: {
     acc: 'signal',
-    text: 'If any ring is turned wrong, its notch is out of line, and the tooth catches on solid metal. The stem can’t slide out.',
-    short: 'If any ring is turned wrong, its tooth catches on solid metal, and the stem can’t slide out.',
+    text: 'Turn any ring wrong, and its notch is out of line: the tooth catches on solid metal, and the bar can’t slide out.',
+    short: 'Turn any ring wrong, and its tooth catches on solid metal: the bar can’t slide out.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'ss', text: 'SIDE SECTION', phase: 'reveal', at: .5, until: 'read' }, { id: 'ct2', text: 'CAUGHT', at: 1.2 }],
     view: (b, t) => {
@@ -313,8 +313,8 @@ const beats: Record<string, BeatDef> = {
   },
   code: {
     acc: 'power',
-    text: 'Turn every ring to its letter of the code, and all four notches line up in a row along the stem.',
-    short: 'Turn every ring to its code letter, and all four notches line up in a row.',
+    text: 'Turn every ring to its code letter, lined up under the shackle, and all four notches line up with the teeth.',
+    short: 'Turn every ring to its code letter, and all four notches line up with the teeth.',
     shot: C.close,
     items: [NTS, { id: 'cd', text: 'THE CODE', at: 1.2 }],
     view: (b, t) => {
@@ -325,8 +325,8 @@ const beats: Record<string, BeatDef> = {
   },
   open: {
     acc: 'structure',
-    text: 'Now every tooth can pass through its notch, so the stem slides out of the rings and the shackle comes free.',
-    short: 'Now every tooth passes through its notch, the stem slides out, and the shackle comes free.',
+    text: 'Now every tooth can pass through its notch, so the bar slides out of the rings and the shackle comes free.',
+    short: 'Now every tooth passes through its notch, the bar slides out, and the shackle comes free.',
     shot: C.wide,
     items: [NTS, { id: 'op', text: 'OPEN', at: 1.2 }],
     view: (b, t) => {
@@ -337,15 +337,15 @@ const beats: Record<string, BeatDef> = {
   },
   stuck: {
     acc: 'power',
-    text: 'This lock had lain shut for centuries, and nobody who tried could find its code by turning the rings.',
+    text: 'This lock had lain shut for centuries. Nobody who tried could find its code, and grit inside made turning the rings risky.',
     shot: C.wide,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c)); },
   },
   ct: {
     acc: 'signal',
-    text: 'So it went into a CT scanner, which sends X-rays through it from every angle. Metal blocks far more of them than air does.',
-    short: 'A CT scanner sends X-rays through it from every angle. Metal blocks far more of them than air.',
+    text: 'So experts scanned it with CT, taking X-ray images of it from many angles. Dense metal blocks more X-rays than the gaps do.',
+    short: 'Experts scanned it with CT, taking X-ray images from many angles. Dense metal blocks more X-rays than the gaps.',
     shot: C.scan,
     items: [NTS, { id: 'xr', text: 'X-RAYS', at: 1.2 }],
     view: (b, t) => {
@@ -356,8 +356,8 @@ const beats: Record<string, BeatDef> = {
   },
   slices: {
     acc: 'signal',
-    text: 'A computer builds those views into slices. A slice through a ring shows exactly where its notch sits.',
-    short: 'A computer builds the views into slices. A slice through a ring shows where its notch sits.',
+    text: 'A computer builds the images into slices and a 3D picture, showing exactly where each ring’s notch sits.',
+    short: 'A computer builds them into slices and a 3D picture, showing where each ring’s notch sits.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'sc', text: 'ONE SLICE', phase: 'reveal', at: .5, until: 'read' }, { id: 'nn', text: 'NOTCH', at: 1.2 }],
     view: (b, t) => {
@@ -368,8 +368,8 @@ const beats: Record<string, BeatDef> = {
   },
   read: {
     acc: 'power',
-    text: 'Read the letter that sits over each ring’s notch, and you have the code. For this lock, it spelled ANCE.',
-    short: 'Read the letter over each ring’s notch, and you have the code: ANCE.',
+    text: 'Match each notch to the letter beside it, and you have the code. For this lock, it spelled ANCE.',
+    short: 'Match each notch to the letter beside it, and you have the code: ANCE.',
     shot: C.close,
     items: [NTS, { id: 'an', text: 'A · N · C · E', at: 1.2 }],
     view: (b, t) => {
@@ -380,19 +380,19 @@ const beats: Record<string, BeatDef> = {
   },
   'r-rings': {
     acc: 'power',
-    text: 'A combination padlock is a stack of rings, each with one notch inside, and a stem with a tooth in each ring.',
+    text: 'A combination padlock is a stack of rings, each with a notch inside, and a key-like bar with a tooth in each.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'rings'); },
   },
   'r-open': {
     acc: 'structure',
-    text: 'Only the right letters line up every notch, letting the teeth pass and the stem slide out.',
+    text: 'Only the right letters line up every notch, letting the teeth pass and the bar slide out.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'shackle'); },
   },
   'r-scan': {
     acc: 'signal',
-    text: 'X-ray CT slices showed where each notch sat inside this old lock, and so gave away its code.',
+    text: 'X-ray CT showed where each notch sat inside this old lock, and so gave away its code.',
     shot: C.scan, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'ct'); },
   },
