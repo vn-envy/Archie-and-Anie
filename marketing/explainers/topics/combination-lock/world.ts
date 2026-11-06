@@ -61,15 +61,17 @@ function scanner(c: Cam, ws: WS, t: number, front: boolean) {
   const [a0, a1] = front ? fr : back;
   const lk = ws.lit === 'ct' ? (ws.litK ?? 1) : 0, rc = K.mixHex(col('structure', 'mid'), col('structure', 'face', 'lit'), lk);
   let s = pathEl(ringPts(a0, a1, RG), rc, 16 * c.k / 60, { op: .8 * o, cap: 'butt' }) + pathEl(ringPts(a0, a1, RG + .14), col('structure', 'stroke'), 1.3, { op: o }) + pathEl(ringPts(a0, a1, RG - .14), col('structure', 'stroke'), 1.3, { op: o });
+  // the source (a box on the ring) and the detector arc opposite, each drawn in the layer of the half it is on
+  const isFront = (phi: number) => Math.cos(phi) + Math.sin(phi) > 0, on = page().bg, ray = K.markOn('signal', on, 3.4);
+  const src = S(a, RG), det = (k: number) => a + Math.PI + (k - .5) * .9;
   if (front) {
-    // the source (a box on the ring) and the detector arc opposite
-    const src = S(a, RG), det = (k: number) => S(a + Math.PI + (k - .5) * .9, RG - .05);
-    const on = page().bg, ray = K.markOn('signal', on, 3.4);
+    // the rays pass through the lock: drawn over it
     K.mark('x-rays', ray, o, on);
-    for (let k = 0; k <= 6; k++) { const d = det(k / 6); s += pathEl([src, d], ray, 1.6, { op: o * .75, dash: '6 6', off: -t * 30 }); }
-    s += pathEl(Array.from({ length: 13 }, (_, i) => det(i / 12)), K.markOn('signal', on, 3.4), 7 * c.k / 60, { op: o });
-    s += `<rect x="${f1(src[0] - 11)}" y="${f1(src[1] - 11)}" width="22" height="22" fill="${col('signal', 'face', 'lit')}" stroke="${col('structure', 'stroke')}" stroke-width="1.6"${K.opAttr(o)}/>`;
+    for (let k = 0; k <= 6; k++) { const d = S(det(k / 6), RG - .05); s += pathEl([src, d], ray, 1.6, { op: o * .75, dash: '6 6', off: -t * 30 }); }
   }
+  const dpts = Array.from({ length: 25 }, (_, i) => det(i / 24)).filter(phi => isFront(phi) === front).map(phi => S(phi, RG - .05));
+  if (dpts.length > 1) s += pathEl(dpts, ray, 7 * c.k / 60, { op: o });
+  if (isFront(a) === front) s += `<rect x="${f1(src[0] - 11)}" y="${f1(src[1] - 11)}" width="22" height="22" fill="${col('signal', 'face', 'lit')}" stroke="${col('structure', 'stroke')}" stroke-width="1.6"${K.opAttr(o)}/>`;
   return s;
 }
 /** the slice being read: a thin disc through one ring */
@@ -112,7 +114,7 @@ function ringIn(C0: number[], R: number, t: number, th: number) {
     const a = i / 72 * Math.PI * 2, d = Math.abs(((a - th + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI), r = d < ng ? ri + .16 : ri;
     inner.push([X(r * Math.sin(a)), Y(-r * Math.cos(a))]);
   }
-  const fill = col('power', 'face', 'lit');
+  const fill = K.mixHex(page().surface, page().ink, .22);
   let s = `<path d="M${outer.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z M${inner.reverse().map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z" fill="${fill}" fill-rule="evenodd" stroke="${st}" stroke-width="2"/>`;
   // the letter marks round the outside (turning with the ring), the top one bold
   for (let k = 0; k < 6; k++) { const a = th + k * Math.PI / 3; s += pathEl([[X((ro - .02) * Math.sin(a)), Y(-(ro - .02) * Math.cos(a))], [X((ro + .1) * Math.sin(a)), Y(-(ro + .1) * Math.cos(a))]], st, k === 0 ? 4 : 2); }
@@ -127,22 +129,24 @@ function ringIn(C0: number[], R: number, t: number, th: number) {
  *  aligned: which rings have their notch at the top (a gap through the ring's inner edge) */
 function sideIn(C0: number[], R: number, t: number, slideK: number, aligned: boolean[]) {
   const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R, st = col('structure', 'stroke');
-  const fill = col('power', 'face', 'lit'), tc = K.markOn('signal', page().surface, 3.4);
+  const fill0 = K.mixHex(page().surface, page().ink, .22), hl = col('power', 'face', 'lit'), tc = K.markOn('signal', page().surface, 3.4);
   let s = '';
   const w = .34, x0 = -.72;
   for (let i = 0; i < 4; i++) {
-    const a = x0 + i * (w + .06), b = a + w;
+    const a = x0 + i * (w + .06), b = a + w, fill = aligned[i] ? fill0 : hl;
     // the ring's top section: outer part solid; the inner edge has a groove the tooth rides in, or a gap right
     // through when its notch is at the top
     s += pathEl([[X(a), Y(-.7)], [X(b), Y(-.7)], [X(b), Y(-.36)], [X(a), Y(-.36)]], st, 2, { close: true, fill });
-    if (!aligned[i]) s += pathEl([[X(a), Y(-.36)], [X(a + .08), Y(-.36)], [X(a + .08), Y(-.2)], [X(a), Y(-.2)]], st, 2, { close: true, fill }) + pathEl([[X(b - .08), Y(-.36)], [X(b), Y(-.36)], [X(b), Y(-.2)], [X(b - .08), Y(-.2)]], st, 2, { close: true, fill });
+    if (!aligned[i]) s += pathEl([[X(a), Y(-.36)], [X(a + .04), Y(-.36)], [X(a + .04), Y(-.2)], [X(a), Y(-.2)]], st, 2, { close: true, fill }) + pathEl([[X(b - .04), Y(-.36)], [X(b), Y(-.36)], [X(b), Y(-.2)], [X(b - .04), Y(-.2)]], st, 2, { close: true, fill });
     // the bottom half of the ring section
     s += pathEl([[X(a), Y(.36)], [X(b), Y(.36)], [X(b), Y(.7)], [X(a), Y(.7)]], st, 2, { close: true, fill });
   }
   // the stem and its teeth, slid right by up to the free gap (blocked) or out (all aligned)
-  const all = aligned.every(Boolean), dx = all ? slideK * 1.1 : slideK * .05;
+  const all = aligned.every(Boolean), dx = all ? slideK * 1.1 : slideK * .075;
   s += pathEl([[X(-.95 + dx), Y(-.09)], [X(.95 + dx), Y(-.09)], [X(.95 + dx), Y(.09)], [X(-.95 + dx), Y(.09)]], st, 2, { close: true, fill: col('structure', 'mid') });
   for (let i = 0; i < 4; i++) { const cx = x0 + i * (w + .06) + w / 2 + dx; s += pathEl([[X(cx - .05), Y(-.09)], [X(cx + .05), Y(-.09)], [X(cx + .05), Y(-.3)], [X(cx - .05), Y(-.3)]], st, 2, { close: true, fill: tc }); }
+  // the catch: a flash where the blocked tooth hits its ring
+  if (!all && slideK > .97) { const i = aligned.indexOf(false), px = X(x0 + i * (w + .06) + w - .04), py = Y(-.25); for (let k = 0; k < 5; k++) { const a2 = Math.PI * (.6 + k * .2); s += pathEl([[px + 10 * Math.cos(a2), py + 10 * Math.sin(a2)], [px + 24 * Math.cos(a2), py + 24 * Math.sin(a2)]], tc, 3); } }
   K.mark('tooth', tc, 1, page().surface);
   return s;
 }
@@ -150,7 +154,7 @@ function sideIn(C0: number[], R: number, t: number, slideK: number, aligned: boo
  *  gap in the inner edge; the stem in the middle */
 function sliceIn(C0: number[], R: number, t: number, th: number) {
   const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R;
-  const dark = K.mixHex(page().ink, page().surface, .15), metal = K.mixHex(page().surface, page().ink, .2);
+  const lo = K.isDark() ? page().bg : page().ink, hi = K.isDark() ? page().ink : page().surface, dark = K.mixHex(lo, hi, .06), metal = K.mixHex(lo, hi, .8);
   let s = `<circle cx="${f1(X(0))}" cy="${f1(Y(0))}" r="${f1(R * .96)}" fill="${dark}"/>`;
   const ro = .74, ri = .44, ng = .2, outer: number[][] = [], inner: number[][] = [];
   for (let i = 0; i <= 72; i++) {
@@ -160,9 +164,7 @@ function sliceIn(C0: number[], R: number, t: number, th: number) {
   }
   s += `<path d="M${outer.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z M${inner.reverse().map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z" fill="${metal}" fill-rule="evenodd"/>`;
   s += dot(X(0), Y(0), R * .15, metal);
-  // the scan sweeping round
-  const a = t * 1.4, hl = K.markOn('signal', dark, 3.4);
-  s += pathEl([[X(0), Y(0)], [X(.92 * Math.sin(a)), Y(-.92 * Math.cos(a))]], hl, 2, { op: .6 });
+  const hl = K.markOn('signal', dark, 3.4);
   // the notch, ringed
   const nx = X((ri + .08) * Math.sin(th)), ny = Y(-(ri + .08) * Math.cos(th));
   s += `<circle cx="${f1(nx)}" cy="${f1(ny)}" r="${f1(R * .13)}" fill="none" stroke="${hl}" stroke-width="3"/>`;
@@ -198,9 +200,11 @@ const C = {
   /** the whole lock on its block */
   wide: () => A(cam(118, [0, 0, 1.6], 600, 600), cam(92, [0, 0, 1.6], 500, 1150)),
   /** closer on the rings */
-  close: () => A(cam(165, [0, 0, 1.8], 580, 590), cam(122, [0, 0, 1.8], 480, 1140)),
+  close: () => A(cam(150, [0, 0, 1.6], 580, 600), cam(116, [0, 0, 1.6], 480, 1150)),
   /** the lock on the left (16:9) or low (9:16) under a magnifier */
   side: () => A(cam(92, [0, 0, 1.6], 520, 680), cam(70, [0, 0, 1.6], 480, 1330)),
+  /** the lock and the shackle slid out to the right */
+  open: () => A(cam(100, [1.1, 0, 1.7], 560, 600), cam(80, [1.1, 0, 1.7], 470, 1150)),
   /** the scanner round the lock, a little wider */
   scan: () => A(cam(92, [0, 0, 1.7], 600, 600), cam(74, [0, 0, 1.7], 500, 1160)),
 };
@@ -228,11 +232,11 @@ type St = { th: number[]; slide: number; ct: number; gu: number; slice: number }
 const S0: St = { th: SCR, slide: 0, ct: 0, gu: -2.4, slice: 0 };
 const ST: Record<string, Partial<St>> = {
   hook: {}, parts: {}, notch: {}, locked: {},
-  code: { th: CODE }, open: { th: CODE, slide: 1.25 },
+  code: { th: CODE }, open: { th: CODE, slide: 2.85 },
   stuck: { th: SCR, slide: 0 },
   ct: { th: SCR, ct: 1, gu: -1.05 }, slices: { th: SCR, ct: 1, gu: .35, slice: 1 }, read: { th: SCR, ct: 0, gu: .35, slice: 0 },
-  'r-rings': { th: SCR }, 'r-open': { th: CODE, slide: 1.25 }, 'r-scan': { th: SCR, ct: 1, gu: .35, slice: 1 },
-  hold: { th: CODE, slide: 1.25 },
+  'r-rings': { th: SCR }, 'r-open': { th: CODE, slide: 2.85 }, 'r-scan': { th: SCR, ct: 1, gu: .35, slice: 1 },
+  hold: { th: CODE, slide: 2.85 },
 };
 const full = (id: string): St => ({ ...S0, ...(ST[id] || ST.hold) });
 const into = (b: Clock, t: number, d = 1.2) => inOut(clamp((t - b.a) / Math.max(.6, Math.min(d, b.b - b.a))));
@@ -294,7 +298,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'or', text: 'ONE RING, FACE ON', phase: 'reveal', at: .5, until: 'read' }, { id: 'nt', text: 'NOTCH', at: 1.2 }, { id: 'tt', text: 'TOOTH', at: 2.4 }],
     view: (b, t) => {
-      const c = b.cam(t), th = (t - b.a) * .55;
+      const c = b.cam(t), tn = has(b, 'nt') ? b.at('nt') : b.b, th = -Math.PI / 2 + Math.max(0, tn - t) * .55;
       const over = ntsTag(b, t) + magnifier(b, t, c, P3(UC[2], Math.PI * .25, RO), 'ring', 'or', { th }) + magTag(b, 'or', t) + sideTag(b, 'nt', t, -1, .1) + sideTag(b, 'tt', t, 1, -.45);
       return view(b, t, c, over, capBub());
     },
@@ -306,7 +310,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'ss', text: 'SIDE SECTION', phase: 'reveal', at: .5, until: 'read' }, { id: 'ct2', text: 'CAUGHT', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t), k = Math.abs(Math.sin((t - b.a) * 1.6));
+      const c = b.cam(t), ph = ((t - b.a) % 2.4) / 2.4, k = ph < .25 ? (ph / .25) ** 2 : ph < .6 ? 1 : 1 - inOut((ph - .6) / .4);
       const over = ntsTag(b, t) + magnifier(b, t, c, [0, 0, ZA + .5], 'side', 'ss', { slideK: k, aligned: [true, false, true, true] }) + magTag(b, 'ss', t) + sideTag(b, 'ct2', t, -1, .1);
       return view(b, t, c, over, capBub());
     },
@@ -327,11 +331,11 @@ const beats: Record<string, BeatDef> = {
     acc: 'structure',
     text: 'Now every tooth can pass through its notch, so the bar slides out of the rings and the shackle comes free.',
     short: 'Now every tooth passes through its notch, the bar slides out, and the shackle comes free.',
-    shot: C.wide,
+    shot: C.open,
     items: [NTS, { id: 'op', text: 'OPEN', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), s = state(b, t);
-      const over = ntsTag(b, t) + lab(b, 'op', t, c, [SX + s.slide, 0, ZA + SY * .6], [90, -60], [50, 130], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'op', t, c, [SX + s.slide, 0, ZA + SY * .6], [30, 170], [50, 130], 'start', 'start');
       return view(b, t, c, over, blockCap(c), 'shackle');
     },
   },
@@ -362,7 +366,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'sc', text: 'ONE SLICE', phase: 'reveal', at: .5, until: 'read' }, { id: 'nn', text: 'NOTCH', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), s = state(b, t);
-      const over = ntsTag(b, t) + magnifier(b, t, c, P3(s.gu, Math.PI * .3, RO), 'slice', 'sc', { th: SCR[2] }) + magTag(b, 'sc', t) + sideTag(b, 'nn', t, -1, .1);
+      const over = ntsTag(b, t) + magnifier(b, t, c, P3(s.gu, Math.PI * .3, RO), 'slice', 'sc', { th: -1.25 }) + magTag(b, 'sc', t) + sideTag(b, 'nn', t, -1, .1);
       return view(b, t, c, over, capBub(), 'ct');
     },
   },
@@ -393,10 +397,10 @@ const beats: Record<string, BeatDef> = {
   'r-open': {
     acc: 'structure',
     text: 'Only the right letters line up every notch, letting the teeth pass and the bar slide out.',
-    shot: C.wide, push: 0, items: [NTS],
+    shot: C.open, push: 0, items: [NTS],
     view: (b, t) => {
       // the bar slides out, then keeps easing part way in and out (the rings stay on the code), so the recap never freezes
-      const c = b.cam(t), tt = t - (b.settleEnd + 1), sl = tt < 3 ? 1.25 * inOut(clamp(tt / 3)) : 1.25 - .9 * (.5 - .5 * Math.cos(2 * Math.PI * (tt - 3) / 7));
+      const c = b.cam(t), tt = t - (b.settleEnd + 1), sl = tt < 3 ? 2.85 * inOut(clamp(tt / 3)) : 2.85 - .9 * (.5 - .5 * Math.cos(2 * Math.PI * (tt - 3) / 7));
       return view(b, t, c, ntsTag(b, t), blockCap(c), 'shackle', { slide: sl });
     },
   },
@@ -407,7 +411,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'ct'); },
   },
   hold: {
-    acc: 'power', text: '', shot: C.wide, items: [NTS],
+    acc: 'power', text: '', shot: C.open, items: [NTS],
     view: (b, t) => { const c = b.cam(t), s = state(b, t); return { level: 'L1', cam: c, ws: { th: s.th, slide: s.slide, ct: s.ct, gu: s.gu, slice: s.slice }, over: ntsTag(b, t) }; },
   },
 };
