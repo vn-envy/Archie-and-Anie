@@ -91,7 +91,7 @@ function setup(T: Timeline) {
   let I = K.integrator(rate, T.DURATION + 2);
   const off = (T.aspect === '9x16' ? -Math.PI / 2 : -Math.PI / 4) - (d1 ? I(mid(d1)) : 0), re = find('reentry'), ra = find('runaway') || re;
   if (re && ra) {
-    const tEnd = diveAt(re) + DIVE, target = T.aspect === '9x16' ? 3.4 : 2.0, N = I(tEnd) - I(ra.a);
+    const tEnd = diveAt(re) + DIVE, target = T.aspect === '9x16' ? .3 : 2.0, N = I(tEnd) - I(ra.a);
     let dl = target - (I(tEnd) + off); dl = ((dl % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
     const k2 = (N + dl) / N, base = rate;
     I = K.integrator(t => base(t) * (t > ra.a && t < tEnd ? k2 : 1), T.DURATION + 2);
@@ -169,8 +169,9 @@ function draw(v: View, t: number) {
   if ((ws.ghost ?? 0) > .01) { const g = ws.gth ?? th, gp = scr(c, W(RO, g)); s += `<g${K.opAttr(ws.ghost)}>${satSVG(gp, tanAt(g), 1, .9)}</g>`; K.moving('ghost', c, [W(RO - .3, g - .2), W(RO + .3, g + .2)]); }
   // the satellite, its heat in the re-entry, then its pieces
   const b = beatOf(t), p = scr(c, W(r, th)), dir = tanAt(th);
-  if (b && b.id === 'reentry') {
-    const t0 = diveAt(b), kd = clamp((t - t0) / DIVE), heat = clamp(kd * 1.6 - .25), tb = t0 + DIVE, hot = col('power', 'hot');
+  const rb = b && b.id === 'reentry' ? b : b && b.id === 'hold' && b.prev && b.prev.id === 'reentry' ? b.prev : null;
+  if (rb) {
+    const t0 = diveAt(rb), kd = clamp((t - t0) / DIVE), heat = clamp(kd * 1.6 - .25), tb = t0 + DIVE, hot = col('power', 'hot');
     if (heat > .01 && t < tb + .4) {
       const tail: number[][] = []; for (let i = 0; i <= 12; i++) { const tt = t - .5 * i / 12; tail.push(scr(c, W(rOf(tt), THf(tt)))); }
       s += pathEl(tail, hot, 4 + 7 * heat, { op: .5 * heat * sat }) + K.circle(p, 10 + 16 * heat, hot, { op: .35 * heat * sat }) + K.circle(p, 6 + 6 * heat, hot, { op: .8 * heat * sat });
@@ -248,11 +249,11 @@ function magnifier(b: Clock, t: number, c: Cam, dn: number, id: string) {
 const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy });
 const C = {
   /** Earth, its air and the orbit, the caption on the right (16:9) or above (9:16) */
-  wide: () => A(cam(70, [0, 0, 0], 620, 600), cam(60, [0, 0, 0], 470, 1150)),
+  wide: () => A(cam(70, [0, 0, 0], 620, 600), cam(50, [0, 0, 0], 470, 1038)),
   /** Earth lower left, the magnifier upper right (16:9); Earth low on the phone, the magnifier above it */
   bub: () => A(cam(64, [0, 0, 0], 560, 640), cam(46, [0, 0, 0], 700, 1300)),
   /** the last picture: Earth in the middle */
-  hold: () => A(cam(70, [0, 0, 0], 960, 560), cam(60, [0, 0, 0], 470, 1150)),
+  hold: () => A(cam(70, [0, 0, 0], 960, 560), cam(50, [0, 0, 0], 470, 1038)),
 };
 const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', o: { gap?: number; x?: number; y?: number; shift?: number } = {}): K.CapPlaceLike => ({ anchor, side, ...o });
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
@@ -271,8 +272,15 @@ const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p
 
 /* ================= per beat ================= */
 const litK = (b: Clock, t: number) => clamp((t - b.textAt + .35) / .35) * (1 - clamp((t - b.readEnd) / .35));
+/** the satellite once more, above the labels and the tag, so a plate never hides it */
+function satTop(t: number, c: Cam) {
+  const sat = satOf(t);
+  if (sat <= .01) return '';
+  const b = beatOf(t), th = THf(t), alt = !!b && (['boost', 'r-fall', 'r-drag', 'r-sun'].includes(b.id) || (b.id === 'hold' && !!b.prev && b.prev.id !== 'reentry'));
+  return satSVG(scr(c, W(rOf(t), th)), tanAt(th), sat, 1, alt ? live('ground') : undefined);
+}
 function view(b: Clock, t: number, c: Cam, over: string, cap: K.CapPlaceLike, lit?: string, extra: Partial<WS> = {}): View {
-  return { level: 'L1', cam: c, ws: { ...(lit ? { lit, litK: litK(b, t) } : {}), ...extra }, over, cap };
+  return { level: 'L1', cam: c, ws: { ...(lit ? { lit, litK: litK(b, t) } : {}), ...extra }, over: over + satTop(t, c), cap };
 }
 /** the satellite's two arrows in the orbit beat: sideways (along its path) and falling (towards Earth) */
 function orbitArrows(b: Clock, t: number, c: Cam) {
@@ -337,7 +345,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t), g = clamp((t - b.settleEnd) / 1) * (1 - clamp((t - b.b + 1.2) / 1)), t0 = b.settleEnd;
       const gth = THf(t0) + W0 * (t - t0) * .82;
-      const over = ntsTag(b, t) + lab(b, 'sl', t, c, W(RO, A(2.55, 3.75)), [-60, 90], [-120, -150], 'end', 'start') + lab(b, 'fs', t, c, W(rOf(b.b), A(.55, .05)), [80, 70], [-30, 120], 'start', 'end');
+      const over = ntsTag(b, t) + lab(b, 'sl', t, c, W(RO, A(2.55, 3.75)), [-60, 90], [-190, -150], 'end', 'start') + lab(b, 'fs', t, c, W(rOf(b.b), A(.55, .05)), [80, 70], [-30, 120], 'start', 'end');
       return view(b, t, c, over, earthCap(c), 'orbit', { ghost: g, gth, outer: g });
     },
   },
@@ -349,7 +357,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'su', text: 'ACTIVE SUN', at: 1.2 }, { id: 'sw', text: 'AIR SWELLS', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'su', t, c, A<V3>(Q(SUNC()[0] + SUNR * .8, SUNC()[1] - SUNR * .45), Q(SUNC()[0] + SUNR * .825, SUNC()[1] - SUNR * .565)), [40, -100], [30, -60]) + lab(b, 'sw', t, c, W(R + AT * 1.1, A(2.6, .2)), [-60, 60], [-30, 110], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'su', t, c, A<V3>(Q(SUNC()[0] + SUNR * .8, SUNC()[1] - SUNR * .45), Q(SUNC()[0] + SUNR * .645, SUNC()[1] - SUNR * .764)), [40, -100], [40, 5]) + lab(b, 'sw', t, c, W(R + AT * 1.1, A(2.6, .2)), [-60, 60], [-30, 110], 'end', 'end');
       return view(b, t, c, over, earthCap(c), 'sun');
     },
   },
@@ -388,7 +396,7 @@ const beats: Record<string, BeatDef> = {
       if (k > 0 && k < 1) K.action('re-entry', c, satPts(t));
       // the label names the place it will burn up (read, then watch)
       const end = W(R + .7, THf(t0 + DIVE));
-      const over = ntsTag(b, t) + lab(b, 'bu', t, c, end, [90, 20], [-40, 100], 'start', 'end');
+      const over = ntsTag(b, t) + lab(b, 'bu', t, c, end, [90, 20], [30, -100], 'start', 'start');
       return view(b, t, c, over, earthCap(c));
     },
   },
@@ -425,7 +433,7 @@ const beats: Record<string, BeatDef> = {
   },
   hold: {
     acc: 'signal', text: '', shot: C.hold, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: {}, over: ntsTag(b, t) }; },
+    view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: {}, over: ntsTag(b, t) + satTop(t, c) }; },
   },
 };
 
