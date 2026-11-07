@@ -363,7 +363,7 @@ const beats: Record<string, BeatDef> = {
   },
   reentry: {
     acc: 'power',
-    text: 'Near 120 km up, moving at about 28,000 km/h, it plunges into thick air, heats up, breaks apart and mostly burns away.',
+    text: 'Near 120 km up, moving at about 28,000 km/h, it plunges into denser air, heats up, breaks apart and mostly burns away.',
     short: 'Near 120 km up, at about 28,000 km/h, it heats up, breaks apart and mostly burns away.',
     shot: C.wide,
     items: [NTS, { id: 'bu', text: 'BURN-UP', at: 1.2 }],
@@ -379,7 +379,7 @@ const beats: Record<string, BeatDef> = {
   },
   boost: {
     acc: 'signal',
-    text: 'Satellites with engines fire them now and then to climb back up. Without one, drag wins in the end.',
+    text: 'Low satellites with engines fire them now and then to climb back up. Without one, drag wins in the end.',
     shot: C.wide,
     items: [NTS, { id: 'ho', text: 'HIGHER ORBIT', at: 1.2 }],
     view: (b, t) => {
@@ -404,7 +404,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-sun': {
     acc: 'power',
-    text: 'An active Sun swells the upper air and speeds up the fall, until the satellite burns up on the way down.',
+    text: 'An active Sun swells the upper air and speeds up the fall; in the end the satellite mostly burns up.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), earthCap(c), 'sun'); },
   },
