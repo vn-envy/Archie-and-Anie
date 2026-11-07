@@ -1,0 +1,85 @@
+{
+ "slug": "satellite-drag",
+ "topic": "How thin air pulls a satellite down",
+ "kind": "daily",
+ "trend": {
+  "what": "NASA's Neil Gehrels Swift Observatory, a space telescope launched in 2004, re-entered Earth's atmosphere on Wednesday 4 Nov 2026, almost 22 years after launch, after drag from the thin upper atmosphere, made worse by recent solar activity, sank its orbit (275 km on 20 Oct). AP (Bay News 9 on 31 Oct; NBC News and Phys.org on 4 Nov), NASA's Swift blog (2-4 Nov), ScienceDaily (4 and 6 Nov), Space.com and Live Science covered it, and in the same week NASA said Hubble is slowly losing altitude to the same drag. The video explains the generic mechanism (an orbit as falling sideways, drag from the trace of air, why a lower orbit is faster, the Sun swelling the upper atmosphere, the runaway, the burn-up). It names no company, shows no debris landing and does not name where it came down.",
+  "where": [
+   "news: NASA Science, Swift blog, NASA's Swift Observatory Re-Entered Atmosphere (2 Nov 2026, updated 4 Nov): 're-entered Earth's atmosphere Wednesday, almost 22 years after launch'",
+   "news: AP (Marcia Dunn) via Phys.org and NBC News, NASA space telescope plunges to Earth after two decades studying cosmic explosions (4 Nov 2026); AP via Bay News 9, NASA telescope is on the verge of plunging back to Earth after failed rescue mission (31 Oct 2026)",
+   "news: ScienceDaily (NASA), NASA's Swift telescope falls to Earth after nearly 22 years in space (6 Nov 2026) and NASA is racing against time to save the Hubble Space Telescope (4 Nov 2026); Space.com and Live Science (4 Nov 2026)",
+   "social: no platform trend list or view counts were verified; re-entry videos were reported to circulate on social media, but the trend rests on the coverage above"
+  ],
+  "seen": "31 October - 6 November 2026, searched 7 November 2026; the coverage cited is within the 7 days before the post date, 7 November 2026"
+ },
+ "sources": [
+  {
+   "title": "NASA Science, Swift blog, NASA's Swift Observatory Re-Entered Atmosphere (2 Nov 2026, updated 4 Nov 2026)",
+   "url": "https://science.nasa.gov/blogs/swift/2026/11/02/nasas-swift-observatory-to-re-enter-atmosphere/"
+  },
+  {
+   "title": "NASA Science, Swift blog, NASA's Swift Mission Ends Ahead of Re-Entry (23 Oct 2026)",
+   "url": "https://science.nasa.gov/blogs/swift/2026/10/23/nasas-swift-mission-ends-ahead-of-re-entry/"
+  },
+  {
+   "title": "AP via Phys.org, NASA space telescope plunges to Earth after two decades studying cosmic explosions (4 Nov 2026)",
+   "url": "https://phys.org/news/2026-11-nasa-space-telescope-plunges-earth.html"
+  },
+  {
+   "title": "ScienceDaily (NASA), NASA's Swift telescope falls to Earth after nearly 22 years in space (6 Nov 2026)",
+   "url": "https://www.sciencedaily.com/releases/2026/11/261105224545.htm"
+  },
+  {
+   "title": "ScienceDaily (NASA), NASA is racing against time to save the Hubble Space Telescope (4 Nov 2026)",
+   "url": "https://www.sciencedaily.com/releases/2026/11/261104012254.htm"
+  },
+  {
+   "title": "European Space Agency, Types of orbits",
+   "url": "https://www.esa.int/Enabling_Support/Space_Transportation/Types_of_orbits"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, Satellite Drag",
+   "url": "https://www.spaceweather.gov/impacts/satellite-drag"
+  },
+  {
+   "title": "European Space Agency, Space Safety, Reentry and collision avoidance",
+   "url": "https://www.esa.int/Space_Safety/Space_Debris/Reentry_and_collision_avoidance"
+  },
+  {
+   "title": "NASA Science, Swift Boost Mission",
+   "url": "https://science.nasa.gov/mission/swift/swift-boost-mission/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How thin air pulls a satellite down, and why Swift fell",
+  "shortsTitle": "How thin air pulls a satellite down",
+  "hook": "After nearly 22 years in space, NASA's Swift telescope fell back to Earth on 4 November. Here's how thin air pulls a satellite down.",
+  "lines": [
+   "Even hundreds of kilometres up, a trace of air drags on a satellite every lap, and its orbit slowly sinks.",
+   "An active Sun makes the upper air swell, so denser air reaches the satellite and the fall speeds up until it burns up."
+  ],
+  "hashtags": [
+   "#space",
+   "#science",
+   "#physics",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#space",
+   "#science"
+  ],
+  "tags": [
+   "satellite drag",
+   "orbital decay",
+   "how satellites fall",
+   "reentry",
+   "atmospheric drag",
+   "solar activity",
+   "low earth orbit",
+   "space telescope",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA; ESA; NOAA Space Weather Prediction Center; AP; ScienceDaily."
+ }
+}
