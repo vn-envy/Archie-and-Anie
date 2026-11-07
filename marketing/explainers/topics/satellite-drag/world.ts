@@ -276,7 +276,7 @@ function view(b: Clock, t: number, c: Cam, over: string, cap: K.CapPlaceLike, li
 }
 /** the satellite's two arrows in the orbit beat: sideways (along its path) and falling (towards Earth) */
 function orbitArrows(b: Clock, t: number, c: Cam) {
-  const k = clamp((t - b.textAt) / .8) * (1 - clamp((t - b.b + 1) / .8)), r = rOf(t), th = THf(t), p = scr(c, W(r, th)), d = tanAt(th), n = [-Math.cos(th), -Math.sin(th)];
+  const r = rOf(t), th = THf(t), k = clamp((t - b.textAt) / .8) * (1 - clamp((t - b.b + 1) / .8)) * (K.FR.vertical ? clamp((.35 - Math.sin(th)) / .3) : 1), p = scr(c, W(r, th)), d = tanAt(th), n = [-Math.cos(th), -Math.sin(th)];
   const ac = K.markOn('signal', page().bg, 3);
   return arrow([p[0] + d[0] * 16, p[1] + d[1] * 16], [p[0] + d[0] * 70, p[1] + d[1] * 70], ac, 3.4, k, 'sideways') + arrow([p[0] + n[0] * 14, p[1] + n[1] * 14], [p[0] + n[0] * 46, p[1] + n[1] * 46], ac, 3.4, k, 'falling');
 }
