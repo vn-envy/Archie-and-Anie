@@ -39,8 +39,8 @@ function stOf(t: number): St {
   const b = beatOf(t);
   if (!b) return S0;
   const id = b.id === 'hold' ? (b.prev ? b.prev.id : 'hook') : b.id, to = full(id), from = b.prev && b.id !== 'hold' ? full(b.prev.id) : to;
-  const slow = ['kick', 'molasses', 'evap', 'bec', 'r-evap'].includes(id);
-  const k = slow ? inOut(clamp((t - b.settleEnd) / Math.max(1, (b.readEnd - b.settleEnd) * .8))) : inOut(clamp((t - b.a) / Math.max(.6, b.settleEnd - b.a)));
+  const slow = ['kick', 'molasses', 'evap', 'bec', 'r-light', 'r-evap'].includes(id), ts0 = id === 'r-light' ? b.a + .3 : b.settleEnd;
+  const k = slow ? inOut(clamp((t - ts0) / Math.max(1, (b.readEnd - ts0) * .8))) : inOut(clamp((t - b.a) / Math.max(.6, b.settleEnd - b.a)));
   return { T: lerp(from.T, to.T, k), beam: lerp(from.beam, to.beam, k), bec: lerp(from.bec, to.bec, k), left: lerp(from.left, to.left, k) };
 }
 let PH = (t: number) => t * 5;
