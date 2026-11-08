@@ -29,7 +29,7 @@ const ST: Record<string, Partial<St>> = {
   hook: {}, gas: {}, beams: { beam: 1 }, kick: { beam: 1, T: .55 }, molasses: { beam: 1, T: .22 },
   trap: { beam: 0, T: .2 }, evap: { T: .07, left: .35 }, bec: { T: .03, left: .3, bec: 1 },
   sag: { T: .03, left: .3, bec: 1 }, float: { T: .03, left: .3, bec: 1 }, read: { T: .03, left: .3, bec: 1 },
-  'r-light': { beam: 1, T: .22 }, 'r-evap': { T: .03, left: .3, bec: 1 }, 'r-space': { T: .03, left: .3, bec: 1 },
+  'r-light': { beam: 1, T: .22, bec: 0, left: 1 }, 'r-evap': { beam: 0, T: .03, left: .3, bec: 1 }, 'r-space': { beam: 0, T: .03, left: .3, bec: 1 },
 };
 const full = (id: string): St => { let s = { ...S0 }; for (const k of Object.keys(ST)) { s = { ...s, ...ST[k] }; if (k === id) return s; } return s; };
 let TL: Timeline | null = null;
@@ -57,7 +57,7 @@ function arrow(p0: number[], p1: number[], colr: string, w: number, op: number, 
   if (op <= .01) return '';
   const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hl = Math.min(L * .5, 6 + w * 3), hw = hl * .62;
   const b = [p1[0] - ux * hl, p1[1] - uy * hl], head = [p1, [b[0] - uy * hw, b[1] + ux * hw], [b[0] + uy * hw, b[1] - ux * hw]];
-  K.mark(kind, colr, op, on);
+  if (op > .99) K.mark(kind, colr, op, on);
   if (keep) K.keepClear(kind, head, op);
   return pathEl([p0, b], colr, w, { op, cap: 'butt' }) + pathEl(head, colr, 1, { close: true, fill: colr, op });
 }
@@ -79,7 +79,7 @@ function draw(v: View, t: number) {
   s += K.em(K.box(-CS, -CS, CZ - CS, 2 * CS, 2 * CS, 2 * CS, { top: 'face' }), c, 'water', 'lit', { op: .2 + .12 * lk('cell') });
   // the six beams: three pairs crossing in the middle (each pair drawn as one bar, with an arrow at each end)
   if (beam > .01) {
-    const ends: [V3, V3][] = [[[-BL, 0, CZ], [BL, 0, CZ]], [[0, -BL, CZ], [0, BL, CZ]], [[0, 0, CZ - BL * .82], [0, 0, CZ + BL * .82]]];
+    const ends: [V3, V3][] = [[[-BL, 0, CZ], [BL, 0, CZ]], [[0, -BL, CZ], [0, BL, CZ]], [[0, 0, CZ - CS * 1.02], [0, 0, CZ + BL * .82]]];
     const bo = beam * (.5 + .35 * lk('beams'));
     ends.forEach(([a, b]) => { s += cyl(c, a, b, BR, 'power', 'lit', bo); });
     const ac = K.markOn('power', PG.bg, 3);
@@ -99,13 +99,14 @@ function draw(v: View, t: number) {
   for (let i = 0; i < N; i++) {
     const a = ATOMS[i];
     // evaporation: atoms beyond the kept fraction fly off outward and fade
-    const orbitR = rel.d > 0 && g < .5, gone = orbitR ? 0 : a.keep > s0.left ? clamp((a.keep - s0.left) / .12) : 0;
+    const orbitR = rel.d > 0 && g < .5, gone = orbitR ? 0 : a.keep > s0.left ? clamp((a.keep - s0.left) / .05) : 0;
+    if (gone > .6) continue;
     if (gone >= 1) continue;
     const orbitRel = rel.d > 0 && g < .5, becV = orbitRel ? s0.bec * Math.max(0, 1 - rel.d / 1.5) : s0.bec;
     const sp2 = spread * (1 - .85 * becV);
     let q = atomAt(i, t, sp2, fall), q0 = atomAt(i, t - .05, sp2, fall);
-    if (gone > 0) { const d = [q[0] - CC[0], q[1] - CC[1], q[2] - CC[2]], L = Math.hypot(...d) || 1; q = [q[0] + d[0] / L * 1.6 * gone, q[1] + d[1] / L * 1.6 * gone, q[2] + d[2] / L * 1.6 * gone]; q0 = q; }
-    const p = scr(c, q), p0 = scr(c, q0), op = (1 - gone) * (1 - .8 * becV);
+    if (gone > 0) { const d = [q[0] - CC[0], q[1] - CC[1], q[2] - CC[2]], L = Math.hypot(...d) || 1; const m = Math.min(L + 1.6 * gone, CS * .9) / L; q = [CC[0] + d[0] * m, CC[1] + d[1] * m, CC[2] + d[2] * m]; q0 = q; }
+    const p = scr(c, q), p0 = scr(c, q0), op = (1 - gone) * (1 - .8 * becV) * rel.cf;
     if (op > .02) dots += (s0.T > .3 ? pathEl([p0, p], ac, 7, { op: op * .6 * Math.min(1, (s0.T - .3) / .3) }) : '') + K.circle(p, orbitRel ? 6.5 : 5, ac, { op });
   }
   // the condensate: one glowing blob where the atoms merged
@@ -113,7 +114,7 @@ function draw(v: View, t: number) {
   if (becShow > .01) {
     const ctr = scr(c, [CC[0], CC[1], CC[2] - fall]), rr = (18 + 30 * (spread / .16 - 1) * .25) * (c.k / 120), gid = K.uid('bec');
     s += `<defs><radialGradient id="${gid}" cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset=".55" stop-color="${ac}" stop-opacity=".55"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs>`;
-    s += `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" fill="url(#${gid})"${K.opAttr(becShow)}/>`;
+    s += `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" fill="url(#${gid})"${K.opAttr(becShow * rel.cf)}/>`;
   }
   s += dots;
   if (rel.d > 0) K.moving('cloud', c, [[CC[0] - .6, CC[1] - .6, CC[2] - fall - .4], [CC[0] + .6, CC[1] + .6, CC[2] - fall + .4]]);
@@ -130,14 +131,14 @@ function draw(v: View, t: number) {
   return s;
 }
 /** a release: the trap goes off and the cloud is let go, again every few seconds (so the beat keeps moving) */
-function relOf(b: Clock | null, t: number): { d: number } {
-  if (!b) return { d: 0 };
+function relOf(b: Clock | null, t: number): { d: number; cf: number } {
+  if (!b) return { d: 0, cf: 1 };
   const id = b.id === 'hold' ? (b.prev ? b.prev.id : '') : b.id;
-  if (!['sag', 'float', 'read', 'r-space'].includes(id)) return { d: 0 };
+  if (!['sag', 'float', 'read', 'r-space'].includes(id)) return { d: 0, cf: 1 };
   const per = id === 'sag' ? 3.2 : 7.5, t0 = (b.id === 'hold' ? b.prev!.settleEnd : b.settleEnd) + .6;
-  if (t < t0) return { d: 0 };
+  if (t < t0) return { d: 0, cf: 1 };
   const d = (t - t0) % per;
-  return { d: d < per - .6 ? d : 0 };
+  return d < per - .6 ? { d, cf: clamp((per - .6 - d) / .35) } : { d: 0, cf: clamp((d - (per - .6)) / .4) };
 }
 function stopwatch(c: Cam, t: number, b: Clock | null, op: number) {
   const PG = page(), p = scr(c, [CS + .9, -CS - .3, CZ + .9]), R = 48 * c.k / 120, rel = relOf(b, t), sc = K.markOn('signal', PG.bg, 3);
@@ -163,7 +164,7 @@ function kickIn(C0: number[], Rb: number, t: number, both: boolean) {
     // the atom: drifting slowly (slowed), a velocity arrow showing how fast
     const per = both ? 4 : 6, k = ((t + j * 1.3) % per) / per, v = both ? .25 + .2 * Math.sin(t * 1.7 + j) : 1 - .8 * k;
     const x = both ? A0.x0 + Math.sin(t * .9 + j * 2) * 30 * sc : cx - Rb * .45 + Rb * .55 * (k * (2 - k)) * .9, y = A0.y;
-    s += K.circle([x, y], 15 * sc, ac, { op: 1 });
+    s += K.circle([x, y], 15 * sc, ac, { op: both ? 1 : clamp(k / .08) * clamp((1 - k) / .08) });
     const dir = both ? (Math.cos(t * .9 + j * 2) >= 0 ? 1 : -1) : 1;
     s += arrow([x + dir * 20 * sc, y - 26 * sc], [x + dir * (20 + 70 * v) * sc, y - 26 * sc], PG.muted, 2.4, 1, 'velocity', PG.surface);
     // photons coming at it from the right (and the left, in molasses); the ones that reach it are absorbed
@@ -193,11 +194,13 @@ function bowlIn(C0: number[], Rb: number, t: number, D: number, Tb: number, bec:
   K.mark('atoms-bowl', ac, 1, PG.surface);
   const rg = K.rng(9);
   for (let i = 0; i < 20; i++) {
-    const e0 = .12 + .88 * rg(), w = 1.5 + 1.2 * rg(), p = rg() * 6.28, e = e0 * Tb;
-    if (e > D * .98) {
-      // over the rim: it leaves the bowl and fades
-      const k = (t * .5 + i * .13) % 1, side = i % 2 ? 1 : -1, x = side * (xr + k * 90 * sc);
-      s += K.circle([cx + x, yAt(side * xr) - 10 * sc - k * 50 * sc], 9 * sc, ac, { op: (1 - k) * .9 });
+    const e0 = .12 + .88 * rg(), w = 1.5 + 1.2 * rg(), p = rg() * 6.28, e = e0 * Tb, eIn = e0 * .8;
+    if (eIn > D) {
+      // over the rim: as the rim drops below its energy, it climbs out and flies off, fading
+      const k = clamp((eIn - D) / .12), side = i % 2 ? 1 : -1;
+      if (k >= 1) continue;
+      const x = side * (xr * (.82 + .18 * Math.min(1, k * 3)) + Math.max(0, k * 3 - 1) * 60 * sc), y = yAt(side * xr) - 10 * sc - k * 70 * sc;
+      s += K.circle([cx + x, y], 9 * sc, ac, { op: 1 - k });
       continue;
     }
     const xt = xr * Math.sqrt(e / Math.max(.05, D)), x = xt * Math.sin(w * t + p) * (1 - bec) + (tilt * -40 * sc) * bec * 0;
@@ -274,7 +277,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'vc', text: 'VACUUM CELL', at: 1.2 }, { id: 'ra', text: 'RUBIDIUM ATOMS', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'vc', t, c, [-CS, CS * .4, CZ + CS], [-60, -90], [-40, -80], 'end', 'end') + lab(b, 'ra', t, c, [CS * .3, -CS, CZ - CS * .3], [-90, 120], [60, 140], 'end', 'start');
+      const over = ntsTag(b, t) + lab(b, 'vc', t, c, [-CS, CS * .4, CZ + CS], [-60, -90], [-40, -80], 'end', 'end') + lab(b, 'ra', t, c, [CS * .3, -CS, CZ - CS * .3], [-260, 90], [60, 140], 'end', 'start');
       return view(b, t, c, over, standCap(c), 'cell');
     },
   },
@@ -295,7 +298,7 @@ const beats: Record<string, BeatDef> = {
     text: 'An atom flying into a beam sees its light shifted toward that colour. It absorbs photons, and each one kicks it back a little.',
     short: 'An atom flying into a beam sees its light shifted toward that colour, absorbs photons and gets kicked back.',
     shot: C.bub, reveal: .8, push: 0,
-    items: [NTS, { id: 'cu', text: 'ONE ATOM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ph', text: 'LASER LIGHT', at: 1.2 }, { id: 'sl', text: 'SLOWED', at: 2.4 }],
+    items: [NTS, { id: 'cu', text: 'ONE ATOM', phase: 'reveal', at: .5, until: 'read' }, { id: 'ph', text: 'LASER LIGHT', at: 1.2 }, { id: 'sl', text: 'SLOWED', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
       const over = ntsTag(b, t) + magnifier(b, t, c, 'cu', (C0, R) => kickIn(C0, R, t, false)) + magTag(b, 'cu', t) + sideTag(b, 'ph', t, .02) + inTag(b, 'sl', t, -.42, .42);
@@ -354,7 +357,7 @@ const beats: Record<string, BeatDef> = {
     text: 'On the ground, gravity makes the cloud sag in its trap, and once let go it falls to the floor of the cell in a fraction of a second.',
     short: 'On the ground, gravity makes the cloud sag, and once let go it drops to the cell floor in a fraction of a second.',
     shot: C.wide,
-    items: [NTS, { id: 'gr', text: 'ON THE GROUND: GRAVITY', at: 1.2 }],
+    items: [NTS, { id: 'gr', text: 'GRAVITY', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       if (has(b, 'gr') && t > b.at('gr') + 1.2) relAction(b, t, c);
@@ -371,7 +374,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       if (has(b, 'io') && t > b.at('io') + 1.2) relAction(b, t, c);
-      const over = ntsTag(b, t) + lab(b, 'io', t, c, [CS + .9, -CS - .3, CZ + .9], [60, -60], [60, 90], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'io', t, c, CC, [-280, -60], [-220, -80], 'end', 'end');
       return view(b, t, c, over, standCap(c), undefined, { watch: into(b, t) * outof(b, t) });
     },
   },
@@ -384,7 +387,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       if (has(b, 'pk') && t > b.at('pk') + 1.2) relAction(b, t, c);
-      const over = ntsTag(b, t) + lab(b, 'pk', t, c, CC, [-190, 60], [-120, 170], 'end', 'start');
+      const over = ntsTag(b, t) + lab(b, 'pk', t, c, CC, [-190, 60], [-240, 120], 'end', 'end');
       return view(b, t, c, over, standCap(c), undefined, { ruler: into(b, t) * outof(b, t), watch: into(b, t) * outof(b, t) });
     },
   },
