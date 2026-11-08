@@ -53,12 +53,12 @@ function setup(T: Timeline) {
 /* ================= drawing ================= */
 const cyl = (c: Cam, a: V3, b: V3, r: number, role: string, state = 'normal', op?: number) => K.em(K.cylAxis(a, b, r), c, role, state, op === undefined ? {} : { op });
 /** a screen arrow: shaft and head; registers its head with keepClear and its colour with mark */
-function arrow(p0: number[], p1: number[], colr: string, w: number, op: number, kind: string, on?: string) {
+function arrow(p0: number[], p1: number[], colr: string, w: number, op: number, kind: string, on?: string, keep = true) {
   if (op <= .01) return '';
   const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hl = Math.min(L * .5, 6 + w * 3), hw = hl * .62;
   const b = [p1[0] - ux * hl, p1[1] - uy * hl], head = [p1, [b[0] - uy * hw, b[1] + ux * hw], [b[0] + uy * hw, b[1] - ux * hw]];
   K.mark(kind, colr, op, on);
-  K.keepClear(kind, head, op);
+  if (keep) K.keepClear(kind, head, op);
   return pathEl([p0, b], colr, w, { op, cap: 'butt' }) + pathEl(head, colr, 1, { close: true, fill: colr, op });
 }
 /** where atom i is at time t (world), with the cloud's spread, a fall (ground) and an escape (evaporation) */
@@ -86,12 +86,12 @@ function draw(v: View, t: number) {
     ends.forEach(([a, b]) => {
       const pa = scr(c, a), pb = scr(c, b), m = scr(c, CC);
       const ia = [pa[0] + (m[0] - pa[0]) * .2, pa[1] + (m[1] - pa[1]) * .2], ib = [pb[0] + (m[0] - pb[0]) * .2, pb[1] + (m[1] - pb[1]) * .2];
-      s += arrow(pa, ia, ac, 3, beam, 'beam-in') + arrow(pb, ib, ac, 3, beam, 'beam-in');
+      s += arrow(pa, ia, ac, 3, beam, 'beam-in', undefined, false) + arrow(pb, ib, ac, 3, beam, 'beam-in', undefined, false);
     });
   }
   // the atoms (or the condensate), possibly released
   const b = beatOf(t), g = ws.g ?? 0, rel = relOf(b, t);
-  const spread = sprOf(s0.T) * (1 + (rel.d > 0 && g < .5 ? .09 * rel.d : 0));
+  const spread = sprOf(s0.T) * (1 + (rel.d > 0 && g < .5 ? .4 * rel.d : 0));
   const fall = rel.d > 0 && g > .5 ? Math.min(CZ - FLOOR - .05, 2.4 * rel.d * rel.d) : 0;
   const ac = live('signal');
   K.mark('atoms', ac, 1);
@@ -101,16 +101,19 @@ function draw(v: View, t: number) {
     // evaporation: atoms beyond the kept fraction fly off outward and fade
     const gone = a.keep > s0.left ? clamp((a.keep - s0.left) / .12) : 0;
     if (gone >= 1) continue;
-    let q = atomAt(i, t, spread * (1 - .85 * s0.bec), fall);
-    if (gone > 0) { const d = [q[0] - CC[0], q[1] - CC[1], q[2] - CC[2]], L = Math.hypot(...d) || 1; q = [q[0] + d[0] / L * 1.6 * gone, q[1] + d[1] / L * 1.6 * gone, q[2] + d[2] / L * 1.6 * gone]; }
-    const p = scr(c, q), op = (1 - gone) * (1 - .8 * s0.bec);
-    if (op > .02) dots += K.circle(p, 4.4, ac, { op });
+    const orbitRel = rel.d > 0 && g < .5, becV = orbitRel ? s0.bec * Math.max(0, 1 - rel.d / 1.5) : s0.bec;
+    const sp2 = spread * (1 - .85 * becV);
+    let q = atomAt(i, t, sp2, fall), q0 = atomAt(i, t - .05, sp2, fall);
+    if (gone > 0) { const d = [q[0] - CC[0], q[1] - CC[1], q[2] - CC[2]], L = Math.hypot(...d) || 1; q = [q[0] + d[0] / L * 1.6 * gone, q[1] + d[1] / L * 1.6 * gone, q[2] + d[2] / L * 1.6 * gone]; q0 = q; }
+    const p = scr(c, q), p0 = scr(c, q0), op = (1 - gone) * (1 - .8 * becV);
+    if (op > .02) dots += (s0.T > .3 ? pathEl([p0, p], ac, 7, { op: op * .6 * Math.min(1, (s0.T - .3) / .3) }) : '') + K.circle(p, 5, ac, { op });
   }
   // the condensate: one glowing blob where the atoms merged
-  if (s0.bec > .01) {
+  const becShow = rel.d > 0 && g < .5 ? s0.bec * Math.max(0, 1 - rel.d / 1.5) : s0.bec;
+  if (becShow > .01) {
     const ctr = scr(c, [CC[0], CC[1], CC[2] - fall]), rr = (18 + 30 * (spread / .16 - 1) * .25) * (c.k / 120), gid = K.uid('bec');
     s += `<defs><radialGradient id="${gid}" cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset=".55" stop-color="${ac}" stop-opacity=".55"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs>`;
-    s += `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" fill="url(#${gid})"${K.opAttr(s0.bec)}/>`;
+    s += `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(rr * 1.7)}" fill="url(#${gid})"${K.opAttr(becShow)}/>`;
   }
   s += dots;
   if (rel.d > 0) K.moving('cloud', c, [[CC[0] - .6, CC[1] - .6, CC[2] - fall - .4], [CC[0] + .6, CC[1] + .6, CC[2] - fall + .4]]);
@@ -137,7 +140,7 @@ function relOf(b: Clock | null, t: number): { d: number } {
   return { d: d < per - .6 ? d : 0 };
 }
 function stopwatch(c: Cam, t: number, b: Clock | null, op: number) {
-  const PG = page(), p = scr(c, [CS + .9, -CS - .3, CZ + .9]), R = 34 * c.k / 120, rel = relOf(b, t), sc = K.markOn('signal', PG.bg, 3);
+  const PG = page(), p = scr(c, [CS + .9, -CS - .3, CZ + .9]), R = 48 * c.k / 120, rel = relOf(b, t), sc = K.markOn('signal', PG.bg, 3);
   const a = -Math.PI / 2 + rel.d / 7.5 * Math.PI * 2;
   K.mark('stopwatch', sc, op);
   return `<g${K.opAttr(op)}><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${PG.surface}" stroke="${col('structure', 'stroke')}" stroke-width="2.4"/>` +
@@ -200,7 +203,7 @@ function bowlIn(C0: number[], Rb: number, t: number, D: number, Tb: number, bec:
     const xx = x - tilt * 30 * sc * (1 - Math.abs(x) / (xr + 1)), y = yAt(xx) - 8 * sc;
     s += K.circle([cx + xx, y], 7 * sc, ac, { op: 1 - .85 * bec });
   }
-  if (bec > .01) { const gid = K.uid('bb'); s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx)}" cy="${f1(yb - 12 * sc)}" rx="${f1(36 * sc)}" ry="${f1(20 * sc)}" fill="url(#${gid})"${K.opAttr(bec)}/>`; }
+  if (bec > .01) { const gid = K.uid('bb'), sx = 34 * sc * Math.sin(t * 1.4), sy = yAt(sx) - 12 * sc; s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(36 * sc)}" ry="${f1(20 * sc)}" fill="url(#${gid})"${K.opAttr(bec)}/>`; }
   return s;
 }
 const BUB = () => A({ c: [1330, 400], r: 215 }, { c: [430, 940], r: 185 });
@@ -265,7 +268,7 @@ const beats: Record<string, BeatDef> = {
   },
   gas: {
     acc: 'signal',
-    text: 'It starts with about 20,000 rubidium atoms in a glass cell emptied of air. Warm, they zip about at roughly 300 metres a second.',
+    text: 'It starts with a cloud of rubidium atoms in a glass cell emptied of air. Warm, they zip about at roughly 300 metres a second.',
     shot: C.wide,
     items: [NTS, { id: 'vc', text: 'VACUUM CELL', at: 1.2 }, { id: 'ra', text: 'RUBIDIUM ATOMS', at: 2.4 }],
     view: (b, t) => {
@@ -276,7 +279,7 @@ const beats: Record<string, BeatDef> = {
   },
   beams: {
     acc: 'power',
-    text: 'Six laser beams cross in the cell, from above, below and four sides, each tuned just below the colour the atoms absorb best.',
+    text: 'Six laser beams cross in the cell in three opposing pairs, each tuned just below the colour the atoms absorb best.',
     short: 'Six laser beams cross in the cell, each tuned just below the colour the atoms absorb best.',
     shot: C.wide,
     items: [NTS, { id: 'lb', text: 'SIX LASER BEAMS', at: 1.2 }],
@@ -288,8 +291,8 @@ const beats: Record<string, BeatDef> = {
   },
   kick: {
     acc: 'power',
-    text: 'An atom flying into a beam sees its light shifted onto that colour. It absorbs photons, and each one kicks it back a little.',
-    short: 'An atom flying into a beam sees its light shifted onto that colour, absorbs photons and gets kicked back.',
+    text: 'An atom flying into a beam sees its light shifted toward that colour. It absorbs photons, and each one kicks it back a little.',
+    short: 'An atom flying into a beam sees its light shifted toward that colour, absorbs photons and gets kicked back.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'ONE ATOM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ph', text: 'LASER LIGHT', at: 1.2 }, { id: 'sl', text: 'SLOWED', at: 2.4 }],
     view: (b, t) => {
@@ -300,7 +303,7 @@ const beats: Record<string, BeatDef> = {
   },
   molasses: {
     acc: 'power',
-    text: 'The light each atom gives back goes off in random directions, so whichever way the atoms move, they’re slowed, as if wading through syrup.',
+    text: 'With beams on every side, an atom is slowed whichever way it moves, as if wading through thick syrup.',
     short: 'Hit from every side, the atoms slow down whichever way they move, as if wading through syrup.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'BOTH SIDES', phase: 'reveal', at: .5, until: 'read' }, { id: 'om', text: 'OPTICAL MOLASSES', at: 1.2 }],
@@ -324,7 +327,7 @@ const beats: Record<string, BeatDef> = {
   evap: {
     acc: 'structure',
     text: 'Then the bowl is made shallower. The fastest atoms escape over its rim, like steam from hot tea, and the rest settle colder.',
-    short: 'Held in a bowl of light made shallower, the fastest atoms escape over the rim, like steam from tea; the rest get colder.',
+    short: 'In a bowl of light made shallower, the fastest atoms escape over the rim, like steam from tea; the rest get colder.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'THE TRAP AS A BOWL', phase: 'reveal', at: .5, until: 'read' }, { id: 'fe', text: 'FASTEST ESCAPE', at: 1.2 }],
     view: (b, t) => {
@@ -335,8 +338,8 @@ const beats: Record<string, BeatDef> = {
   },
   bec: {
     acc: 'signal',
-    text: 'The few atoms left all fall into the same quantum state and act as one: a Bose–Einstein condensate.',
-    short: 'The few left all fall into the same quantum state and act as one: a Bose–Einstein condensate.',
+    text: 'The roughly 20,000 atoms left all fall into the same quantum state and act as one: a Bose–Einstein condensate.',
+    short: 'The roughly 20,000 atoms left all share one quantum state, acting as one: a Bose–Einstein condensate.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'THE TRAP AS A BOWL', phase: 'reveal', at: .5, until: 'read' }, { id: 'oe', text: 'ACTING AS ONE', at: 1.2 }],
     view: (b, t) => {
@@ -347,8 +350,8 @@ const beats: Record<string, BeatDef> = {
   },
   sag: {
     acc: 'ground',
-    text: 'On the ground, gravity makes the cloud sag in its trap, and once let go it falls to the floor of the cell in under a second.',
-    short: 'On the ground, gravity makes the cloud sag, and once let go it falls to the floor of the cell in under a second.',
+    text: 'On the ground, gravity makes the cloud sag in its trap, and once let go it falls to the floor of the cell in a fraction of a second.',
+    short: 'On the ground, gravity makes the cloud sag, and once let go it drops to the cell floor in a fraction of a second.',
     shot: C.wide,
     items: [NTS, { id: 'gr', text: 'ON THE GROUND: GRAVITY', at: 1.2 }],
     view: (b, t) => {
@@ -360,8 +363,8 @@ const beats: Record<string, BeatDef> = {
   },
   float: {
     acc: 'signal',
-    text: 'In orbit, the trap can be loosened much further, and the released cloud floats, slowly spreading, for 7 seconds.',
-    short: 'In orbit, the trap can be loosened further, and the released cloud floats, slowly spreading, for 7 seconds.',
+    text: 'In orbit, the trap can be loosened further, and the released cloud floats and spreads slowly, tracked for 7 seconds.',
+    short: 'In orbit, the trap can be loosened further, and the released cloud floats and spreads slowly, tracked for 7 seconds.',
     shot: C.wide,
     items: [NTS, { id: 'io', text: 'IN ORBIT: IT FLOATS', at: 1.2 }],
     view: (b, t) => {
@@ -373,8 +376,8 @@ const beats: Record<string, BeatDef> = {
   },
   read: {
     acc: 'signal',
-    text: 'How slowly it spreads gives its temperature: about 9.7 trillionths of a degree, four times colder than the old record.',
-    short: 'How slowly it spreads gives its temperature: about 9.7 trillionths of a degree, four times colder than the old record.',
+    text: 'How slowly it spreads gives an effective temperature: about 9.7 trillionths of a degree, four times colder than the old record.',
+    short: 'Its slow spread gives an effective temperature: about 9.7 trillionths of a degree, four times colder than the old record.',
     shot: C.wide,
     items: [NTS, { id: 'pk', text: '9.7 PICOKELVIN', at: 1.2 }],
     view: (b, t) => {
@@ -386,19 +389,22 @@ const beats: Record<string, BeatDef> = {
   },
   'r-light': {
     acc: 'power',
-    text: 'Laser light tuned just below the atoms’ colour slows any atom flying into it, from every side.',
+    text: 'Laser light tuned just below the atoms’ colour slows atoms flying into it, from every side.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), standCap(c), 'beams'); },
   },
   'r-evap': {
     acc: 'structure',
     text: 'Lowering the trap lets the fastest atoms escape and leaves the rest colder, until they act as one.',
-    shot: C.wide, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), standCap(c)); },
+    shot: C.bub, reveal: .8, push: 0, items: [NTS],
+    view: (b, t) => {
+      const c = b.cam(t), k = clamp((t - b.settleEnd) / Math.max(1, (b.b - b.settleEnd) * .6)), D = lerp(1, .38, inOut(clamp(k / .7))), Tb = lerp(.8, .32, inOut(clamp(k / .7))), bec = inOut(clamp((k - .6) / .4));
+      return view(b, t, c, ntsTag(b, t) + magnifier(b, t, c, 'cu', (C0, R) => bowlIn(C0, R, t, D, Tb, bec, 0)), capBub());
+    },
   },
   'r-space': {
     acc: 'signal',
-    text: 'In orbit, nothing makes the cloud sag or fall, so it can be cooled further and watched for longer.',
+    text: 'In orbit, almost nothing makes the cloud sag or fall, so it can be cooled further and watched for longer.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); relAction(b, t, c); return view(b, t, c, ntsTag(b, t), standCap(c), undefined, { watch: into(b, t) * outof(b, t) }); },
   },
