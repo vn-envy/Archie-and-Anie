@@ -99,14 +99,14 @@ function draw(v: View, t: number) {
   for (let i = 0; i < N; i++) {
     const a = ATOMS[i];
     // evaporation: atoms beyond the kept fraction fly off outward and fade
-    const gone = a.keep > s0.left ? clamp((a.keep - s0.left) / .12) : 0;
+    const orbitR = rel.d > 0 && g < .5, gone = orbitR ? 0 : a.keep > s0.left ? clamp((a.keep - s0.left) / .12) : 0;
     if (gone >= 1) continue;
     const orbitRel = rel.d > 0 && g < .5, becV = orbitRel ? s0.bec * Math.max(0, 1 - rel.d / 1.5) : s0.bec;
     const sp2 = spread * (1 - .85 * becV);
     let q = atomAt(i, t, sp2, fall), q0 = atomAt(i, t - .05, sp2, fall);
     if (gone > 0) { const d = [q[0] - CC[0], q[1] - CC[1], q[2] - CC[2]], L = Math.hypot(...d) || 1; q = [q[0] + d[0] / L * 1.6 * gone, q[1] + d[1] / L * 1.6 * gone, q[2] + d[2] / L * 1.6 * gone]; q0 = q; }
     const p = scr(c, q), p0 = scr(c, q0), op = (1 - gone) * (1 - .8 * becV);
-    if (op > .02) dots += (s0.T > .3 ? pathEl([p0, p], ac, 7, { op: op * .6 * Math.min(1, (s0.T - .3) / .3) }) : '') + K.circle(p, 5, ac, { op });
+    if (op > .02) dots += (s0.T > .3 ? pathEl([p0, p], ac, 7, { op: op * .6 * Math.min(1, (s0.T - .3) / .3) }) : '') + K.circle(p, orbitRel ? 6.5 : 5, ac, { op });
   }
   // the condensate: one glowing blob where the atoms merged
   const becShow = rel.d > 0 && g < .5 ? s0.bec * Math.max(0, 1 - rel.d / 1.5) : s0.bec;
@@ -143,7 +143,8 @@ function stopwatch(c: Cam, t: number, b: Clock | null, op: number) {
   const PG = page(), p = scr(c, [CS + .9, -CS - .3, CZ + .9]), R = 48 * c.k / 120, rel = relOf(b, t), sc = K.markOn('signal', PG.bg, 3);
   const a = -Math.PI / 2 + rel.d / 7.5 * Math.PI * 2;
   K.mark('stopwatch', sc, op);
-  return `<g${K.opAttr(op)}><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${PG.surface}" stroke="${col('structure', 'stroke')}" stroke-width="2.4"/>` +
+  const fr = rel.d / 7.5, a1 = -Math.PI / 2 + fr * Math.PI * 2, big = fr > .5 ? 1 : 0, pie = fr > .005 ? `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(p[0])} ${f1(p[1] - R * .9)}A${f1(R * .9)} ${f1(R * .9)} 0 ${big} 1 ${f1(p[0] + Math.cos(a1) * R * .9)} ${f1(p[1] + Math.sin(a1) * R * .9)}Z" fill="${sc}" opacity=".55"/>` : '';
+  return `<g${K.opAttr(op)}><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${PG.surface}" stroke="${col('structure', 'stroke')}" stroke-width="2.4"/>` + pie +
     `<rect x="${f1(p[0] - 5)}" y="${f1(p[1] - R - 9)}" width="10" height="7" fill="${col('structure', 'stroke')}"/>` +
     pathEl([p, [p[0] + Math.cos(a) * R * .8, p[1] + Math.sin(a) * R * .8]], sc, 3) + `</g>`;
 }
@@ -191,19 +192,19 @@ function bowlIn(C0: number[], Rb: number, t: number, D: number, Tb: number, bec:
   s += pathEl(pts, bc, 3.4) + pathEl(pts.concat([[cx + xr + 60 * sc, yb + 40 * sc], [cx - xr - 60 * sc, yb + 40 * sc]]), 'none', 0, { close: true, fill: col('power', 'face', 'lit'), fop: .18 });
   K.mark('atoms-bowl', ac, 1, PG.surface);
   const rg = K.rng(9);
-  for (let i = 0; i < 16; i++) {
-    const e0 = .12 + .88 * rg(), w = 1.3 + rg(), p = rg() * 6.28, e = e0 * Tb;
+  for (let i = 0; i < 20; i++) {
+    const e0 = .12 + .88 * rg(), w = 1.5 + 1.2 * rg(), p = rg() * 6.28, e = e0 * Tb;
     if (e > D * .98) {
       // over the rim: it leaves the bowl and fades
       const k = (t * .5 + i * .13) % 1, side = i % 2 ? 1 : -1, x = side * (xr + k * 90 * sc);
-      s += K.circle([cx + x, yAt(side * xr) - 8 * sc - k * 40 * sc], 7 * sc, ac, { op: (1 - k) * .9 });
+      s += K.circle([cx + x, yAt(side * xr) - 10 * sc - k * 50 * sc], 9 * sc, ac, { op: (1 - k) * .9 });
       continue;
     }
     const xt = xr * Math.sqrt(e / Math.max(.05, D)), x = xt * Math.sin(w * t + p) * (1 - bec) + (tilt * -40 * sc) * bec * 0;
     const xx = x - tilt * 30 * sc * (1 - Math.abs(x) / (xr + 1)), y = yAt(xx) - 8 * sc;
-    s += K.circle([cx + xx, y], 7 * sc, ac, { op: 1 - .85 * bec });
+    s += K.circle([cx + xx, y - 2 * sc], 9 * sc, ac, { op: 1 - .9 * bec });
   }
-  if (bec > .01) { const gid = K.uid('bb'), sx = 34 * sc * Math.sin(t * 1.4), sy = yAt(sx) - 12 * sc; s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(36 * sc)}" ry="${f1(20 * sc)}" fill="url(#${gid})"${K.opAttr(bec)}/>`; }
+  if (bec > .01) { const gid = K.uid('bb'), sx = 72 * sc * Math.sin(t * 1.6), sy = yAt(sx) - 18 * sc; s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(64 * sc)}" ry="${f1(32 * sc)}" fill="url(#${gid})"${K.opAttr(bec)}/><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(46 * sc)}" ry="${f1(21 * sc)}" fill="${ac}"${K.opAttr(.9 * bec)}/>`; }
   return s;
 }
 const BUB = () => A({ c: [1330, 400], r: 215 }, { c: [430, 940], r: 185 });
