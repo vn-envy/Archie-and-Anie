@@ -370,7 +370,7 @@ const beats: Record<string, BeatDef> = {
     text: 'In orbit, the trap can be loosened further, and the released cloud floats and spreads slowly, tracked for 7 seconds.',
     short: 'In orbit, the trap can be loosened further, and the released cloud floats and spreads slowly, tracked for 7 seconds.',
     shot: C.wide,
-    items: [NTS, { id: 'io', text: 'IN ORBIT: IT FLOATS', at: 1.2 }],
+    items: [NTS, { id: 'io', text: 'FLOATING', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       if (has(b, 'io') && t > b.at('io') + 1.2) relAction(b, t, c);
