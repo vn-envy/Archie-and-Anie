@@ -39,7 +39,7 @@ function stOf(t: number): St {
   const b = beatOf(t);
   if (!b) return S0;
   const id = b.id === 'hold' ? (b.prev ? b.prev.id : 'hook') : b.id, to = full(id), from = b.prev && b.id !== 'hold' ? full(b.prev.id) : to;
-  const slow = ['kick', 'molasses', 'evap', 'bec', 'r-light', 'r-evap'].includes(id);
+  const slow = ['kick', 'molasses', 'evap', 'bec', 'r-evap'].includes(id);
   const k = slow ? inOut(clamp((t - b.settleEnd) / Math.max(1, (b.readEnd - b.settleEnd) * .8))) : inOut(clamp((t - b.a) / Math.max(.6, b.settleEnd - b.a)));
   return { T: lerp(from.T, to.T, k), beam: lerp(from.beam, to.beam, k), bec: lerp(from.bec, to.bec, k), left: lerp(from.left, to.left, k) };
 }
@@ -190,24 +190,26 @@ function bowlIn(C0: number[], Rb: number, t: number, D: number, Tb: number, bec:
   const yAt = (x: number) => { const u = Math.min(1, Math.abs(x) / xr); return yb - D * H * u * u + tilt * x * .55; };
   const pts: number[][] = []; for (let k = -40; k <= 40; k++) { const x = k / 40 * xr; pts.push([cx + x, yAt(x)]); }
   pts.unshift([cx - xr - 60 * sc, yAt(-xr)]); pts.push([cx + xr + 60 * sc, yAt(xr)]);
-  s += pathEl(pts, bc, 3.4) + pathEl(pts.concat([[cx + xr + 60 * sc, yb + 40 * sc], [cx - xr - 60 * sc, yb + 40 * sc]]), 'none', 0, { close: true, fill: col('power', 'face', 'lit'), fop: .18 });
+  s += pathEl(pts, bc, 3.4) + pathEl(pts.concat([[cx + xr + 60 * sc, yb + 40 * sc], [cx - xr - 60 * sc, yb + 40 * sc]]), 'none', 0, { close: true, fill: col('power', 'face', 'lit'), fop: .18 + .16 * bec * (.5 + .5 * Math.sin(t * 2.2)) });
   K.mark('atoms-bowl', ac, 1, PG.surface);
   const rg = K.rng(9);
   for (let i = 0; i < 20; i++) {
-    const e0 = .12 + .88 * rg(), w = 1.5 + 1.2 * rg(), p = rg() * 6.28, e = e0 * Tb, eIn = e0 * .8;
+    let eIn = (.12 + .88 * rg()) * .8; const w = 1.5 + 1.2 * rg(), p = rg() * 6.28;
+    if (eIn > .3 && eIn < .46) eIn = eIn < .38 ? .3 : .46;
+    const e0 = eIn / .8, e = e0 * Tb;
     if (eIn > D) {
       // over the rim: as the rim drops below its energy, it climbs out and flies off, fading
-      const k = clamp((eIn - D) / .12), side = i % 2 ? 1 : -1;
+      const k = clamp((eIn - D) / .06), side = i % 2 ? 1 : -1;
       if (k >= 1) continue;
-      const x = side * (xr * (.82 + .18 * Math.min(1, k * 3)) + Math.max(0, k * 3 - 1) * 60 * sc), y = yAt(side * xr) - 10 * sc - k * 70 * sc;
-      s += K.circle([cx + x, y], 9 * sc, ac, { op: 1 - k });
+      const x = side * (xr * (.82 + .18 * Math.min(1, k * 3)) + Math.max(0, k * 3 - 1) * 150 * sc), y = yAt(side * xr) - 10 * sc - k * 110 * sc;
+      s += K.circle([cx + x, y], 9 * sc, ac, { op: 1 - k * k * k });
       continue;
     }
     const xt = xr * Math.sqrt(e / Math.max(.05, D)), x = xt * Math.sin(w * t + p) * (1 - bec) + (tilt * -40 * sc) * bec * 0;
     const xx = x - tilt * 30 * sc * (1 - Math.abs(x) / (xr + 1)), y = yAt(xx) - 8 * sc;
     s += K.circle([cx + xx, y - 2 * sc], 9 * sc, ac, { op: 1 - .9 * bec });
   }
-  if (bec > .01) { const gid = K.uid('bb'), sx = 72 * sc * Math.sin(t * 1.6), sy = yAt(sx) - 18 * sc; s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(64 * sc)}" ry="${f1(32 * sc)}" fill="url(#${gid})"${K.opAttr(bec)}/><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(46 * sc)}" ry="${f1(21 * sc)}" fill="${ac}"${K.opAttr(.9 * bec)}/>`; }
+  if (bec > .01) { const gid = K.uid('bb'), sx = 50 * sc * Math.sin(t * 1.13), sy = yAt(sx) - 16 * sc, pu = .75 + .25 * Math.sin(t * 2.71); s += `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${ac}" stop-opacity=".95"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(58 * sc * (.85 + .3 * pu))}" ry="${f1(28 * sc * (.85 + .3 * pu))}" fill="url(#${gid})"${K.opAttr(bec)}/><ellipse cx="${f1(cx + sx)}" cy="${f1(sy)}" rx="${f1(36 * sc)}" ry="${f1(15 * sc)}" fill="${ac}"${K.opAttr(.9 * bec)}/>`; }
   return s;
 }
 const BUB = () => A({ c: [1330, 400], r: 215 }, { c: [430, 940], r: 185 });
