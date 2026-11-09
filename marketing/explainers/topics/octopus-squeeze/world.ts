@@ -118,7 +118,7 @@ function draw(v: View, t: number) {
   // wall clipped to the near side, so it comes out of the hole
   const { body, bw, ba } = mantleOf(ps.s, ps.off, rh), headW = headOf(ps.s, ps.off, rh), hp = scr(c, headW);
   const bp = scr(c, body), ang = Math.atan2(bp[1] - hp[1], bp[0] - hp[0]) * 180 / Math.PI, breath = 1 + .06 * Math.sin(t * 1.3);
-  const Wy = bw * c.k * 1.08 * breath, Lx = Math.max(Wy, ba * c.k * 1.12 * breath), cy0 = bp[1] - 6;
+  const Wy0 = bw * c.k * 1.08 * breath, Wy = Math.abs(body[0]) < ba * 1.12 + .15 ? Math.min(Wy0, rh * c.k * .9) : Wy0, Lx = Math.max(Wy, ba * c.k * 1.12 * breath), cy0 = bp[1] - 6;
   const ell = (extra = '') => `<rect x="${f1(bp[0] - Lx)}" y="${f1(cy0 - Wy)}" width="${f1(2 * Lx)}" height="${f1(2 * Wy)}" rx="${f1(Wy)}" transform="rotate(${f1(ang)} ${f1(bp[0])} ${f1(cy0)})" fill="${oc}" stroke="${os}" stroke-width="2.6"${extra}/>`;
   const hNear = clamp(1 - Math.abs(headW[0]) / .5), hrr = lerp(HR, Math.min(HR, rh * .95), hNear) * c.k * 1.1;
   let head = `<circle cx="${f1(hp[0])}" cy="${f1(hp[1])}" r="${f1(hrr)}" fill="${oc}" stroke="${os}" stroke-width="2.6"/>`;
@@ -164,16 +164,24 @@ const actK = (b: Clock, t: number, id: string, d: number) => { const t0 = has(b,
 /** the action's length: up to dMax, ending before the beat does */
 const actD = (b: Clock, id: string, dMax: number) => (has(b, id) ? clamp(b.b - (b.at(id) + 1.25) - .4, 3.5, dMax) : dMax);
 const MAYAN: V3 = [.75, -.8, 0];
+/** narrow hole: a monotone cubic through (time, s) knots, slow while the head squeezes through */
+const KN = [[0, 0], [.25, .12], [.55, .22], [.8, .6], [1, 1]];
+function dwell(x: number): number {
+  const q = clamp(x); let i = 0; while (i < KN.length - 2 && q > KN[i + 1][0]) i++;
+  const sl = (j: number) => { const a = KN[Math.max(0, j - 1)], b = KN[Math.min(KN.length - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); };
+  const [x0, y0] = KN[i], [x1, y1] = KN[i + 1], h = x1 - x0, u = (q - x0) / h, m0 = Math.min(sl(i), 3 * (y1 - y0) / h), m1 = Math.min(sl(i + 1), 3 * (y1 - y0) / h);
+  return (2 * u ** 3 - 3 * u * u + 1) * y0 + (u ** 3 - 2 * u * u + u) * h * m0 + (-2 * u ** 3 + 3 * u * u) * y1 + (u ** 3 - u * u) * h * m1;
+}
 const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   probe: (b, t) => { const k = actK(b, t, 'pr', 3); return { p: [k, 0, 0, 0, 0, 0, 0, 0], s: 0, rh: RW, off: Z }; },
   shift: (b, t) => { const k = actK(b, t, 'gr', 4); return { p: [1, k, clamp(k * 1.3 - .1), clamp(k * 1.3 - .3), 0, k, 0, 0], s: 0, rh: RW, off: Z }; },
   squeeze: (b, t) => { const k = actK(b, t, 'sq', actD(b, 'sq', 7)); return { p: [1, 1, 1, 1, clamp(k * 1.6 - .3), 1, clamp(k * 1.6 - .5), clamp(k * 1.6 - .6)], s: k, rh: RW, off: Z }; },
   small: () => ({ p: P0(), s: 0, rh: RN, off: Z }),
-  split: (b, t) => { const k = clamp((t - b.settleEnd - 1) / 4), k2 = actK(b, t, 'bf', actD(b, 'bf', 7)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(inOut(k) * 1.25 - i * .03)), s: k2, rh: RN, off: Z }; },
+  split: (b, t) => { const k = clamp((t - b.settleEnd - 1) / 4), k2 = dwell(actK(b, t, 'bf', actD(b, 'bf', 7))); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(inOut(k) * 1.25 - i * .03)), s: k2, rh: RN, off: Z }; },
   mayan: () => ({ p: P0(), s: 0, rh: RN, off: MAYAN }),
   limit: (b, t) => ({ p: [1, 1, 1, 1, .5, 1, .5, .5], s: .4 + .03 * Math.sin(t * 1.1), rh: RN, off: Z }),
   'r-steps': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(k * 3 - (i < 1 ? 0 : i < 5 ? .5 + i * .05 : 1.2))), s: clamp(k * 2.2 - 1.1), rh: RW, off: Z }; },
-  'r-tight': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(() => clamp(k * 2.2)), s: clamp(k * 2.4 - 1.3), rh: RN, off: Z }; },
+  'r-tight': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(() => clamp(k * 2.2)), s: dwell(clamp(k * 2.4 - 1.3)), rh: RN, off: Z }; },
 };
 const REST_POSE = (rh: number): Omit<Pose, 'op'> => ({ p: P0(), s: 0, rh, off: Z });
 const rawPose = (b: Clock, t: number): Omit<Pose, 'op'> => (POSE[b.id] ? POSE[b.id](b, t) : REST_POSE(b.id === 'r-soft' ? RW : RW));
