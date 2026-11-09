@@ -27,14 +27,14 @@ const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /** the mantle's path through the hole: s = 0 resting, .5 in the hole, 1 through */
 function bodyAt(s: number): V3 {
-  const k = clamp(s);
-  if (k < .5) { const q = inOut(k * 2); return [lerp(REST[0], HC[0], q), lerp(REST[1], 0, q), lerp(REST[2], HC[2], Math.sin(q * Math.PI / 2))]; }
-  const q = inOut((k - .5) * 2); return [lerp(HC[0], PASS[0], q), lerp(0, PASS[1], q), lerp(HC[2], PASS[2], 1 - Math.cos(q * Math.PI / 2))];
+  const k = clamp(s), h = k + .1 * Math.sin(2 * Math.PI * k), u = lerp(REST[0], PASS[0], h);   // slowest at the hole
+  if (u >= 0) { const q = Math.sin((1 - u / REST[0]) * Math.PI / 2); return [u, lerp(REST[1], 0, q), lerp(REST[2], HC[2], q)]; }
+  const q = u / PASS[0]; return [u, lerp(0, PASS[1], q), lerp(HC[2], PASS[2], 1 - Math.cos(q * Math.PI / 2))];
 }
 /** the mantle's shape: thinner and longer near the hole (its volume kept) */
 function mantleOf(s: number, off: V3, rh: number) {
-  const body = add(bodyAt(s), off), near = clamp(1 - Math.abs(body[0]) / (MA + .45)), bw = lerp(MB, Math.min(MB, rh * .92), near), ba = Math.min(MA * Math.pow(MB / bw, 2), MA * 2.4);
-  return { body, bw, ba };
+  const body = add(bodyAt(s), off), near = inOut(clamp(1 - Math.abs(body[0]) / 1.4)), bwW = Math.min(MB, rh * .82), baW = Math.min(MA * Math.pow(MB / bwW, 2), MA * 2.1);
+  return { body, bw: lerp(MB, bwW, near), ba: lerp(MA, baW, near) };
 }
 /** the head sits on the mantle's front tip (towards -u), a little higher, so the two always touch on screen */
 function headOf(s: number, off: V3, rh = RW): V3 {
@@ -118,7 +118,8 @@ function draw(v: View, t: number) {
   // wall clipped to the near side, so it comes out of the hole
   const { body, bw, ba } = mantleOf(ps.s, ps.off, rh), headW = headOf(ps.s, ps.off, rh), hp = scr(c, headW);
   const bp = scr(c, body), ang = Math.atan2(bp[1] - hp[1], bp[0] - hp[0]) * 180 / Math.PI, breath = 1 + .06 * Math.sin(t * 1.3);
-  const ell = (extra = '') => `<ellipse cx="${f1(bp[0])}" cy="${f1(bp[1] - 6)}" rx="${f1(ba * c.k * 1.12 * breath)}" ry="${f1(bw * c.k * 1.15 * breath)}" transform="rotate(${f1(ang)} ${f1(bp[0])} ${f1(bp[1] - 6)})" fill="${oc}" stroke="${os}" stroke-width="2.6"${extra}/>`;
+  const Wy = bw * c.k * 1.08 * breath, Lx = Math.max(Wy, ba * c.k * 1.12 * breath), cy0 = bp[1] - 6;
+  const ell = (extra = '') => `<rect x="${f1(bp[0] - Lx)}" y="${f1(cy0 - Wy)}" width="${f1(2 * Lx)}" height="${f1(2 * Wy)}" rx="${f1(Wy)}" transform="rotate(${f1(ang)} ${f1(bp[0])} ${f1(cy0)})" fill="${oc}" stroke="${os}" stroke-width="2.6"${extra}/>`;
   const hNear = clamp(1 - Math.abs(headW[0]) / .5), hrr = lerp(HR, Math.min(HR, rh * .95), hNear) * c.k * 1.1;
   let head = `<circle cx="${f1(hp[0])}" cy="${f1(hp[1])}" r="${f1(hrr)}" fill="${oc}" stroke="${os}" stroke-width="2.6"/>`;
   const e1 = scr(c, add(headW, [-.12, -EG / 2 * hrr / (HR * c.k * 1.1), .1])), e2 = scr(c, add(headW, [-.12, EG / 2 * hrr / (HR * c.k * 1.1), .1]));
@@ -140,7 +141,8 @@ function draw(v: View, t: number) {
   const Lh = Math.max(.01, body[0] - headW[0]), dl = Math.hypot(bp[0] - hp[0], bp[1] - hp[1]) || 1;
   const P0 = scr(c, [0, body[1], body[2] + (headW[2] - body[2]) * clamp(body[0] / Lh)]), dn = [(bp[0] - hp[0]) / dl, (bp[1] - hp[1]) / dl], nn = [-dn[1], dn[0]], cid = K.uid('nc');
   const half = [[P0[0] + nn[0] * 3000, P0[1] + nn[1] * 3000], [P0[0] - nn[0] * 3000, P0[1] - nn[1] * 3000], [P0[0] - nn[0] * 3000 + dn[0] * 3000, P0[1] - nn[1] * 3000 + dn[1] * 3000], [P0[0] + nn[0] * 3000 + dn[0] * 3000, P0[1] + nn[1] * 3000 + dn[1] * 3000]];
-  const clip = `<defs><clipPath id="${cid}"><path d="${K.pth(half, true)}"/></clipPath></defs>`;
+  const holeP = Array.from({ length: 49 }, (_, k) => scr(c, [0, rh * Math.cos(k / 48 * Math.PI * 2), HC[2] + rh * Math.sin(k / 48 * Math.PI * 2)]));
+  const clip = `<defs><clipPath id="${cid}"><path d="${K.pth(half, true)}"/><path d="${K.pth(holeP, true)}"/></clipPath></defs>`;
   const crossing = body[0] - ba < 0 && body[0] + ba > 0;
   let s = glassBox(c, -BX, 1);
   let oBack = back, oFront = front;
@@ -159,13 +161,15 @@ function draw(v: View, t: number) {
 /* ================= the poses, keyed to the beat clock ================= */
 /** the beat's own action: after its label, over d seconds (read, then watch) */
 const actK = (b: Clock, t: number, id: string, d: number) => { const t0 = has(b, id) ? b.at(id) + 1.25 : b.settleEnd + 1; return inOut(clamp((t - t0) / d)); };
+/** the action's length: up to dMax, ending before the beat does */
+const actD = (b: Clock, id: string, dMax: number) => (has(b, id) ? clamp(b.b - (b.at(id) + 1.25) - .4, 3.5, dMax) : dMax);
 const MAYAN: V3 = [.75, -.8, 0];
 const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   probe: (b, t) => { const k = actK(b, t, 'pr', 3); return { p: [k, 0, 0, 0, 0, 0, 0, 0], s: 0, rh: RW, off: Z }; },
   shift: (b, t) => { const k = actK(b, t, 'gr', 4); return { p: [1, k, clamp(k * 1.3 - .1), clamp(k * 1.3 - .3), 0, k, 0, 0], s: 0, rh: RW, off: Z }; },
-  squeeze: (b, t) => { const k = actK(b, t, 'sq', 5.5); return { p: [1, 1, 1, 1, clamp(k * 1.6 - .3), 1, clamp(k * 1.6 - .5), clamp(k * 1.6 - .6)], s: k, rh: RW, off: Z }; },
+  squeeze: (b, t) => { const k = actK(b, t, 'sq', actD(b, 'sq', 7)); return { p: [1, 1, 1, 1, clamp(k * 1.6 - .3), 1, clamp(k * 1.6 - .5), clamp(k * 1.6 - .6)], s: k, rh: RW, off: Z }; },
   small: () => ({ p: P0(), s: 0, rh: RN, off: Z }),
-  split: (b, t) => { const k = clamp((t - b.settleEnd - 1) / 4), k2 = actK(b, t, 'bf', 5.5); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(inOut(k) * 1.25 - i * .03)), s: k2, rh: RN, off: Z }; },
+  split: (b, t) => { const k = clamp((t - b.settleEnd - 1) / 4), k2 = actK(b, t, 'bf', actD(b, 'bf', 7)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(inOut(k) * 1.25 - i * .03)), s: k2, rh: RN, off: Z }; },
   mayan: () => ({ p: P0(), s: 0, rh: RN, off: MAYAN }),
   limit: (b, t) => ({ p: [1, 1, 1, 1, .5, 1, .5, .5], s: .4 + .03 * Math.sin(t * 1.1), rh: RN, off: Z }),
   'r-steps': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(k * 3 - (i < 1 ? 0 : i < 5 ? .5 + i * .05 : 1.2))), s: clamp(k * 2.2 - 1.1), rh: RW, off: Z }; },
@@ -186,7 +190,8 @@ function poseOf(t: number): Pose {
   const idx = bs.findIndex(x => x.id === self.id), next = idx >= 0 ? bs[idx + 1] : undefined;
   let op = 1;
   if (b.id !== 'hold' && RESET.has(self.id) && self.prev) op *= clamp((t - self.a - .2) / .8);
-  if (b.id !== 'hold' && next && RESET.has(next.id)) op *= clamp((self.b - t - .2) / .8);
+  if (b.id !== 'hold' && next && (RESET.has(next.id) || (next.id === 'hold' && self.id === 'limit'))) op *= clamp((self.b - t - .2) / .8);
+  if (b.id === 'hold' && self.id === 'limit') return { p: [1, 1, 1, 1, 1, 1, 1, 1], s: 1, rh: RN, off: Z, op: clamp((t - b.a - .2) / .8) };
   // the hole changes size while the octopus is faded out
   const prevRh = self.prev ? rawPose(self.prev, self.prev.b).rh : base.rh, rh = RESET.has(self.id) ? lerp(prevRh, base.rh, clamp((t - self.a) / .9)) : base.rh;
   return { ...base, rh, op };
@@ -218,9 +223,10 @@ function holeIn(C0: number[], Rb: number, t: number) {
   s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="${PG.surface}" stroke="${col('water', 'stroke')}" stroke-width="4"/>`;
   const sq = .92 + .06 * Math.sin(t * 1.2);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2, r = R * .62 * sq; s += K.circle([cx + r * Math.cos(a), cy + r * Math.sin(a)], R * .3 * (1.02 - .04 * Math.sin(t * 1.2 + i)), oc, { stroke: os, w: 2.4 }); }
-  const hc = K.markOn('signal', oc, 3);
-  K.mark('beak', hc, 1, PG.surface);
-  s += pathEl([[cx - 14 * sc, cy - 12 * sc], [cx + 18 * sc, cy], [cx - 14 * sc, cy + 12 * sc]], hc, 1, { close: true, fill: hc });
+  s += K.circle([cx, cy], R * .36, oc, { stroke: os, w: 2.4 });
+  const hc = K.markOn('signal', oc, 3), q = 13 * sc;
+  K.mark('beak', hc, 1, oc);
+  s += `<path d="M${f1(cx - q)} ${f1(cy - q * .2)} Q${f1(cx - q * .1)} ${f1(cy - q * 1.3)} ${f1(cx + q * .9)} ${f1(cy - q * .3)} Q${f1(cx + q * .3)} ${f1(cy + q * .1)} ${f1(cx + q * .25)} ${f1(cy + q * .9)} Q${f1(cx - q * .3)} ${f1(cy + q * .2)} ${f1(cx - q)} ${f1(cy - q * .2)}Z" fill="${hc}" stroke="${hc}" stroke-width="1.5" stroke-linejoin="round"/>`;
   return s;
 }
 const BUB = () => A({ c: [1330, 400], r: 215 }, { c: [540, 965], r: 185 });
@@ -247,7 +253,7 @@ const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', 
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
 const P = (c: Cam, q: V3) => scr(c, q) as [number, number];
 /** captions anchor on the right box (it never moves): its far top corner (16:9), the partition's top (9:16) */
-const boxCap = (c: Cam) => A(capH(P(c, [0, 0, HC[2] + RW * 1.05]), 'right', { x: 1180 }), capV(P(c, [0, -BV, BH]), 'top'));
+const boxCap = (c: Cam, r = RW) => A(capH(P(c, [0, 0, HC[2] + r * 1.05]), 'right', { x: 1180 }), capV(P(c, [0, -BV, BH]), 'top'));
 const capBub = (): K.CapPlaceLike => { const B = BUB(); return A(capH([B.c[0], B.c[1] + B.r], 'down', { y: B.c[1] + B.r + 60 }), capV([B.c[0], B.c[1] - B.r], 'top')); };
 const lab = (b: Clock, id: string, t: number, c: Cam, q: V3, h: number[], v: number[], ah: 'start' | 'end' = 'start', av: 'start' | 'end' = 'start') => {
   if (!has(b, id)) return '';
@@ -301,8 +307,9 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'bk', text: 'BEAK', at: 1.2 }, { id: 'bc', text: 'BRAIN CASE', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), h = headAt();
-      const over = ntsTag(b, t) + lab(b, 'bk', t, c, add(h, [-.2, .15, -.2]), [-120, 110], [-100, 130], 'end', 'end') + lab(b, 'bc', t, c, add(h, [0, -.05, .05]), [-70, -170], [-40, -170], 'end', 'end');
-      return view(b, t, c, over, boxCap(c), undefined, { hard: clamp((t - b.textAt) / .8) * outof(b, t) });
+      const over = ntsTag(b, t) + lab(b, 'bk', t, c, add(h, [-.2, .15, -.2]), [-120, 110], [-100, 130], 'end', 'end') + lab(b, 'bc', t, c, add(h, [0, -.05, .05]), [60, -130], [-40, -170], 'start', 'end');
+      const cap = K.FR.vertical ? boxCap(c) : capH(P(c, add(h, [0, 0, .42])), 'right', { x: 1180 });
+      return view(b, t, c, over, cap, undefined, { hard: clamp((t - b.textAt) / .8) * outof(b, t) });
     },
   },
   eyes: {
@@ -348,7 +355,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, { id: 'sq', text: 'ONE SQUEEZE', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t); moving(b, t, c, 'sq', 5.5);
+      const c = b.cam(t); moving(b, t, c, 'sq', actD(b, 'sq', 7));
       const over = ntsTag(b, t) + lab(b, 'sq', t, c, [0, -RW * .7, HC[2] + RW * .7], [90, -120], [80, -140], 'start', 'start');
       return view(b, t, c, over, boxCap(c), 'hole');
     },
@@ -361,7 +368,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       const over = ntsTag(b, t) + lab(b, 'nh', t, c, [0, -RN, HC[2] + RN], [70, -120], [-90, 230], 'start', 'end');
-      return view(b, t, c, over, boxCap(c), 'hole');
+      return view(b, t, c, over, boxCap(c, RN), 'hole');
     },
   },
   split: {
@@ -371,9 +378,9 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, { id: 'af', text: 'ARMS FIRST', at: 1.2 }, { id: 'bf', text: 'THEN THE BODY', at: 2.4 }],
     view: (b, t) => {
-      const c = b.cam(t); moving(b, t, c, 'bf', 5.5);
-      const over = ntsTag(b, t) + lab(b, 'af', t, c, [-1.0, .6, .1], [-60, -110], [-40, -120], 'end', 'end') + lab(b, 'bf', t, c, [0, 0, HC[2] - RN * 1.1], [-80, 200], [-60, 170], 'end', 'end');
-      return view(b, t, c, over, boxCap(c));
+      const c = b.cam(t); moving(b, t, c, 'bf', actD(b, 'bf', 7));
+      const over = ntsTag(b, t) + lab(b, 'af', t, c, [-1.0, .6, .1], [-130, 60], [-60, 40], 'end', 'end') + lab(b, 'bf', t, c, [0, 0, HC[2] - RN * 1.1], [-80, 200], [-60, 170], 'end', 'end');
+      return view(b, t, c, over, boxCap(c, RN));
     },
   },
   mayan: {
@@ -384,7 +391,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       const over = ntsTag(b, t) + lab(b, 'my', t, c, [1.75 + MAYAN[0], -.9, .9], [-150, 60], [60, -120], 'end', 'start');
-      return view(b, t, c, over, boxCap(c));
+      return view(b, t, c, over, boxCap(c, RN));
     },
   },
   limit: {
@@ -415,7 +422,7 @@ const beats: Record<string, BeatDef> = {
     acc: 'power',
     text: 'In the study, with a hole narrower than their eye gap, common octopuses sent their arms first, then the body.',
     shot: C.wide, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c)); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c, RN)); },
   },
   hold: {
     acc: 'power', text: '', shot: C.wide, items: [NTS],
