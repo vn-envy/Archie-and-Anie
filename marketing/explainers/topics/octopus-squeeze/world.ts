@@ -231,7 +231,7 @@ function holeIn(C0: number[], Rb: number, t: number) {
 }
 const BUB = () => A({ c: [1330, 400], r: 215 }, { c: [540, 965], r: 185 });
 const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .45, B.c[1] - B.r - 26], [B.c[0], B.c[1] - B.r * .7]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'middle') as any); };
-const sideTag = (b: Clock, id: string, t: number, ky: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + ky * B.r], [B.c[0], B.c[1] + B.r * .72]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'middle') as any); };
+const sideTag = (b: Clock, id: string, t: number, ky: number, kv = .72) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + ky * B.r], [B.c[0], B.c[1] + B.r * kv]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'middle') as any); };
 function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string, inner: (C0: number[], R: number) => string) {
   const B = BUB(), leave = b.unreveal(t, .8), t0 = b.revealStart;
   const bb: K.Bubble = { src: scr(c, src), r1: A(34, 28), c: B.c, r2: B.r, acc: K.accent(b.acc), chipId: id, cone: 'apart', inner: () => inner(B.c, B.r) };
@@ -296,7 +296,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'cu', text: 'AN ARM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'sv', text: 'SAME VOLUME', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), src = spline(armPts(2, { p: P0(), s: 0, rh: RW, off: Z, op: 1 }, t, RW))[9];
-      const over = ntsTag(b, t) + magnifier(b, t, c, src, 'cu', (C0, R) => armIn(C0, R, t)) + magTag(b, 'cu', t) + sideTag(b, 'sv', t, .3);
+      const over = ntsTag(b, t) + magnifier(b, t, c, src, 'cu', (C0, R) => armIn(C0, R, t)) + magTag(b, 'cu', t) + sideTag(b, 'sv', t, .3, .58);
       return view(b, t, c, over, capBub());
     },
   },
