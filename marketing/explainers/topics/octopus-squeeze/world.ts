@@ -18,9 +18,10 @@ const HC: V3 = [0, 0, 1.05];                           // the hole's centre in t
 const RW = .42, RN = .2;                               // the hole's radius: wide (wider than the eye gap) and narrow
 const EG = .5;                                         // the gap between the eyes
 const MA = .58, MB = .46, HR = .32;                    // the mantle's half-length and half-width, the head's radius
-const REST: V3 = [-1.75, .05, .5];                     // where the mantle sits in the left box
-const PASS: V3 = [1.75, .05, .55];                     // where it ends up in the right box
-type WS = { lit?: string; litK?: number; rh?: number; hard?: number; eyes?: number; pool?: number[] };
+// the octopus starts in the NEAR box (u > 0) and squeezes through into the far one (u < 0), head first
+const REST: V3 = [1.75, .05, .5];
+const PASS: V3 = [-1.75, .05, .55];
+type WS = { lit?: string; litK?: number; rh?: number; hard?: number; eyes?: number };
 
 const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -30,116 +31,166 @@ function bodyAt(s: number): V3 {
   if (k < .5) { const q = inOut(k * 2); return [lerp(REST[0], HC[0], q), lerp(REST[1], 0, q), lerp(REST[2], HC[2], Math.sin(q * Math.PI / 2))]; }
   const q = inOut((k - .5) * 2); return [lerp(HC[0], PASS[0], q), lerp(0, PASS[1], q), lerp(HC[2], PASS[2], 1 - Math.cos(q * Math.PI / 2))];
 }
+/** the mantle's shape: thinner and longer near the hole (its volume kept) */
+function mantleOf(s: number, off: V3, rh: number) {
+  const body = add(bodyAt(s), off), near = clamp(1 - Math.abs(body[0]) / (MA + .45)), bw = lerp(MB, Math.min(MB, rh * .92), near), ba = Math.min(MA * Math.pow(MB / bw, 2), MA * 2.4);
+  return { body, bw, ba };
+}
+/** the head sits on the mantle's front tip (towards -u), a little higher, so the two always touch on screen */
+function headOf(s: number, off: V3, rh = RW): V3 {
+  const { body, ba } = mantleOf(s, off, rh), dw = bodyAt(Math.min(s + .12, 1))[2] + .08 + off[2] - body[2];
+  const D = ba * 1.12 + HR * .5, L = (-dw + Math.sqrt(Math.max(0, 4 * D * D - 3 * dw * dw))) / 2;
+  return [body[0] - L, body[1], body[2] + dw];
+}
 
 /* ================= the octopus's pose, per beat ================= */
-// p: for each arm, how far through the hole it is (0 resting, 1 through); s: the body's way through; f: fade
-type Pose = { p: number[]; s: number; rh: number };
+// p: each arm's way through the hole (0 resting, 1 through); s: the body's way through; off: where it sits; op: fade
+type Pose = { p: number[]; s: number; rh: number; off: V3; op: number };
 const P0 = (): number[] => [0, 0, 0, 0, 0, 0, 0, 0];
+const Z: V3 = [0, 0, 0];
 let TL: Timeline | null = null;
-/** an arm's three control points: root, middle, tip, given the body's progress s and the arm's progress p */
-function armCtl(i: number, s: number, p: number, t: number, rh: number): V3[] {
-  const head = add(bodyAt(Math.min(s + .12, 1)), [MA + .25, 0, 0]);
-  const phi = (i / 8) * Math.PI * 2 + .3, root: V3 = [head[0] + .1, head[1] + .2 * Math.cos(phi), head[2] - .12 + .14 * Math.sin(phi)];
-  // resting: splayed on the floor round the body, swaying gently
+const holePt = (i: number, rh: number): V3 => { const phi = (i / 8) * Math.PI * 2 + .3; return [0, .55 * rh * Math.cos(phi), HC[2] + .55 * rh * Math.sin(phi)]; };
+/** an arm's waypoints: from its root on the head, through the hole if it crosses the wall, to its tip */
+function armPts(i: number, ps: Pose, t: number, rh: number): V3[] {
+  const s = ps.s, p = ps.p[i], head = headOf(s, ps.off, rh);
+  const phi = (i / 8) * Math.PI * 2 + .3, root: V3 = [head[0] + .08, head[1] + .2 * Math.cos(phi), head[2] - .12 + .14 * Math.sin(phi)];
   const tk = TL && TL.beats.length ? clamp((TL.beats[0].a - t) / 1.5) : 0;
-  const psi = (-150 + i * 300 / 7) * Math.PI / 180 + (.2 + .3 * tk) * Math.sin(t * (.9 + .9 * tk) + i * 1.7), reach = .92 + (.18 + .22 * tk) * Math.sin(t * (.7 + .8 * tk) + i * 2.3);
-  const restT: V3 = [root[0] + reach * Math.cos(psi), root[1] + reach * Math.sin(psi) * .9, .05], restM: V3 = [(root[0] + restT[0]) / 2, (root[1] + restT[1]) / 2, .3 + (.14 + .22 * tk) * Math.sin(t * (1.1 + tk) + i * .9)];
-  // through: two arms grip the wall round the hole (suckers), the others lie on the far floor
-  const g = i % 4 === 1, a = i * 1.1;
-  const thrT: V3 = g ? [.07, .5 * Math.cos(a) + .05 * Math.sin(t * 1.3 + i), HC[2] + .48 * Math.sin(a)] : [1.0 + .35 * Math.cos(a + t * .5), .7 * Math.sin(a), .05];
-  const holeIn: V3 = [-.05, .55 * rh * Math.cos(phi), HC[2] + .55 * rh * Math.sin(phi)];
-  let M: V3, T: V3;
-  if (p < .5) { const k = inOut(p * 2); T = lerp3(restT, holeIn, k); M = lerp3(restM, lerp3(root, holeIn, .5), k); }
-  else { const k = inOut((p - .5) * 2); T = lerp3(add(holeIn, [.1, 0, 0]), thrT, k); M = holeIn; }
-  // once the body has gone through, the middles follow it
-  if (s > .5) { const k = inOut((s - .5) * 2); M = lerp3(M, lerp3(root, T, .5), k); }
-  return [root, M, T];
+  // resting: splayed on the near floor round the body, swaying
+  const psi = (-150 + i * 300 / 7) * Math.PI / 180 + (.2 + .35 * tk) * Math.sin(t * (.9 + .9 * tk) + i * 1.7), reach = .92 + .18 * Math.sin(t * .7 + i * 2.3);
+  const restT: V3 = [root[0] - reach * Math.cos(psi) * .2 + reach * .55 * Math.abs(Math.sin(psi)) * .3 + .35, root[1] + reach * Math.sin(psi) * .95, .05];
+  const restM: V3 = [(root[0] + restT[0]) / 2 + .1, (root[1] + restT[1]) / 2, .3 + .14 * Math.sin(t * 1.1 + i * .9)];
+  // through: two arms grip the far face of the wall round the hole (suckers), the others lie on the far floor
+  const g = i % 4 === 1, a = i * 1.1, hp = holePt(i, rh);
+  const thrT: V3 = g ? [-.07, .52 * Math.cos(a) + .04 * Math.sin(t * 1.3 + i), HC[2] + .46 * Math.sin(a)] : [-1.0 - .35 * Math.cos(a + t * .5), .7 * Math.sin(a), .05];
+  const near: V3 = [.32, hp[1] * 1.2, hp[2] - .05], far: V3 = [-.3, hp[1] * 1.1, hp[2] - .05];
+  if (p <= 0) return [root, restM, restT];
+  if (p < .5) { const k = inOut(p * 2); return [root, lerp3(restM, near, k), lerp3(restT, add(hp, [.02, 0, 0]), k)]; }
+  const k = inOut((p - .5) * 2), T = lerp3(far, thrT, k);
+  if (root[0] > .02) return [root, near, hp, far, T];
+  // the body is through too: the arm runs from the head straight to its tip on the far side
+  return [root, lerp3(root, T, .5), T];
 }
-const bez = (P: V3[], u: number): V3 => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * P[0][0] + b * P[1][0] + c * P[2][0], a * P[0][1] + b * P[1][1] + c * P[2][1], a * P[0][2] + b * P[1][2] + c * P[2][2]]; };
+/** Catmull-Rom through the waypoints */
+function spline(P: V3[], n = 18): V3[] {
+  if (P.length < 3) return P;
+  if (P.length === 3) { const out: V3[] = []; for (let k = 0; k <= n; k++) { const u = k / n, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; out.push([a * P[0][0] + b * P[1][0] + c * P[2][0], a * P[0][1] + b * P[1][1] + c * P[2][1], a * P[0][2] + b * P[1][2] + c * P[2][2]]); } return out; }
+  const out: V3[] = [], m = Math.ceil(n / (P.length - 1));
+  for (let j = 0; j < P.length - 1; j++) {
+    const p0 = P[Math.max(0, j - 1)], p1 = P[j], p2 = P[j + 1], p3 = P[Math.min(P.length - 1, j + 2)];
+    for (let k = 0; k < m; k++) { const u = k / m, u2 = u * u, u3 = u2 * u; out.push([0, 1, 2].map(d => .5 * ((2 * p1[d]) + (-p0[d] + p2[d]) * u + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * u2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * u3)) as V3); }
+  }
+  out.push(P[P.length - 1]);
+  return out;
+}
 
 /* ================= drawing ================= */
 function glassBox(c: Cam, u0: number, op = 1) {
   return K.em(K.box(u0, -BV, 0, BX, 2 * BV, BH, { top: 'face' }), c, 'water', 'lit', { op: .1 * op }) + K.em(K.glass(K.box(u0, -BV, 0, BX, 2 * BV, BH, { top: 'face' })), c, 'water', 'normal', { op });
 }
-/** the partition: a clear plate at u = 0 with the round hole */
+/** the partition: a frosted plate at u = 0 with the round hole (what is behind it shows clearly only through the hole) */
 function partition(c: Cam, rh: number, lit: number) {
-  const PG = page(), corners: V3[] = [[0, -BV, 0], [0, BV, 0], [0, BV, BH], [0, -BV, BH]].map(q => q as V3), cp = corners.map(q => scr(c, q));
+  const PG = page(), corners: V3[] = [[0, -BV, 0], [0, BV, 0], [0, BV, BH], [0, -BV, BH]], cp = corners.map(q => scr(c, q));
   const hole = Array.from({ length: 49 }, (_, k) => scr(c, [0, rh * Math.cos(k / 48 * Math.PI * 2), HC[2] + rh * Math.sin(k / 48 * Math.PI * 2)]));
   const id = K.uid('hm'), hc = col('water', 'stroke'), rimC = lit > .01 ? K.mixHex(hc, K.accent('signal'), lit) : hc;
-  return `<defs><mask id="${id}"><rect x="0" y="0" width="4000" height="4000" fill="white"/><path d="${K.pth(hole, true)}" fill="black"/></mask></defs>` +
-    `<path d="${K.pth(cp, true)}" fill="${col('water', 'face', 'lit')}" fill-opacity=".22" stroke="${hc}" stroke-width="1.6" mask="url(#${id})"/>` +
-    pathEl(hole, rimC, 2.6 + 1.6 * lit, { close: true }) + `<path d="${K.pth(cp, true)}" fill="none" stroke="${PG.muted}" stroke-width="1" opacity=".5"/>`;
+  return `<defs><mask id="${id}"><rect x="-2000" y="-2000" width="6000" height="6000" fill="white"/><path d="${K.pth(hole, true)}" fill="black"/></mask></defs>` +
+    `<path d="${K.pth(cp, true)}" fill="${PG.bg}" fill-opacity=".62" stroke="none" mask="url(#${id})"/>` +
+    `<path d="${K.pth(cp, true)}" fill="${col('water', 'face', 'lit')}" fill-opacity=".3" stroke="${hc}" stroke-width="1.6" mask="url(#${id})"/>` +
+    pathEl(hole, rimC, 2.6 + 1.6 * lit, { close: true });
 }
 function draw(v: View, t: number) {
-  const c = v.cam, ws: WS = v.ws || {};
+  const c = v.cam, ws: WS = v.ws || {}, PG = page();
   K.setLOD(c.k);
-  const ps: Pose = poseOf(t), rh = ws.rh ?? ps.rh, lk = (id: string) => (ws.lit === id ? ws.litK ?? 1 : 0);
+  const ps: Pose = poseOf(t), rh = ws.rh ?? ps.rh, lk = (id: string) => (ws.lit === id ? ws.litK ?? 1 : 0), oc = col('power', 'face', 'lit'), os = col('power', 'stroke');
   let back = '', front = '';
-  // the octopus: arms as tapering strokes, split at the partition so the far side is drawn behind it
-  const body = bodyAt(ps.s), oc = col('power', 'face', 'lit'), os = col('power', 'stroke'), armLit = lk('arms');
-  K.mark('octopus', K.markOn('power', page().bg, 3), 1);
+  // the arms: tapering strokes, the far-side segments drawn behind the wall
+  K.mark('octopus', K.markOn('power', PG.bg, 3), 1);
+  const armLit = lk('arms');
   for (let i = 0; i < 8; i++) {
-    const P = armCtl(i, ps.s, ps.p[i], t, rh), lit = (ws.pool && ws.pool[i]) ? 1 : 0;
-    for (let k = 0; k < 14; k++) {
-      const a = bez(P, k / 14), b = bez(P, (k + 1) / 14), w = (16 - k * 1.0) * c.k / 110;
-      const seg = pathEl([scr(c, a), scr(c, b)], os, w + 3, { cap: 'round' }) + pathEl([scr(c, a), scr(c, b)], lit || armLit > .5 ? K.mixHex(oc, K.accent('power'), .45) : oc, w, { cap: 'round' });
+    const S = spline(armPts(i, ps, t, rh)), n = S.length - 1;
+    for (let k = 0; k < n; k++) {
+      const a = S[k], b = S[k + 1], w = (16 - 13 * k / n) * c.k / 110, fill = armLit > .5 ? K.mixHex(oc, K.accent('power'), .45) : oc;
+      const seg = pathEl([scr(c, a), scr(c, b)], os, w + 3, { cap: 'round' }) + pathEl([scr(c, a), scr(c, b)], fill, w, { cap: 'round' });
       if ((a[0] + b[0]) / 2 < 0) back += seg; else front += seg;
     }
-    // suckers on the arms gripping the wall
-    if (i % 4 === 1 && ps.p[i] > .9) { const tp = scr(c, P[2]); front += K.circle(tp, 6 * c.k / 110, os, { op: .9 }) + K.circle([tp[0] - 7, tp[1] + 5], 4.5 * c.k / 110, os, { op: .8 }); }
+    if (i % 4 === 1 && ps.p[i] > .9) { const tp = scr(c, S[n]); back += K.circle(tp, 6 * c.k / 110, os, { op: .9 }) + K.circle([tp[0] + 7, tp[1] - 5], 4.5 * c.k / 110, os, { op: .8 }); }
   }
-  // the mantle: thinner and longer while it is in the hole (its volume kept), and the head in front
-  const near = clamp(1 - Math.abs(body[0]) / (MA + .5)), bw = lerp(MB, Math.max(rh * 1.02, MB * .45), near), ba = Math.min(MA * Math.pow(MB / bw, 2), MA * 2.6);
-  const bp = scr(c, body), dir = [.866, .5], L = Math.hypot(dir[0], dir[1]), ux = dir[0] / L, uy = dir[1] / L, ang = Math.atan2(uy, ux) * 180 / Math.PI;
-  const breath = 1 + .06 * Math.sin(t * 1.3);
-  const mantle = `<ellipse cx="${f1(bp[0])}" cy="${f1(bp[1] - 6)}" rx="${f1(ba * c.k * 1.12 * breath)}" ry="${f1(bw * c.k * 1.05 * breath)}" transform="rotate(${f1(ang)} ${f1(bp[0])} ${f1(bp[1] - 6)})" fill="${oc}" stroke="${os}" stroke-width="2.6"/>`;
-  const headW = add(bodyAt(Math.min(ps.s + .12, 1)), [MA + .05, 0, .08]), hp = scr(c, headW), hrr = Math.min(HR, Math.max(rh * 1.1, HR * .7) + (1 - clamp(1 - Math.abs(headW[0]) / .6)) * HR) * c.k * 1.1;
-  const hardK = ws.hard ?? 0, PG = page();
+  // the mantle: thinner and longer while it is in the hole (its volume kept); drawn behind, and again in front of the
+  // wall clipped to the near side, so it comes out of the hole
+  const { body, bw, ba } = mantleOf(ps.s, ps.off, rh), headW = headOf(ps.s, ps.off, rh), hp = scr(c, headW);
+  const bp = scr(c, body), ang = Math.atan2(bp[1] - hp[1], bp[0] - hp[0]) * 180 / Math.PI, breath = 1 + .06 * Math.sin(t * 1.3);
+  const ell = (extra = '') => `<ellipse cx="${f1(bp[0])}" cy="${f1(bp[1] - 6)}" rx="${f1(ba * c.k * 1.12 * breath)}" ry="${f1(bw * c.k * 1.15 * breath)}" transform="rotate(${f1(ang)} ${f1(bp[0])} ${f1(bp[1] - 6)})" fill="${oc}" stroke="${os}" stroke-width="2.6"${extra}/>`;
+  const hNear = clamp(1 - Math.abs(headW[0]) / .5), hrr = lerp(HR, Math.min(HR, rh * .95), hNear) * c.k * 1.1;
   let head = `<circle cx="${f1(hp[0])}" cy="${f1(hp[1])}" r="${f1(hrr)}" fill="${oc}" stroke="${os}" stroke-width="2.6"/>`;
-  // the eyes (and the gap between them when it is measured)
-  const e1 = scr(c, add(headW, [.12, -EG / 2, .1])), e2 = scr(c, add(headW, [.12, EG / 2, .1]));
+  const e1 = scr(c, add(headW, [-.12, -EG / 2 * hrr / (HR * c.k * 1.1), .1])), e2 = scr(c, add(headW, [-.12, EG / 2 * hrr / (HR * c.k * 1.1), .1]));
   head += K.circle(e1, 6.5 * c.k / 110, PG.surface, { stroke: os, w: 2 }) + K.circle(e2, 6.5 * c.k / 110, PG.surface, { stroke: os, w: 2 }) + K.circle(e1, 2.8 * c.k / 110, PG.ink) + K.circle(e2, 2.8 * c.k / 110, PG.ink);
   if ((ws.eyes ?? 0) > .01) {
-    const dc = K.markOn('signal', PG.bg, 3), o = ws.eyes!, d1 = [e1[0], e1[1] - 16], d2 = [e2[0], e2[1] - 16];
+    const dc = K.markOn('signal', PG.bg, 4.5), o = ws.eyes!, d1 = [e1[0], e1[1] - 26], d2 = [e2[0], e2[1] - 26];
     K.mark('eye-gap', dc, o);
-    head += pathEl([d1, d2], dc, 2.6, { op: o }) + pathEl([[d1[0], d1[1] - 7], [d1[0], d1[1] + 7]], dc, 2.6, { op: o }) + pathEl([[d2[0], d2[1] - 7], [d2[0], d2[1] + 7]], dc, 2.6, { op: o });
+    head += pathEl([d1, d2], dc, 4, { op: o }) + pathEl([[d1[0], d1[1] - 10], [d1[0], d1[1] + 10]], dc, 4, { op: o }) + pathEl([[d2[0], d2[1] - 10], [d2[0], d2[1] + 10]], dc, 4, { op: o });
   }
-  // the hard parts, glowing inside the head: the cartilage case round the brain, and the beak
+  const hardK = ws.hard ?? 0;
   if (hardK > .01) {
-    const hc = K.markOn('signal', oc, 3);
+    const hc = K.markOn('signal', oc, 4.5);
     K.mark('hard-parts', hc, hardK, oc);
-    head += `<ellipse cx="${f1(hp[0] - 4)}" cy="${f1(hp[1] - 4)}" rx="${f1(hrr * .55)}" ry="${f1(hrr * .42)}" fill="none" stroke="${hc}" stroke-width="3"${K.opAttr(hardK)}/>`;
-    const bk = [hp[0] + hrr * .45, hp[1] + hrr * .45];
-    head += pathEl([[bk[0] - 8, bk[1] - 6], [bk[0] + 9, bk[1]], [bk[0] - 8, bk[1] + 6]], hc, 1, { close: true, fill: hc, op: hardK });
+    head += `<ellipse cx="${f1(hp[0] + 4)}" cy="${f1(hp[1] - 4)}" rx="${f1(hrr * .56)}" ry="${f1(hrr * .44)}" fill="${hc}" fill-opacity=".28" stroke="${hc}" stroke-width="4"${K.opAttr(hardK)}/>`;
+    const bk = [hp[0] - hrr * .5, hp[1] + hrr * .5];
+    head += pathEl([[bk[0] + 10, bk[1] - 8], [bk[0] - 12, bk[1]], [bk[0] + 10, bk[1] + 8]], hc, 1, { close: true, fill: hc, op: hardK });
   }
-  const octoFront = body[0] >= 0;
-  let s = glassBox(c, -BX, 1) + back;
-  if (!octoFront) s += mantle + head;
-  s += partition(c, rh, lk('hole'));
-  if (octoFront) s += mantle + head;
-  s += front + glassBox(c, 0, .55);
-  K.moving('octopus', c, [add(body, [-MA, -MB, -.3]), add(body, [MA + .6, MB, .5])]);
+  // the clip for the near-side copy of the mantle: the half-plane past the wall's line, along the motion
+  const Lh = Math.max(.01, body[0] - headW[0]), dl = Math.hypot(bp[0] - hp[0], bp[1] - hp[1]) || 1;
+  const P0 = scr(c, [0, body[1], body[2] + (headW[2] - body[2]) * clamp(body[0] / Lh)]), dn = [(bp[0] - hp[0]) / dl, (bp[1] - hp[1]) / dl], nn = [-dn[1], dn[0]], cid = K.uid('nc');
+  const half = [[P0[0] + nn[0] * 3000, P0[1] + nn[1] * 3000], [P0[0] - nn[0] * 3000, P0[1] - nn[1] * 3000], [P0[0] - nn[0] * 3000 + dn[0] * 3000, P0[1] - nn[1] * 3000 + dn[1] * 3000], [P0[0] + nn[0] * 3000 + dn[0] * 3000, P0[1] + nn[1] * 3000 + dn[1] * 3000]];
+  const clip = `<defs><clipPath id="${cid}"><path d="${K.pth(half, true)}"/></clipPath></defs>`;
+  const crossing = body[0] - ba < 0 && body[0] + ba > 0;
+  let s = glassBox(c, -BX, 1);
+  let oBack = back, oFront = front;
+  if (body[0] < 0 || crossing) oBack += ell();
+  if (headW[0] < 0) oBack += head;
+  const mid = partition(c, rh, lk('hole'));
+  if (body[0] >= 0 && !crossing) oFront = ell() + oFront;
+  else if (crossing) oFront = clip + ell(` clip-path="url(#${cid})"`) + oFront;
+  if (headW[0] >= 0) oFront += head;
+  const op = ps.op;
+  s += `<g${K.opAttr(op)}>${oBack}</g>` + mid + `<g${K.opAttr(op)}>${oFront}</g>` + glassBox(c, 0, .55);
+  if (op > .5) K.moving('octopus', c, [add(body, [-MA - .6, -MB, -.3]), add(body, [MA, MB, .5])]);
   return s;
 }
 
 /* ================= the poses, keyed to the beat clock ================= */
 /** the beat's own action: after its label, over d seconds (read, then watch) */
 const actK = (b: Clock, t: number, id: string, d: number) => { const t0 = has(b, id) ? b.at(id) + 1.25 : b.settleEnd + 1; return inOut(clamp((t - t0) / d)); };
-function poseOf(t: number): Pose {
-  const b = TL ? (() => { try { return TL!.clockAt(t); } catch { return null; } })() : null;
-  if (!b) return { p: P0(), s: 0, rh: RW };
-  return POSE[b.id === 'hold' && b.prev ? b.prev.id : b.id]?.(b, t) ?? { p: P0(), s: 0, rh: RW };
-}
-const POSE: Record<string, (b: Clock, t: number) => Pose> = {
-  probe: (b, t) => { const k = actK(b, t, 'pr', 3); return { p: [k, 0, 0, 0, 0, 0, 0, 0], s: 0, rh: RW }; },
-  shift: (b, t) => { const k = actK(b, t, 'gr', 4); return { p: [1, k, clamp(k * 1.3 - .1), clamp(k * 1.3 - .3), 0, k, 0, 0], s: 0, rh: RW }; },
-  squeeze: (b, t) => { const k = actK(b, t, 'sq', 5.5); return { p: [1, 1, 1, 1, clamp(k * 1.6 - .3), 1, clamp(k * 1.6 - .5), clamp(k * 1.6 - .6)], s: k, rh: RW }; },
-  small: (b, t) => ({ p: P0(), s: 0, rh: RN }),
-  split: (b, t) => { const k = actK(b, t, 'af', 4), k2 = actK(b, t, 'bf', 5.5); return { p: [k, k, k, k, k, k, k, k].map((v, i) => clamp(v * 1.2 - i * .03)), s: k2, rh: RN }; },
-  limit: (b, t) => ({ p: [1, 1, 1, 1, .5, 1, .5, .5], s: .38 + .03 * Math.sin(t * 1.1), rh: RN }),
-  'r-steps': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(k * 3 - (i < 1 ? 0 : i < 5 ? .5 + i * .05 : 1.2))), s: clamp(k * 2.2 - 1.1), rh: RW }; },
-  'r-tight': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(() => clamp(k * 2.2)), s: clamp(k * 2.4 - 1.3), rh: RN }; },
+const MAYAN: V3 = [.75, -.8, 0];
+const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
+  probe: (b, t) => { const k = actK(b, t, 'pr', 3); return { p: [k, 0, 0, 0, 0, 0, 0, 0], s: 0, rh: RW, off: Z }; },
+  shift: (b, t) => { const k = actK(b, t, 'gr', 4); return { p: [1, k, clamp(k * 1.3 - .1), clamp(k * 1.3 - .3), 0, k, 0, 0], s: 0, rh: RW, off: Z }; },
+  squeeze: (b, t) => { const k = actK(b, t, 'sq', 5.5); return { p: [1, 1, 1, 1, clamp(k * 1.6 - .3), 1, clamp(k * 1.6 - .5), clamp(k * 1.6 - .6)], s: k, rh: RW, off: Z }; },
+  small: () => ({ p: P0(), s: 0, rh: RN, off: Z }),
+  split: (b, t) => { const k = clamp((t - b.settleEnd - 1) / 4), k2 = actK(b, t, 'bf', 5.5); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(inOut(k) * 1.25 - i * .03)), s: k2, rh: RN, off: Z }; },
+  mayan: () => ({ p: P0(), s: 0, rh: RN, off: MAYAN }),
+  limit: (b, t) => ({ p: [1, 1, 1, 1, .5, 1, .5, .5], s: .4 + .03 * Math.sin(t * 1.1), rh: RN, off: Z }),
+  'r-steps': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(i => clamp(k * 3 - (i < 1 ? 0 : i < 5 ? .5 + i * .05 : 1.2))), s: clamp(k * 2.2 - 1.1), rh: RW, off: Z }; },
+  'r-tight': (b, t) => { const k = clamp((t - b.settleEnd) / Math.max(4, (b.b - b.settleEnd) * .85)); return { p: [0, 1, 2, 3, 4, 5, 6, 7].map(() => clamp(k * 2.2)), s: clamp(k * 2.4 - 1.3), rh: RN, off: Z }; },
 };
+const REST_POSE = (rh: number): Omit<Pose, 'op'> => ({ p: P0(), s: 0, rh, off: Z });
+const rawPose = (b: Clock, t: number): Omit<Pose, 'op'> => (POSE[b.id] ? POSE[b.id](b, t) : REST_POSE(b.id === 'r-soft' ? RW : RW));
+/** beats that start from a fresh pose (a fade hides the reset), and so the beats before them fade out */
+const RESET = new Set(['small', 'mayan', 'limit', 'r-soft', 'r-tight']);
+function poseOf(t: number): Pose {
+  if (!TL) return { ...REST_POSE(RW), op: 1 };
+  const bs = TL.beats, first = bs[0];
+  // the title: it crawls into place
+  if (first && t < first.a) { const e = 1 - inOut(clamp(t / Math.max(1, first.a - .5))); return { ...REST_POSE(RW), off: [1.3 * e, -.6 * e, 0], op: 1 }; }
+  let b: Clock | null = null; try { b = TL.clockAt(t); } catch { b = null; }
+  if (!b) return { ...REST_POSE(RW), op: 1 };
+  const self = b.id === 'hold' && b.prev ? b.prev : b, base = rawPose(self, b.id === 'hold' ? Math.min(t, self.b) : t);
+  const idx = bs.findIndex(x => x.id === self.id), next = idx >= 0 ? bs[idx + 1] : undefined;
+  let op = 1;
+  if (b.id !== 'hold' && RESET.has(self.id) && self.prev) op *= clamp((t - self.a - .2) / .8);
+  if (b.id !== 'hold' && next && RESET.has(next.id)) op *= clamp((self.b - t - .2) / .8);
+  // the hole changes size while the octopus is faded out
+  const prevRh = self.prev ? rawPose(self.prev, self.prev.b).rh : base.rh, rh = RESET.has(self.id) ? lerp(prevRh, base.rh, clamp((t - self.a) / .9)) : base.rh;
+  return { ...base, rh, op };
+}
 function setup(T: Timeline) { TL = T; }
 
 /* ================= the magnifier: an arm as a muscular hydrostat ================= */
@@ -186,17 +237,17 @@ function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string, inner: (C0:
 const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy });
 const C = {
   /** both boxes, the caption on the right (16:9) or above (9:16) */
-  wide: () => A(cam(100, [0, 0, .9], 640, 620), cam(72, [0, 0, .9], 500, 1150)),
+  wide: () => A(cam(100, [0, 0, .9], 640, 620), cam(94, [0, 0, .9], 530, 1105)),
   /** closer on the octopus at rest */
-  near: () => A(cam(150, [-1.2, 0, .7], 600, 600), cam(110, [-1.1, 0, .7], 480, 1150)),
+  near: () => A(cam(150, [1.1, 0, .7], 600, 600), cam(110, [1.1, 0, .7], 480, 1150)),
   /** the boxes lower left, a magnifier upper right (16:9) or above (9:16) */
-  bub: () => A(cam(85, [0, 0, .9], 560, 720), cam(62, [0, 0, .9], 500, 1380)),
+  bub: () => A(cam(85, [0, 0, .9], 560, 720), cam(62, [0, 0, .9], 500, 1300)),
 };
 const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', o: { gap?: number; x?: number; y?: number; shift?: number } = {}): K.CapPlaceLike => ({ anchor, side, ...o });
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
 const P = (c: Cam, q: V3) => scr(c, q) as [number, number];
 /** captions anchor on the right box (it never moves): its far top corner (16:9), the partition's top (9:16) */
-const boxCap = (c: Cam) => A(capH(P(c, [BX, BV, BH * .55]), 'right', { x: 1180 }), capV(P(c, [0, -BV, BH]), 'top'));
+const boxCap = (c: Cam) => A(capH(P(c, [0, 0, HC[2] + RW * 1.05]), 'right', { x: 1180 }), capV(P(c, [0, -BV, BH]), 'top'));
 const capBub = (): K.CapPlaceLike => { const B = BUB(); return A(capH([B.c[0], B.c[1] + B.r], 'down', { y: B.c[1] + B.r + 60 }), capV([B.c[0], B.c[1] - B.r], 'top')); };
 const lab = (b: Clock, id: string, t: number, c: Cam, q: V3, h: number[], v: number[], ah: 'start' | 'end' = 'start', av: 'start' | 'end' = 'start') => {
   if (!has(b, id)) return '';
@@ -219,7 +270,7 @@ function moving(b: Clock, t: number, c: Cam, id: string, d: number) {
   const t0 = b.at(id) + 1.25;
   if (t > t0 && t < t0 + d) K.action('squeezing', c, [[-2.4, -1, 0], [2.4, 1, 1.8]]);
 }
-const headAt = (s = 0): V3 => add(bodyAt(Math.min(s + .12, 1)), [MA + .05, 0, .08]);
+const headAt = (s = 0): V3 => headOf(s, Z);
 
 /* ================= the beat library (captions are sourced in script.md) ================= */
 const beats: Record<string, BeatDef> = {
@@ -238,7 +289,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'AN ARM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'sv', text: 'SAME VOLUME', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t), P0a = armCtl(2, 0, 0, t, RW), src = bez(P0a, .5);
+      const c = b.cam(t), src = spline(armPts(2, { p: P0(), s: 0, rh: RW, off: Z, op: 1 }, t, RW))[9];
       const over = ntsTag(b, t) + magnifier(b, t, c, src, 'cu', (C0, R) => armIn(C0, R, t)) + magTag(b, 'cu', t) + sideTag(b, 'sv', t, .3);
       return view(b, t, c, over, capBub());
     },
@@ -250,7 +301,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'bk', text: 'BEAK', at: 1.2 }, { id: 'bc', text: 'BRAIN CASE', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), h = headAt();
-      const over = ntsTag(b, t) + lab(b, 'bk', t, c, add(h, [.2, .15, -.2]), [80, 90], [70, 120], 'start', 'start') + lab(b, 'bc', t, c, add(h, [0, -.05, .05]), [-60, -130], [-40, -150], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'bk', t, c, add(h, [-.2, .15, -.2]), [-120, 110], [-100, 130], 'end', 'end') + lab(b, 'bc', t, c, add(h, [0, -.05, .05]), [-70, -170], [-40, -170], 'end', 'end');
       return view(b, t, c, over, boxCap(c), undefined, { hard: clamp((t - b.textAt) / .8) * outof(b, t) });
     },
   },
@@ -262,7 +313,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'eg', text: 'EYE GAP', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), h = headAt();
-      const over = ntsTag(b, t) + lab(b, 'eg', t, c, add(h, [.12, 0, .32]), [-40, -120], [-40, -130], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'eg', t, c, add(h, [-.12, 0, .38]), [-210, 70], [-40, -140], 'end', 'end');
       return view(b, t, c, over, boxCap(c), 'hole', { eyes: clamp((t - b.textAt) / .8) * outof(b, t), hard: .5 * clamp((t - b.a) / 1) * outof(b, t) });
     },
   },
@@ -274,7 +325,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'pr', text: 'PROBE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t); moving(b, t, c, 'pr', 3);
-      const over = ntsTag(b, t) + lab(b, 'pr', t, c, [.6, 0, HC[2] - .1], [60, -110], [60, -120], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'pr', t, c, [0, -RW * .5, HC[2] - RW * .6], [-120, 130], [-70, 170], 'end', 'end');
       return view(b, t, c, over, boxCap(c), 'hole');
     },
   },
@@ -286,7 +337,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'gr', text: 'SUCKERS GRIP', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t); moving(b, t, c, 'gr', 4);
-      const over = ntsTag(b, t) + lab(b, 'gr', t, c, [.07, .5 * Math.cos(1.1), HC[2] + .48 * Math.sin(1.1)], [90, -120], [80, 120], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'gr', t, c, [-.07, .52 * Math.cos(1.1), HC[2] + .46 * Math.sin(1.1)], [-90, -120], [-60, -140], 'end', 'end');
       return view(b, t, c, over, boxCap(c));
     },
   },
@@ -298,7 +349,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'sq', text: 'ONE SQUEEZE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t); moving(b, t, c, 'sq', 5.5);
-      const over = ntsTag(b, t) + lab(b, 'sq', t, c, [0, -RW, HC[2] - RW], [80, 120], [60, 140], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'sq', t, c, [0, -RW * .7, HC[2] + RW * .7], [90, -120], [80, -140], 'start', 'start');
       return view(b, t, c, over, boxCap(c), 'hole');
     },
   },
@@ -309,7 +360,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'nh', text: 'NARROWER HOLE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'nh', t, c, [0, -RN, HC[2] + RN], [70, -120], [80, 150], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'nh', t, c, [0, -RN, HC[2] + RN], [70, -120], [-90, 230], 'start', 'end');
       return view(b, t, c, over, boxCap(c), 'hole');
     },
   },
@@ -321,7 +372,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'af', text: 'ARMS FIRST', at: 1.2 }, { id: 'bf', text: 'THEN THE BODY', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t); moving(b, t, c, 'bf', 5.5);
-      const over = ntsTag(b, t) + lab(b, 'af', t, c, [1.0, .6, .1], [60, 90], [40, 120], 'start', 'start') + lab(b, 'bf', t, c, [-1.75, -.4, .7], [-60, -120], [-40, -130], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'af', t, c, [-1.0, .6, .1], [-60, -110], [-40, -120], 'end', 'end') + lab(b, 'bf', t, c, [0, 0, HC[2] - RN * 1.1], [-80, 200], [-60, 170], 'end', 'end');
       return view(b, t, c, over, boxCap(c));
     },
   },
@@ -332,7 +383,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'my', text: 'MAYAN OCTOPUS', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'my', t, c, [-1.75, -.3, .9], [-60, -120], [-40, -130], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'my', t, c, [1.75 + MAYAN[0], -.9, .9], [-150, 60], [60, -120], 'end', 'start');
       return view(b, t, c, over, boxCap(c));
     },
   },
