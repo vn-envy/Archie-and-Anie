@@ -41,8 +41,9 @@ function armCtl(i: number, s: number, p: number, t: number, rh: number): V3[] {
   const head = add(bodyAt(Math.min(s + .12, 1)), [MA + .25, 0, 0]);
   const phi = (i / 8) * Math.PI * 2 + .3, root: V3 = [head[0] + .1, head[1] + .2 * Math.cos(phi), head[2] - .12 + .14 * Math.sin(phi)];
   // resting: splayed on the floor round the body, swaying gently
-  const psi = (-150 + i * 300 / 7) * Math.PI / 180 + .2 * Math.sin(t * .9 + i * 1.7), reach = .92 + .18 * Math.sin(t * .7 + i * 2.3);
-  const restT: V3 = [root[0] + reach * Math.cos(psi), root[1] + reach * Math.sin(psi) * .9, .05], restM: V3 = [(root[0] + restT[0]) / 2, (root[1] + restT[1]) / 2, .3 + .14 * Math.sin(t * 1.1 + i * .9)];
+  const tk = TL && TL.beats.length ? clamp((TL.beats[0].a - t) / 1.5) : 0;
+  const psi = (-150 + i * 300 / 7) * Math.PI / 180 + (.2 + .3 * tk) * Math.sin(t * (.9 + .9 * tk) + i * 1.7), reach = .92 + (.18 + .22 * tk) * Math.sin(t * (.7 + .8 * tk) + i * 2.3);
+  const restT: V3 = [root[0] + reach * Math.cos(psi), root[1] + reach * Math.sin(psi) * .9, .05], restM: V3 = [(root[0] + restT[0]) / 2, (root[1] + restT[1]) / 2, .3 + (.14 + .22 * tk) * Math.sin(t * (1.1 + tk) + i * .9)];
   // through: two arms grip the wall round the hole (suckers), the others lie on the far floor
   const g = i % 4 === 1, a = i * 1.1;
   const thrT: V3 = g ? [.07, .5 * Math.cos(a) + .05 * Math.sin(t * 1.3 + i), HC[2] + .48 * Math.sin(a)] : [1.0 + .35 * Math.cos(a + t * .5), .7 * Math.sin(a), .05];
@@ -224,16 +225,16 @@ const headAt = (s = 0): V3 => add(bodyAt(Math.min(s + .12, 1)), [MA + .05, 0, .0
 const beats: Record<string, BeatDef> = {
   hook: {
     acc: 'power',
-    text: 'Octopuses can squeeze through holes far smaller than their bodies. A new study filmed how they do it, step by step.',
-    short: 'Octopuses can squeeze through holes far smaller than their bodies. A new study filmed how they do it, step by step.',
+    text: 'Octopuses can squeeze through holes smaller than their bodies. A new study filmed how they do it, step by step.',
+    short: 'Octopuses can squeeze through holes smaller than their bodies. A new study filmed how they do it, step by step.',
     shot: C.wide,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c)); },
   },
   boneless: {
     acc: 'power',
-    text: 'An octopus has no skeleton. Its arms are muscle that keeps its volume, so as an arm gets thinner, it gets longer.',
-    short: 'An octopus has no skeleton. Its arms are muscle that keeps its volume, so a thinner arm gets longer.',
+    text: 'An octopus has no bones. Its arms are muscle that keeps its volume, so as an arm gets thinner, it gets longer.',
+    short: 'An octopus has no bones. Its arms are muscle that keeps its volume, so a thinner arm gets longer.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'AN ARM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'sv', text: 'SAME VOLUME', at: 1.2 }],
     view: (b, t) => {
@@ -255,8 +256,8 @@ const beats: Record<string, BeatDef> = {
   },
   eyes: {
     acc: 'signal',
-    text: 'Researchers used the gap between its eyes, 15 to 35 mm, as a guide to that brain case, and made holes just wider or narrower.',
-    short: 'Its stiffest part is a cartilage case around its brain, and the gap between its eyes is a guide to its size.',
+    text: 'Researchers used the gap between its eyes as a guide to that brain case, and made holes just wider or just narrower than it.',
+    short: 'It has a hard beak and a stiff cartilage case round its brain; the gap between its eyes is a guide to that case.',
     shot: C.near,
     items: [NTS, { id: 'eg', text: 'EYE GAP', at: 1.2 }],
     view: (b, t) => {
@@ -279,8 +280,8 @@ const beats: Record<string, BeatDef> = {
   },
   shift: {
     acc: 'signal',
-    text: 'Next it threads more arms through, three to five in all, and two of them grip the far side of the wall with their suckers.',
-    short: 'Next it threads three to five arms through, and two of them grip the far side of the wall with their suckers.',
+    text: 'Next it threads three to five more arms through, and two of them grip the far side of the wall with their suckers.',
+    short: 'Next it threads three to five more arms through, and two of them grip the far wall with their suckers.',
     shot: C.wide,
     items: [NTS, { id: 'gr', text: 'SUCKERS GRIP', at: 1.2 }],
     view: (b, t) => {
@@ -303,7 +304,7 @@ const beats: Record<string, BeatDef> = {
   },
   small: {
     acc: 'signal',
-    text: 'When the hole is narrower than the gap between its eyes, the common octopus adds a fourth step.',
+    text: 'In the study, with a hole narrower than their eye gap, common octopuses added a fourth step.',
     shot: C.wide,
     items: [NTS, { id: 'nh', text: 'NARROWER HOLE', at: 1.2 }],
     view: (b, t) => {
@@ -326,7 +327,7 @@ const beats: Record<string, BeatDef> = {
   },
   mayan: {
     acc: 'signal',
-    text: 'Faced with only the narrower hole, the more cautious Mayan octopus sat in a corner and never even tried it.',
+    text: 'Faced with only the narrower hole, the Mayan octopuses in the study sat in a corner and didn’t try it.',
     shot: C.wide,
     items: [NTS, { id: 'my', text: 'MAYAN OCTOPUS', at: 1.2 }],
     view: (b, t) => {
@@ -349,7 +350,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-soft': {
     acc: 'power',
-    text: 'With no skeleton, an octopus’s arms keep their volume, so they get longer as they get thinner.',
+    text: 'With no bones, an octopus’s arms are muscle that keeps its volume, so they get longer as they get thinner.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c), 'arms'); },
   },
@@ -361,7 +362,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-tight': {
     acc: 'power',
-    text: 'For a hole narrower than its eyes are apart, the arms go first, then the squashed body.',
+    text: 'For a hole narrower than its eyes are apart, a common octopus sends its arms first, then its squashed body.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c)); },
   },

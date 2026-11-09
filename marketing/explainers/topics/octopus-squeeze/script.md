@@ -10,33 +10,34 @@ generic mechanism; it names no researcher and shows no institution.
 
 | Chapter | Beat | Caption | On screen | Sources |
 |---|---|---|---|---|
-| 1 · An escape artist | `hook` | Octopuses can squeeze through holes far smaller than their bodies. A new study filmed how they do it, step by step. | Two clear boxes joined by a partition with a round hole; an octopus in the left box, its arms swaying | [S3] (squeezing through narrow slits and impossibly tiny holes; a step-by-step game plan); [S1] |
-| | `boneless` | An octopus has no skeleton. Its arms are muscle that keeps its volume, so as an arm gets thinner, it gets longer. | AN ARM, CLOSE UP: a piece of arm narrowing and lengthening: SAME VOLUME | [S1] (lack of a rigid skeleton); [S5] (muscular hydrostat; muscle tissue resists volume change; a decrease in cross section must result in an increase in length) |
+| 1 · An escape artist | `hook` | Octopuses can squeeze through holes smaller than their bodies. A new study filmed how they do it, step by step. | Two clear boxes joined by a partition with a round hole; an octopus in the left box, its arms swaying | [S3] (squeezing through narrow slits and impossibly tiny holes; a step-by-step game plan); [S1] |
+| | `boneless` | An octopus has no bones. Its arms are muscle that keeps its volume, so as an arm gets thinner, it gets longer. | AN ARM, CLOSE UP: a piece of arm narrowing and lengthening: SAME VOLUME | [S1] (lack of a rigid skeleton); [S5] (muscular hydrostat; muscle tissue resists volume change; a decrease in cross section must result in an increase in length) |
 | 2 · The hard parts | `hard` | But it does have hard parts: a beak, and a stiff case of cartilage around its brain. | The beak and the brain case glow inside the head: BEAK, BRAIN CASE | [S4] (the beak, its jaws, a rigid body part); [S2] (the stiff cartilage sheath encasing the central nervous system); [S3] (the most rigid cartilage around the brain) |
-| | `eyes` | Researchers used the gap between its eyes, 15 to 35 mm, as a guide to that brain case, and made holes just wider or narrower. | A dimension between the eyes: EYE GAP; the hole lit | [S2] (the distance between the eyes ranged from 15 to 35 mm and indicates the size of the cartilage sheath; holes slightly wider than it, others 5 mm smaller); [S3] |
+| | `eyes` | Researchers used the gap between its eyes as a guide to that brain case, and made holes just wider or just narrower than it. | A dimension between the eyes: EYE GAP; the hole lit | [S2] (the distance between the eyes ranged from 15 to 35 mm and indicates the size of the cartilage sheath; holes slightly wider than it, others 5 mm smaller); [S3] |
 | 3 · Three steps | `probe` | When the hole is wider than the gap between its eyes, the octopus first explores it, then pushes one arm through. | One arm reaches through the hole: PROBE | [S2] (each octopus first explored the hole with its arms before popping one through); [S4] (first probed the opening with one arm); [S3] (wider than the distance between their eyes: three steps) |
-| | `shift` | Next it threads more arms through, three to five in all, and two of them grip the far side of the wall with their suckers. | More arms through; two grip the wall round the hole: SUCKERS GRIP | [S1] (probing, shifting 3-5 arms and squeezing); [S2] (threaded up to five of the remaining arms; two of the arms adhering to the partition with their suckers) |
+| | `shift` | Next it threads three to five more arms through, and two of them grip the far side of the wall with their suckers. | More arms through; two grip the wall round the hole: SUCKERS GRIP | [S1] (probing, shifting 3-5 arms and squeezing); [S2] (threaded up to five of the remaining arms; two of the arms adhering to the partition with their suckers) |
 | | `squeeze` | Those arms stiffen and push on the wall, and the head, body and other arms come through in one squeeze. | The body squashes thinner and longer through the hole: ONE SQUEEZE | [S2] (stiffening and extending the arms to push on the partition); [S3] (used the arms already through to push against the box); [S1] (squeezing) |
-| 4 · Four steps | `small` | When the hole is narrower than the gap between its eyes, the common octopus adds a fourth step. | The hole narrows: NARROWER HOLE | [S3] (when the hole was narrower, common octopuses added a fourth step); [S1] (strategy selection is governed by aperture size) |
+| 4 · Four steps | `small` | In the study, with a hole narrower than their eye gap, common octopuses added a fourth step. | The hole narrows: NARROWER HOLE | [S3] (when the hole was narrower, common octopuses added a fourth step); [S1] (strategy selection is governed by aperture size) |
 | | `split` | It pulls all its remaining arms through first, then squashes its body slightly and drags it through after. | All the arms through, then the body: ARMS FIRST, THEN THE BODY | [S2] (pulling the remaining arms through the aperture, before compressing the mantle slightly and dragging it through after); [S1] (non-shifted arms and mantle are squeezed separately) |
-| | `mayan` | Faced with only the narrower hole, the more cautious Mayan octopus sat in a corner and never even tried it. | The octopus at rest: MAYAN OCTOPUS | [S3] (Mayan octopuses behaved more cautiously; confronted with the narrower hole, they didn't even attempt to fit); [S2] (they simply sat in the corner of the box and never explored the aperture with their arms) |
+| | `mayan` | Faced with only the narrower hole, the Mayan octopuses in the study sat in a corner and didn’t try it. | The octopus at rest: MAYAN OCTOPUS | [S3] (Mayan octopuses behaved more cautiously; confronted with the narrower hole, they didn't even attempt to fit); [S2] (they simply sat in the corner of the box and never explored the aperture with their arms) |
 | 5 · The real limit | `limit` | So what limits it? The researchers suggest the thickness of all its arms where they meet the body, not just its beak. | THE HOLE, FACE ON: the eight arm bases crowding round the beak: ARM BASES | [S1] (the limiting factor may extend beyond the traditionally assumed beak size to the cross-section of the proximal area of all arms combined); [S4] (the beak has long been considered the limiting factor; it may instead be the size of the arms near the body) |
-| Recap | `r-soft` | With no skeleton, an octopus’s arms keep their volume, so they get longer as they get thinner. | The arms lit | [S5] [S1] |
+| Recap | `r-soft` | With no bones, an octopus’s arms are muscle that keeps its volume, so they get longer as they get thinner. | The arms lit | [S5] [S1] |
 | | `r-steps` | Probe with one arm, thread more through and grip the wall, then pull the body through in one squeeze. | The wide-hole escape again | [S1] [S2] |
-| | `r-tight` | For a hole narrower than its eyes are apart, the arms go first, then the squashed body. | The narrow-hole escape again | [S2] [S3] |
+| | `r-tight` | For a hole narrower than its eyes are apart, a common octopus sends its arms first, then its squashed body. | The narrow-hole escape again | [S2] [S3] |
 
 ## Short cut
 
-The hook, `boneless`, `eyes` (short: "Its stiffest part is a cartilage case around its brain, and the gap between its eyes
-is a guide to its size."), three steps (`probe`, `shift`, `squeeze`), four steps (`small`, `split`), and `limit`, each
+The hook, `boneless`, `eyes` (short: "It has a hard beak and a stiff cartilage case round its brain; the gap between its
+eyes is a guide to that case."), three steps (`probe`, `shift`, `squeeze`), four steps (`small`, `split`), and `limit`, each
 with its tighter `short` caption. No claim that is not in the long cut.
 
 ## Numbers and how they were rounded
 
-- 15 to 35 mm: the distance between the eyes "ranged from 15 to 35 mm" [S2].
+- The eye gap is not given as a number on screen: the release gives 15 to 35 mm [S2], while the paper's methods give the
+  Mayan octopuses a smaller range; the caption names no range.
 - Holes just wider or narrower: "a hole slightly wider than the distance between the octopus's eyes and others that were
   5 mm smaller" [S2]; "holes that were slightly smaller or larger than that eye-to-eye measurement" [S3].
-- Three to five arms: "shifting 3–5 arms" [S1]; "up to five of the remaining arms" [S2].
+- Three to five more arms: "shifting 3–5 arms" after the first probing arm [S1]; "up to five of the remaining arms" [S2].
 - No timing is given on screen: the release says the body passes "through in 20 s" [S2] while Science News says "a few
   seconds" [S3].
 
