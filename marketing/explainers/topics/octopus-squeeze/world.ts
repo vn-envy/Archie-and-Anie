@@ -285,7 +285,7 @@ const beats: Record<string, BeatDef> = {
   boneless: {
     acc: 'power',
     text: 'An octopus has no bones. Its arms are muscle that keeps its volume, so as an arm gets thinner, it gets longer.',
-    short: 'An octopus has no bones. Its arms are muscle that keeps its volume, so a thinner arm gets longer.',
+    short: 'An octopus has no bones. Its arms are muscle that keeps its volume, so as an arm thins, it gets longer.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'AN ARM, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'sv', text: 'SAME VOLUME', at: 1.2 }],
     view: (b, t) => {
@@ -307,7 +307,7 @@ const beats: Record<string, BeatDef> = {
   },
   eyes: {
     acc: 'signal',
-    text: 'Researchers used the gap between its eyes as a guide to that brain case, and made holes just wider or just narrower than it.',
+    text: 'Researchers used the gap between its eyes as a guide to that brain case, and made holes just wider or just narrower than that gap.',
     short: 'It has a hard beak and a stiff cartilage case round its brain; the gap between its eyes is a guide to that case.',
     shot: C.near,
     items: [NTS, { id: 'eg', text: 'EYE GAP', at: 1.2 }],
@@ -413,7 +413,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-tight': {
     acc: 'power',
-    text: 'For a hole narrower than its eyes are apart, a common octopus sends its arms first, then its squashed body.',
+    text: 'In the study, with a hole narrower than their eye gap, common octopuses sent their arms first, then the body.',
     shot: C.wide, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), boxCap(c)); },
   },
