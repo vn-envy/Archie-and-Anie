@@ -51,6 +51,9 @@ const PE = pIdx(IN_N), PX = pIdx(IN_N + LOOP.length - 1), PW = PX - PE;
 /** the farthest the path swings out while caught (about 1.9 million km, late October) */
 const FAR_I = LOOP.reduce((m, q, i) => (i > 40 && i < LOOP.length - 10 && Math.hypot(q[0], q[1]) > Math.hypot(LOOP[m][0], LOOP[m][1]) ? i : m), 40);
 const FAR: V3 = LOOP[FAR_I], PF = pIdx(IN_N + FAR_I);
+/** a point along the loop (0 caught .. 1 leaving) as a fraction of the whole path */
+const pL = (a: number) => pIdx(IN_N + Math.round(clamp(a) * (LOOP.length - 1)));
+const POUT = PX + .006;                                   // just outside the edge, after leaving (still in frame)
 function rockAt(p: number): V3 {
   const L = clamp(p) * TOTAL; let i = 1; while (i < CUM.length - 1 && CUM[i] < L) i++;
   const k = (L - CUM[i - 1]) / Math.max(1e-6, CUM[i] - CUM[i - 1]);
@@ -58,7 +61,7 @@ function rockAt(p: number): V3 {
 }
 const pathPts = (c: Cam, p0: number, p1: number, n = 90) => { const out: number[][] = []; for (let i = 0; i <= n; i++) out.push(scr(c, rockAt(lerp(p0, p1, i / n)))); return out; };
 /** the fast rock that flies straight past (it is never caught) */
-const FAST0: V3 = [21, -30, 0], FAST1: V3 = [-14, 32, 0];
+const FAST0: V3 = [24, -4, 0], FAST1: V3 = [-10, 26, 0];
 
 /* ================= the rocks on screen, per beat ================= */
 type Pose = { ps: number[]; op: number; fast?: number };
@@ -79,15 +82,17 @@ function creepThen(b: Clock, t: number, id: string, p0: number, p1: number, p2: 
 }
 const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   twin: (b, t) => ({ ps: [lerp(0, .3 * PE, lin(b, t))] }),
-  slow: (b, t) => ({ ps: [lerp(.3 * PE, .8 * PE, lin(b, t))], fast: clamp((t - actT0(b, 'fast')) / 2.4) }),
-  capture: (b, t) => ({ ps: [creepThen(b, t, 'cg', .8 * PE, .93 * PE, PE + .14 * PW, actD(b, 'cg', 6))] }),
-  loops: (b, t) => ({ ps: [lerp(PE + .14 * PW, PF - .26 * PW, lin(b, t))] }),
-  far: (b, t) => ({ ps: [lerp(PF - .26 * PW, PF + .02 * PW, lin(b, t))] }),
-  leave: (b, t) => ({ ps: [creepThen(b, t, 'fr', PF + .02 * PW, PF + .05 * PW, 1, actD(b, 'fr', 7))] }),
+  slow: (b, t) => ({ ps: [lerp(.3 * PE, .6 * PE, lin(b, t))], fast: clamp((t - actT0(b, 'fast')) / 2.4) }),
+  capture: (b, t) => { const tc = actT0(b, 'cg') + 1; return { ps: [t < tc ? lerp(.6 * PE, PE, clamp((t - b.a) / Math.max(1, tc - b.a))) : lerp(PE, PE + .14 * PW, clamp((t - tc) / Math.max(1, b.b - tc)))] }; },
+  loops: (b, t) => ({ ps: [lerp(PE + .14 * PW, pL(.8), lin(b, t))] }),
+  // out past the edge to its farthest (while the dimension is up) and back in
+  far: (b, t) => ({ ps: [creepThen(b, t, 'fa', pL(.8), pL(.86), pL(.95), actD(b, 'fa', 6))] }),
+  // out once, on the far side, and on its way (it stays in frame, drifting)
+  leave: (b, t) => { const t0 = actT0(b, 'fr'), d = actD(b, 'fr', 6); return { ps: [t > t0 + d ? POUT + .0006 * (t - t0 - d) : creepThen(b, t, 'fr', pL(.95), pL(.965), POUT, d)] }; },
   common: (b, t) => { const k = lin(b, t); return { ps: [lerp(.72 * PE, PE + .12 * PW, k), lerp(PE + .35 * PW, PE + .62 * PW, k), lerp(PX - .1 * PW, .96, k)] }; },
   'r-zone': (b, t) => ({ ps: [lerp(PE + .2 * PW, PE + .6 * PW, lin(b, t))] }),
-  'r-slow': (b, t) => ({ ps: [lerp(.45 * PE, PE + .15 * PW, lin(b, t))] }),
-  'r-leave': (b, t) => ({ ps: [lerp(PE + .7 * PW, .97, lin(b, t))] }),
+  'r-slow': (b, t) => ({ ps: [lerp(.7 * PE, PE + .15 * PW, lin(b, t))] }),
+  'r-leave': (b, t) => ({ ps: [lerp(pL(.83), POUT, lin(b, t))] }),
 };
 const rawPose = (b: Clock, t: number): Omit<Pose, 'op'> => (POSE[b.id] ? POSE[b.id](b, t) : { ps: [idle(t)] });
 const same = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < .004);
@@ -110,7 +115,7 @@ function setup(T: Timeline) { TL = T; }
 const moonAng = (t: number) => { const a1 = TL && TL.beats.length ? TL.beats[0].a : 4; return 200 + 20 * (t + 8 * Math.min(t, a1)); };
 
 /* ================= drawing ================= */
-type WS = { lit?: string; litK?: number; zone?: number; tracks?: number; forces?: number; trail?: number; dimH?: number; dimM?: number; dimF?: number; sunArrow?: number };
+type WS = { fastTrack?: number; lit?: string; litK?: number; zone?: number; tracks?: number; forces?: number; trail?: number; dimH?: number; dimM?: number; dimF?: number; sunArrow?: number };
 const sphereSVG = (c: Cam, ctr: V3, r: number, role: string, lit = false) => {
   const p = scr(c, ctr), R = 1.2247 * r * c.k, id = K.uid('gl'), hc = [p[0] - R * .38, p[1] - R * .42];
   return `<defs><radialGradient id="${id}" cx="${f1(hc[0])}" cy="${f1(hc[1])}" r="${f1(R * .62)}" gradientUnits="userSpaceOnUse">` +
@@ -133,8 +138,6 @@ function draw(v: View, t: number) {
   const c = v.cam, ws: WS = v.ws || {}, PG = page(), ps = poseOf(t), lk = (id: string) => (ws.lit === id ? ws.litK ?? 1 : 0);
   K.setLOD(c.k);
   let s = '';
-  // the plane: a faint disc a little past the sphere's edge
-  s += `<path d="${K.pth(ringS(c, RH + 4.5), true)}" fill="${PG.surface}" stroke="${PG.track}" stroke-width="1.4"/>`;
   // Earth's sphere of pull, where it meets the plane: a tinted disc, its edge drifting slowly (lit when named)
   const zl = Math.max(lk('zone'), ws.zone ?? 0), zc = zl > .01 ? K.mixHex(col('water', 'stroke'), accent('water'), zl) : col('water', 'stroke');
   // under the title card the zone breathes (the world is faint there, and something must keep moving)
@@ -167,7 +170,8 @@ function draw(v: View, t: number) {
   ];
   ps.ps.forEach((p, i) => { const q = rockAt(p); bodies.push({ q, fn: () => rockSVG(c, q, t, ps.op, i) }); });
   bodies.sort((a, b) => K.depth(a.q) - K.depth(b.q)).forEach(bd => { s += bd.fn(); });
-  // the fast rock that flies straight past
+  // the fast rock that flies straight past (its track stays drawn while it is named)
+  if ((ws.fastTrack ?? 0) > .01) s += pathEl([scr(c, FAST0), scr(c, FAST1)], live('power'), 1.8 * SW, { dash: K.DASH, op: ws.fastTrack! * .8 });
   if (ps.fast !== undefined && ps.fast > 0 && ps.fast < 1) {
     const q = add(FAST0, mul(add(FAST1, mul(FAST0, -1)), ps.fast)), p0 = scr(c, add(FAST0, mul(add(FAST1, mul(FAST0, -1)), Math.max(0, ps.fast - .12))));
     s += pathEl([p0, scr(c, q)], live('power'), 2.4 * SW, { op: .8 });
@@ -193,7 +197,7 @@ function draw(v: View, t: number) {
     K.mark(id, dc, o, PG.surface);
     return pathEl([a, e], dc, 2.6 * SW, { op: o }) + `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="5" fill="${dc}"${K.opAttr(o)}/>`;
   };
-  s += dim(RH, -60, ws.dimH ?? 0, 'dim-zone', 'signal') + dim(RMOON, 120, ws.dimM ?? 0, 'dim-moon', 'signal');
+  s += dim(RH, -60, ws.dimH ?? 0, 'dim-zone', 'signal') + dim(RMOON, moonAng(t), ws.dimM ?? 0, 'dim-moon', 'signal');
   if ((ws.dimF ?? 0) > .01) { const fr = Math.hypot(FAR[0], FAR[1]); s += dim(fr, Math.atan2(FAR[1], FAR[0]) * 180 / Math.PI, ws.dimF!, 'dim-far', 'signal') + `<circle cx="${f1(scr(c, FAR)[0])}" cy="${f1(scr(c, FAR)[1])}" r="7" fill="none" stroke="${live('signal')}" stroke-width="2.4"${K.opAttr(ws.dimF!)}/>`; }
   // the way to the Sun (far off towards +u)
   const so = ws.sunArrow ?? 1;
@@ -236,7 +240,7 @@ const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy }
 const O: V3 = [0, 0, 0];
 const C = {
   /** the whole sphere of pull, the caption on the right (16:9) or above (9:16) */
-  wide: () => A(cam(27, O, 560, 600), cam(23, O, 470, 1150)),
+  wide: () => A(cam(27, O, 560, 600), cam(24, O, 480, 1085)),
   /** further out, the tracks in from ahead (16:9 lower left) */
   out: () => A(cam(20, [2, 10, 0], 570, 520), cam(16, [2, 10, 0], 520, 1060)),
   /** the sphere lower left, a magnifier upper right (16:9) or above (9:16) */
@@ -261,6 +265,12 @@ const labFix = (b: Clock, id: string, t: number, c: Cam, q: V3, plate: number[],
   return K.label(b, id, t, P(c, q), A(plate, plateV), A(ah, av) as any);
 };
 const PL1 = [300, 985], PL2 = [700, 985], PV1 = [600, 790], PV2 = [110, 1395];
+/** THE MOON: the plate rides out from the Moon, away from Earth (the leader stays short) */
+function moonLab(b: Clock, t: number, c: Cam) {
+  if (!has(b, 'mo')) return '';
+  const mp = P(c, pol(RMOON, moonAng(t))), e = P(c, O), dx = mp[0] - e[0], dy = mp[1] - e[1], l = Math.hypot(dx, dy) || 1, d = A(78, 84);
+  return K.label(b, 'mo', t, mp, [mp[0] + dx / l * d, mp[1] + dy / l * d], dx < 0 ? 'end' : 'start');
+}
 const NTS = { id: 'nts', text: 'SCHEMATIC · NOT TO SCALE', phase: 'reveal' as const, at: .3, until: 'keep' as const };
 const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 165], [K.FR.safe.x0 + 4, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], 'start'); };
 const SUNT = { id: 'sun', text: 'TO THE SUN', at: 0, phase: 'reveal' as const, until: 'keep' as const };
@@ -287,10 +297,10 @@ const beats: Record<string, BeatDef> = {
     text: 'Earth has a new mini-moon: a rock only a metre or two across, caught by Earth’s gravity for several months. Here’s how.',
     short: 'Earth has a new mini-moon: a rock only a metre or two across, caught by Earth’s gravity for months. Here’s how.',
     shot: C.wide,
-    items: [NTS, SUNT, { id: 'mm', text: 'MINI-MOON', at: 1.2 }, { id: 'mo', text: 'THE MOON', at: 2.4 }],
+    items: [NTS, SUNT, { id: 'mm', text: 'MINI-MOON', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'mm', t, c, rockNow(t), PL1, PV1, 'start', 'start') + (K.FR.vertical ? lab(b, 'mo', t, c, pol(RMOON, -20), [0, 0], [80, 90], 'start', 'start') : labFix(b, 'mo', t, c, pol(RMOON, moonAng(t)), PL2, PV2, 'start', 'start'));
+      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'mm', t, c, rockNow(t), PL1, PV1, 'start', 'start');
       return view(b, t, c, over, zoneCap(c));
     },
   },
@@ -313,7 +323,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, SUNT, { id: 'zn', text: 'EARTH HOLDS ON', at: 1.2 }, { id: 'km', text: '1.5 MILLION KM', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'zn', t, c, pol(RH * .62, 200), [-40, 150], [-30, 170], 'end', 'end') + lab(b, 'km', t, c, pol(RH * .55, -60), [-40, -120], [60, -130], 'end', 'start');
+      const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'zn', t, c, pol(RH * .8, 200), [-40, 150], [-30, 170], 'end', 'end') + lab(b, 'km', t, c, pol(RH * .55, -60), [-40, -120], [60, -130], 'end', 'start');
       return view(b, t, c, over, zoneCap(c), 'zone', { dimH: has(b, 'km') ? b.op('km', t) : 0 });
     },
   },
@@ -324,7 +334,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, SUNT, { id: 'md', text: '384,000 KM', at: 1.2 }, { id: 'sw', text: 'SUN TAKES OVER', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'md', t, c, pol(RMOON * .6, 120), [-60, 120], [-50, 140], 'end', 'end') + lab(b, 'sw', t, c, pol(RH + 2.5, 45), [40, 30], [40, 40], 'start', 'start');
+      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'md', t, c, pol(RMOON * .6, moonAng(t)), [P(c, pol(RMOON * .6, 120))[0] - 60, P(c, pol(RMOON * .6, 120))[1] + 120], [P(c, pol(RMOON * .6, 120))[0] - 50, P(c, pol(RMOON * .6, 120))[1] + 140], 'end', 'end') + lab(b, 'sw', t, c, pol(RH + 2.5, 45), [40, 30], [40, 40], 'start', 'start');
       return view(b, t, c, over, zoneCap(c), 'moon', { dimM: has(b, 'md') ? b.op('md', t) : 0 });
     },
   },
@@ -347,8 +357,8 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, SUNT, { id: 'sl', text: 'SLOW: CAN BE CAUGHT', at: 1.2 }, { id: 'fast', text: 'FAST: FLIES PAST', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t); acting(b, t, c, 'fast', 2.4);
-      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'sl', t, c, rockNow(t), [300, 985], [120, 1390], 'start', 'start') + lab(b, 'fast', t, c, add(FAST0, mul(add(FAST1, mul(FAST0, -1)), .45)), [-60, -70], [-40, -90], 'end', 'end');
-      return view(b, t, c, over, zoneCap(c, -10));
+      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'sl', t, c, rockNow(t), [300, 985], [120, 1390], 'start', 'start') + lab(b, 'fast', t, c, add(FAST0, mul(add(FAST1, mul(FAST0, -1)), .5)), [-60, -70], [-60, 80], 'end', 'end');
+      return view(b, t, c, over, zoneCap(c, -10), undefined, { fastTrack: has(b, 'fast') ? b.op('fast', t) * outof(b, t) : 0 });
     },
   },
   capture: {
@@ -358,7 +368,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, SUNT, { id: 'cg', text: 'CAUGHT', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t); acting(b, t, c, 'cg', actD(b, 'cg', 6));
+      const c = b.cam(t); acting(b, t, c, 'cg', b.b - actT0(b, 'cg'));
       const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'cg', t, c, pol(RH, PHI_IN), [70, 70], [-200, -40], 'start', 'end');
       return view(b, t, c, over, zoneCap(c), 'zone');
     },
@@ -382,7 +392,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, SUNT, { id: 'fa', text: '1.9 MILLION KM', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t);
+      const c = b.cam(t); acting(b, t, c, 'fa', actD(b, 'fa', 6));
       const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'fa', t, c, K.FR.vertical ? mul(FAR, .55) : FAR, [60, 0], [-70, 60], 'start', 'end');
       return view(b, t, c, over, zoneCap(c), undefined, { dimF: has(b, 'fa') ? b.op('fa', t) : 0 });
     },
@@ -394,8 +404,8 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, SUNT, { id: 'fr', text: 'FREE AGAIN', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t); acting(b, t, c, 'fr', actD(b, 'fr', 7));
-      const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'fr', t, c, pol(RH, 159), [-70, -80], [-60, -100], 'end', 'end');
+      const c = b.cam(t); acting(b, t, c, 'fr', actD(b, 'fr', 6));
+      const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'fr', t, c, pol(RH, 159), [70, 70], [60, 70], 'start', 'start');
       return view(b, t, c, over, zoneCap(c), 'zone');
     },
   },
