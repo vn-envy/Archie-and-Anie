@@ -12,18 +12,18 @@ researcher and shows no institution.
 |---|---|---|---|---|
 | 1 · A second moon | `hook` | Earth has a new mini-moon: a rock only a metre or two across, caught by Earth's gravity for several months. Here's how. | The plane round Earth: Earth, the Moon on its ring, the zone's edge, a small rock looping with a fading trail: MINI-MOON, THE MOON | [S2] (about 1 m; entered orbit in late April, stays until December); [S3] (1-2 m; December or possibly January); [S1] (temporarily bound to the Earth) |
 | | `tiny` | It was spotted in August and at first taken for space junk. More telescope views showed it is natural rock. | THE ROCK, CLOSE UP: a lumpy rock with a bar under it: NATURAL ROCK, 1-2 M | [S3] (first spotted on 20 August 2026; the MPC initially believed it to be space junk; follow-up observations confirmed its natural origin); [S2] [S4] |
-| 2 · Earth's zone | `hill` | Around Earth is a zone where Earth's pull beats the Sun's. It reaches about 1.5 million kilometres out. | The zone lit, a dimension to its edge: EARTH'S PULL WINS, 1.5 MILLION KM | [S5] (the Hill sphere, the area where its own gravity is stronger than that of the Sun); [S6] (within the Hill sphere the force is directed toward the smaller body; L1 and L2 at 1.49 and 1.50 million km); [S9] (Hill radius of the Earth, 0.0098 au) |
-| | `moon` | The Moon orbits well inside that zone, about 384,000 km away. Out past its edge, the Sun's pull wins. | The Moon's ring lit, a dimension to it: 384,000 KM; outside the edge: SUN'S PULL WINS | [S6] (Earth-Moon distance 0.3844 million km, so the Moon is well within the Earth's Hill sphere); [S2] (the region where an object can remain bound despite the Sun's influence) |
-| 3 · Caught | `twin` | This rock goes round the Sun once every 359 days, on a path much like Earth's, so it meets Earth slowly, not at speed. | Further out: Earth's track and the rock's track side by side, dashes running: EARTH'S PATH, THE ROCK'S PATH; the rock creeping in from ahead | [S1] (a = 0.9886780 AU, e = 0.026, i = 0.53°, P = 0.98); [S8] (Earth-like pre-capture orbits are highly favoured; a ~ 1 au, e ~ 0, i ~ 0°); [S9] (if the orbit is somewhat Earth-like, low-velocity encounters may lead to temporary capture) |
+| 2 · Earth's zone | `hill` | Around Earth is a zone where Earth can hold on to things against the Sun's tug. It reaches about 1.5 million km out. | The zone lit, a dimension to its edge: EARTH HOLDS ON, 1.5 MILLION KM | [S5] (the Hill sphere, the area where its own gravity is stronger than that of the Sun); [S6] (within the Hill sphere the force is directed toward the smaller body; L1 and L2 at 1.49 and 1.50 million km); [S9] (Hill radius of the Earth, 0.0098 au) |
+| | `moon` | The Moon orbits well inside that zone, about 384,000 km away. Far beyond its edge, the Sun takes over. | The Moon's ring lit, a dimension to it: 384,000 KM; outside the edge: SUN TAKES OVER | [S6] (Earth-Moon distance 0.3844 million km, so the Moon is well within the Earth's Hill sphere); [S2] (the region where an object can remain bound despite the Sun's influence) |
+| 3 · Caught | `twin` | This rock goes round the Sun in just under a year, on a path much like Earth's, so it can meet Earth slowly, not at speed. | Further out: Earth's track and the rock's track (just sunward of Earth's, running a shade faster) side by side: EARTH'S PATH, THE ROCK'S PATH; the rock catching Earth up from behind | [S1] (a = 0.9886780 AU, e = 0.026, i = 0.53°, P = 0.98); [S8] (Earth-like pre-capture orbits are highly favoured; a ~ 1 au, e ~ 0, i ~ 0°); [S9] (if the orbit is somewhat Earth-like, low-velocity encounters may lead to temporary capture) |
 | | `slow` | That is the key: a rock that meets Earth slowly can be caught. A fast one just swings past and keeps going. | The slow rock drifting in: SLOW: CAN BE CAUGHT; a second rock streaks straight through and out: FAST: FLIES PAST | [S9] (low-velocity encounters, as low as 0.9 km/s, may lead to temporary capture); [S7] (TCOs typically arrive at 2.2 km/s or less; before capture and after escape they are on hyperbolic geocentric orbits) |
-| | `capture` | In April, it drifted across the edge of Earth's zone. Earth's pull won, and the rock began to circle Earth. | The rock crosses the edge, the zone lit: CAUGHT | [S2] (in April 2026 QQ8 crossed this boundary and became temporarily gravitationally bound to Earth); [S4] (in April it passed the Hill sphere of Earth); [S3] |
-| 4 · Loops, then gone | `loops` | But the Sun keeps tugging too, so the rock never settles into a neat orbit. It swings round in wide, lopsided loops. | The rock's whole path shown faint; two pull arrows on it: EARTH'S PULL (towards Earth), SUN'S PULL (towards the Sun) | [S2] (a wide, kidney-shaped loop); [S4] (its path around Earth is not a nice, neat circle); [S9] (a highly chaotic dynamical context); [S8] (capture by gravity alone can only be temporary) |
-| | `far` | Its loops never bring it closer than about 568,000 km: about one and a half times as far away as the Moon. | A dimension from Earth to the closest point of the loops: 568,000 KM | [S2] (the closest it will come is 0.0038 AU, about one and a half times the Earth-Moon distance); [S4]; [S1] (0.0038 AU) |
-| | `leave` | By December or January, it should break free of Earth's pull and carry on round the Sun on its own. | The rock crosses out near the sunward side and drifts away: FREE AGAIN | [S3] (heading off back on its usual orbit in December, or possibly January); [S2] (escapes Earth's gravitational grasp and continues its journey around the Sun); [S7] (TCOs escape through L1 and L2, the same route as during capture) |
-| 5 · Not so rare | `common` | Catches like this are not unusual. Models suggest a typical mini-moon stays about nine months and loops Earth about three times. | Three rocks on the same kind of path: one coming in, one looping, one leaving: COMING AND GOING | [S4] (it's not unusual for Earth to temporarily capture a little space rock); [S8] (the average minimoon spends about 9 months in our system, making almost 3 revolutions); [S7] (2.88 revolutions over 286 days) |
-| Recap | `r-zone` | Close to Earth, inside about 1.5 million km, Earth's pull beats the Sun's. | The zone lit | [S6] [S5] |
-| | `r-slow` | A rock on a path like Earth's meets Earth slowly, so when it drifts into that zone, Earth can catch it. | The approach and the crossing again | [S8] [S9] [S2] |
-| | `r-leave` | The Sun keeps tugging, so it loops round Earth in lopsided loops for months, then slips away again. | The loops and the exit again | [S2] [S3] [S8] |
+| | `capture` | In April, it drifted across the edge of Earth's zone, and Earth took hold: the rock began to swing round Earth. | The rock crosses the edge on the sunward side, the zone lit: CAUGHT | [S2] (in April 2026 QQ8 crossed this boundary and became temporarily gravitationally bound to Earth); [S4] (in April it passed the Hill sphere of Earth); [S3] |
+| 4 · Loops, then gone | `loops` | But the Sun keeps tugging too, so the rock never settles into a neat orbit. It swings round Earth on a wide, lopsided path. | The rock's whole path shown faint; two arrows on it: EARTH'S PULL (towards Earth) and SUN'S TUG (towards the Sun: the Sun's pull on the rock beyond its pull on Earth) | [S2] (a wide, kidney-shaped loop); [S4] (its path around Earth is not a nice, neat circle); [S9] (a highly chaotic dynamical context) |
+| | `far` | In late October it was about 1.9 million km away: a little past the zone's edge, but still held by Earth. | A dimension from Earth to the farthest point of its swing, past the zone's edge: 1.9 MILLION KM | [S1] (ephemeris: Delta 0.01294 AU on 2026 Oct 22; issued 29 Oct: "temporarily bound to the Earth"); [S8] (minimoons are bound "within 3 Hill radii") |
+| | `leave` | Earth can't keep it for good: by December or January it should break free and carry on round the Sun on its own. | The rock crosses out on the far side and drifts away: FREE AGAIN | [S8] (in a purely gravitational three-body scenario, captures can only be temporary); [S3] (heading off back on its usual orbit in December, or possibly January); [S2] (escapes Earth's gravitational grasp and continues its journey around the Sun); [S7] (TCOs escape through L1 and L2) |
+| 5 · Not so rare | `common` | Catches like this are not unusual. Models suggest Earth often has a mini-moon at any one time, most of them smaller than this. | Three rocks on the same kind of path: one coming in, one swinging round, one leaving: COMING AND GOING | [S4] (it's not unusual for Earth to temporarily capture a little space rock); [S8] (a steady state population with about one 1- to 2-m diameter captured object at any time, the number increasing exponentially for smaller sizes); [S7] (at any given time at least one NES of 1-meter diameter) |
+| Recap | `r-zone` | Close to Earth, inside about 1.5 million km, Earth can hold on to things against the Sun's tug. | The zone lit | [S6] [S5] |
+| | `r-slow` | A rock on a path like Earth's can meet Earth slowly, so when it drifts into that zone, Earth can catch it. | The approach and the crossing again | [S8] [S9] [S2] |
+| | `r-leave` | The Sun keeps tugging, so it swings round Earth on a lopsided path for months, then slips away again. | The swing and the exit again | [S2] [S3] [S8] |
 
 ## Short cut
 
@@ -36,27 +36,32 @@ caption where it has one. No claim that is not in the long cut.
 - 1.5 million km: the Hill radius is 0.0098 au [S9] = 0.0098 × 149.6 million km ≈ 1.47 million km; L1 and L2, which the
   Hill sphere touches, are 1.49 and 1.50 million km from Earth [S6].
 - 384,000 km: 0.3844 million km [S6].
-- 359 days: a = 0.9886780 AU [S1], so P = a^1.5 = 0.983 years ≈ 359 days (the MPEC rounds it to P = 0.98).
-- 568,000 km: 0.0038 AU [S1] [S2] × 149.6 million km ≈ 568,000 km; ÷ 384,400 km ≈ 1.5 Moon distances [S2].
-- About nine months and about three loops: "about 9 months", "almost 3 revolutions" [S8]; 286 ± 18 days and
-  2.88 ± 0.82 revolutions [S7].
+- Just under a year: a = 0.9886780 AU [S1], so P = a^1.5 = 0.983 years (the MPEC prints P = 0.98); this orbit was fitted
+  while the rock was already caught, so the caption gives no exact number of days.
+- 1.9 million km: Delta = 0.01294 AU on 2026 Oct 22 in the MPEC ephemeris [S1] × 149.6 million km ≈ 1.94 million km
+  (0.01245 AU, about 1.86 million km, on 5 Nov); that is past the 1.5 million km edge, and the MPEC issued on 29 Oct
+  still finds it "temporarily bound to the Earth".
+- Not used: the 0.0038 AU (about 568,000 km) that some coverage calls its closest approach is the MPEC's Earth MOID
+  (the least distance between the two orbits round the Sun), not a distance from Earth during the capture.
 - No speed is given on screen: the papers give capture speeds of 2.2 km/s or less [S7] and as low as 0.9 km/s [S9].
 
 ## What it corrects
 
 - A mini-moon is not a second permanent moon: with gravity alone a capture can only be temporary [S8].
-- It is not caught because it comes close, but because it meets Earth slowly, on a path much like Earth's [S8] [S9].
+- It is not caught because it comes close, but because it can meet Earth slowly, on a path much like Earth's [S8] [S9].
 - Its path round Earth is not a neat circle [S4].
+- The zone is not where the Sun stops pulling: the Sun pulls on the Moon harder than Earth does. Inside the zone Earth
+  can hold on to things against the Sun's tug (the difference between the Sun's pull on them and on Earth) [S6].
 
 ## Simplified on purpose
 
 - The zone is drawn as the edge of the Hill sphere where it meets the plane. The review literature says the Hill sphere
   is not a precise surface for captures (a minimoon is bound with negative energy within about 3 Hill radii [S8]), and
-  the MPEC ephemeris puts 2026 QQ8 a little beyond 1.5 million km in early November while still bound [S1]; the
-  captions follow the coverage ("crossed this boundary" [S2]) and never say the rock stays inside the zone.
-- The loops are schematic (lopsided and never closing, entering near the anti-sunward side and leaving near the sunward
-  side as captures do through L2 and L1 [S7]); their exact shape seen from Earth is not drawn. The bodies are not to
-  scale (the tag stays up).
+  the MPEC ephemeris puts 2026 QQ8 at about 1.9 million km in late October while still bound [S1]; the `far` beat says
+  so, and the drawn path swings past the edge once.
+- The path is schematic (lopsided and never closing, entering near the sunward side and leaving near the far side, as
+  captures do through L1 and L2 [S7]); its exact shape and its number of turns are not claimed. The rock's track is drawn
+  just sunward of Earth's because its year is a little shorter [S1]. The bodies are not to scale (the tag stays up).
 
 ## Left out on purpose
 
@@ -68,7 +73,8 @@ caption where it has one. No claim that is not in the long cut.
 
 - **[S1]** IAU Minor Planet Center, MPEC 2026-U95, 2026 QQ8: Temporarily Captured Object (29 Oct 2026): "Orbit
   integrations indicate that this object is temporarily bound to the Earth."; orbit: "Earth MOID = 0.0038 AU", "a
-  0.9886780", "e 0.0261776", "Incl. 0.52827", "P 0.98"; first observations 2026 Aug 19.
+  0.9886780", "e 0.0261776", "Incl. 0.52827", "P 0.98"; ephemeris: "2026 10 22 ... 0.01294", "2026 11 05 ... 0.01245";
+  first observations 2026 Aug 19.
 - **[S2]** Gizmodo, Welcome Earth's New Mini-Moon. It's Adorably Tiny and Has a Loopy Orbit (4 Nov 2026): "entered orbit
   around our planet in late April"; "measuring only about 3 feet (1 meter) in size"; "our planet's Hill sphere, the
   region around Earth where an object can remain gravitationally bound to our planet despite the Sun's influence. That
@@ -94,13 +100,15 @@ caption where it has one. No claim that is not in the long cut.
   so the Moon is well within the Earth's Hill sphere".
 - **[S7]** Icarus, Granvik, Vaubaillon and Jedicke, The population of natural Earth satellites (2012): "completes
   (2.88 ± 0.82) rev around the Earth during a capture event that lasts (286 ± 18) d"; "objects that become TCOs which
-  typically have vg ≲ 2.2 km s−1"; capture regions "in the vicinity of the Sun-Earth Lagrange equilibrium points L1 and
+  typically have vg ≲ 2.2 km s−1"; "At any given time there should be at least one NES of 1-meter diameter orbiting
+  the Earth."; capture regions "in the vicinity of the Sun-Earth Lagrange equilibrium points L1 and
   L2"; "The TCOs escape the EMS using the same route as during the capture — through the L1 and L2 points".
 - **[S8]** Frontiers in Astronomy and Space Sciences, Jedicke et al., Earth's Minimoons: Opportunities for Science and
   Technology (2018): "The average minimoon spends about 9 months in our system during which it makes almost 3
   revolutions around Earth."; "Earth-like minimoon pre-capture orbits are highly favored"; "in a purely gravitational
   three-body scenario, captures can only be temporary"; minimoons "have ϵ < 0 with respect to Earth and are within 3 Hill
-  radii".
+  radii"; "there should be a steady state population with about one 1- to 2-m diameter captured objects at any time,
+  with the number of captured meteoroids increasing exponentially for smaller sizes".
 - **[S9]** Monthly Notices of the Royal Astronomical Society, de la Fuente Marcos and de la Fuente Marcos, On the orbital
   evolution of meteoroid 2020 CD3 (2020): "If the orbit of a minor body is somewhat Earth-like, low-velocity encounters
   (as low as 0.9 km s−1) close or inside the Hill radius of the Earth, 0.0098 au, may lead to temporary capture
