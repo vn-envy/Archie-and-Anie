@@ -122,10 +122,12 @@ const ringS = (c: Cam, r: number, n = 160) => K.ringPts([0, 0, 0], [0, 0, 1], r,
 /** the rock: a small lumpy body, drawn far larger than it is */
 function rockSVG(c: Cam, q: V3, t: number, op: number, i = 0) {
   if (op <= .003) return '';
-  const p = scr(c, q), R = Math.max(11, .45 * c.k * 1.2247), fill = live('ground'), PG = page(), rot = t * .6 + i;
+  const p = scr(c, q), R = Math.max(A(12, 16), .45 * c.k * 1.2247), fill = live('ground'), PG = page(), rot = t * .6 + i;
   const pts: number[][] = []; for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2 + rot, rr = R * (1 + .18 * Math.sin(j * 2.3 + i)); pts.push([p[0] + rr * Math.cos(a), p[1] + rr * .82 * Math.sin(a)]); }
   K.mark('rock', fill, op, PG.bg);
-  return `<path d="${K.pth(pts, true)}" fill="${fill}" stroke="${PG.bg}" stroke-width="2"${K.opAttr(op)}/>`;
+  // a faint halo so the little rock reads on a phone
+  return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R + 8)}" fill="none" stroke="${fill}" stroke-width="2"${K.opAttr(op * .45)}/>` +
+    `<path d="${K.pth(pts, true)}" fill="${fill}" stroke="${PG.bg}" stroke-width="2"${K.opAttr(op)}/>`;
 }
 function draw(v: View, t: number) {
   const c = v.cam, ws: WS = v.ws || {}, PG = page(), ps = poseOf(t), lk = (id: string) => (ws.lit === id ? ws.litK ?? 1 : 0);
@@ -176,12 +178,13 @@ function draw(v: View, t: number) {
   // the pulls on the rock: Earth's (towards Earth) and the Sun's tug (towards the Sun, +u)
   if ((ws.forces ?? 0) > .01 && ps.ps.length) {
     const q = rockAt(ps.ps[0]), dist = Math.hypot(q[0], q[1]) || 1, toE: V3 = [-q[0] / dist, -q[1] / dist, 0], o = ws.forces! * ps.op;
-    const eL = clamp(4.2 * Math.pow(6 / dist, 1.2), 2.2, 5.5), sL = 2.6;   // the Sun's tug: what it pulls on the rock beyond what it pulls on Earth
+    // the Sun's tug: its pull on the rock minus its pull on Earth, which points away from Earth along the Sun line
+    const eL = clamp(4.2 * Math.pow(6 / dist, 1.2), 2.2, 5.5), sg = q[0] >= 0 ? 1 : -1, sL = Math.max(.6, 3.4 * Math.abs(q[0]) / RH);
     const ec = live('water'), sc = live('power');
-    s += K.force(c, q, toE, [-toE[1], toE[0], 0], eL, ec, 1, o) + K.force(c, q, [1, 0, 0], [0, 1, 0], sL, sc, 1, o);
+    s += K.force(c, q, toE, [-toE[1], toE[0], 0], eL, ec, 1, o) + K.force(c, q, [sg, 0, 0], [0, 1, 0], sL, sc, 1, o);
     K.mark('pull-earth', ec, o, PG.surface); K.mark('pull-sun', sc, o, PG.surface);
     K.keepClear('pull-earth', [scr(c, add(q, mul(toE, eL))), scr(c, add(q, mul(toE, eL * .75)))], o, 6);
-    K.keepClear('pull-sun', [scr(c, add(q, [sL, 0, 0])), scr(c, add(q, [sL * .75, 0, 0]))], o, 6);
+    K.keepClear('pull-sun', [scr(c, add(q, [sg * sL, 0, 0])), scr(c, add(q, [sg * sL * .75, 0, 0]))], o, 6);
   }
   // dimensions: the sphere's radius, the Moon's distance
   const dim = (r: number, ang: number, o: number, id: string, role: string) => {
@@ -368,7 +371,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, SUNT, { id: 'pe', text: 'EARTH’S PULL', at: 1.2 }, { id: 'pss', text: 'SUN’S TUG', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'pe', t, c, rockNow(t), PL1, PV1, 'start', 'start') + labFix(b, 'pss', t, c, add(rockNow(t), [1.6, 0, 0]), PL2, PV2, 'start', 'start');
+      const over = ntsTag(b, t) + sunTag(b, t, c) + labFix(b, 'pe', t, c, rockNow(t), PL1, PV1, 'start', 'start') + labFix(b, 'pss', t, c, add(rockNow(t), [rockNow(t)[0] >= 0 ? .5 : -.5, 0, 0]), PL2, PV2, 'start', 'start');
       return view(b, t, c, over, zoneCap(c), 'path', { forces: into(b, t) * outof(b, t) });
     },
   },
@@ -399,7 +402,7 @@ const beats: Record<string, BeatDef> = {
   common: {
     acc: 'ground',
     text: 'Catches like this are not unusual. Models suggest Earth often has a mini-moon at any one time, most of them smaller than this.',
-    short: 'Catches like this are not unusual. Models suggest Earth often has one at a time, most smaller than this.',
+    short: 'Catches like this are not unusual. Models suggest Earth often has one at any time, plus many smaller ones.',
     shot: C.wide,
     items: [NTS, SUNT, { id: 'cm', text: 'COMING AND GOING', at: 1.2 }],
     view: (b, t) => {

@@ -6,7 +6,7 @@ const short: CutSpec = {
   chapters: [
     { title: 'A second moon', beats: ['hook', 'hill'] },
     { title: 'Caught', beats: ['twin', 'slow', 'capture'] },
-    { title: 'Loops, then gone', beats: ['loops', 'far', 'leave'] },
+    { title: 'Round, then gone', beats: ['loops', 'far', 'leave'] },
     { title: 'Not so rare', beats: ['common'] },
   ],
   xDrop: [],

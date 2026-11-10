@@ -8,7 +8,7 @@ const long: CutSpec = {
     { title: 'A second moon', beats: ['hook', 'tiny'] },
     { title: 'Earth’s zone', beats: ['hill', 'moon'] },
     { title: 'Caught', beats: ['twin', 'slow', 'capture'] },
-    { title: 'Loops, then gone', beats: ['loops', 'far', 'leave'] },
+    { title: 'Round, then gone', beats: ['loops', 'far', 'leave'] },
     { title: 'Not so rare', beats: ['common'] },
     { title: 'Recap', beats: ['r-zone', 'r-slow', 'r-leave'] },
   ],
