@@ -53,7 +53,7 @@ const FAR_I = LOOP.reduce((m, q, i) => (i > 40 && i < LOOP.length - 10 && Math.h
 const FAR: V3 = LOOP[FAR_I], PF = pIdx(IN_N + FAR_I);
 /** a point along the loop (0 caught .. 1 leaving) as a fraction of the whole path */
 const pL = (a: number) => pIdx(IN_N + Math.round(clamp(a) * (LOOP.length - 1)));
-const POUT = PX + .006;                                   // just outside the edge, after leaving (still in frame)
+const POUT = PX + .009;                                   // just outside the edge, after leaving (still in frame)
 function rockAt(p: number): V3 {
   const L = clamp(p) * TOTAL; let i = 1; while (i < CUM.length - 1 && CUM[i] < L) i++;
   const k = (L - CUM[i - 1]) / Math.max(1e-6, CUM[i] - CUM[i - 1]);
@@ -86,7 +86,12 @@ const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   capture: (b, t) => { const tc = actT0(b, 'cg') + 1; return { ps: [t < tc ? lerp(.6 * PE, PE, clamp((t - b.a) / Math.max(1, tc - b.a))) : lerp(PE, PE + .14 * PW, clamp((t - tc) / Math.max(1, b.b - tc)))] }; },
   loops: (b, t) => ({ ps: [lerp(PE + .14 * PW, pL(.8), lin(b, t))] }),
   // out past the edge to its farthest (while the dimension is up) and back in
-  far: (b, t) => ({ ps: [creepThen(b, t, 'fa', pL(.8), pL(.86), pL(.95), actD(b, 'fa', 6))] }),
+  far: (b, t) => {
+    const t0 = actT0(b, 'fa'), d = actD(b, 'fa', 6.5);
+    if (t < t0) return { ps: [lerp(pL(.8), pL(.86), clamp((t - b.a) / Math.max(1, t0 - b.a)))] };
+    const k = clamp((t - t0) / d), g = k + Math.sin(2 * Math.PI * k) / (2 * Math.PI);    // slowest at its farthest
+    return { ps: [lerp(pL(.86), pL(.95), g)] };
+  },
   // out once, on the far side, and on its way (it stays in frame, drifting)
   leave: (b, t) => { const t0 = actT0(b, 'fr'), d = actD(b, 'fr', 6); return { ps: [t > t0 + d ? POUT + .0006 * (t - t0 - d) : creepThen(b, t, 'fr', pL(.95), pL(.965), POUT, d)] }; },
   common: (b, t) => { const k = lin(b, t); return { ps: [lerp(.72 * PE, PE + .12 * PW, k), lerp(PE + .35 * PW, PE + .62 * PW, k), lerp(PX - .1 * PW, .96, k)] }; },
@@ -272,9 +277,9 @@ function moonLab(b: Clock, t: number, c: Cam) {
   return K.label(b, 'mo', t, mp, [mp[0] + dx / l * d, mp[1] + dy / l * d], dx < 0 ? 'end' : 'start');
 }
 const NTS = { id: 'nts', text: 'SCHEMATIC · NOT TO SCALE', phase: 'reveal' as const, at: .3, until: 'keep' as const };
-const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 165], [K.FR.safe.x0 + 4, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], 'start'); };
+const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 165], [930, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], A('start', 'end') as any); };
 const SUNT = { id: 'sun', text: 'TO THE SUN', at: 0, phase: 'reveal' as const, until: 'keep' as const };
-const sunTag = (b: Clock, t: number, c: Cam) => { if (!has(b, 'sun')) return ''; const p = scr(c, [RH + 6.5, 0, 0]); if (!K.FR.vertical && p[1] > 750) return K.tagItem(b, 'sun', t, p[0] + 12, p[1] + 16, 'start'); return K.tagItem(b, 'sun', t, p[0] - 10, p[1] + A(34, -40), 'end'); };
+const sunTag = (b: Clock, t: number, c: Cam) => { if (!has(b, 'sun')) return ''; const p = scr(c, [RH + 6.5, 0, 0]); if (!K.FR.vertical && p[1] > 750) return K.tagItem(b, 'sun', t, p[0] + 12, p[1] + 16, 'start'); return K.tagItem(b, 'sun', t, p[0] - 10, p[1] + 34, 'end'); };
 
 /* ================= per beat ================= */
 const litK = (b: Clock, t: number) => clamp((t - b.textAt + .35) / .35) * (1 - clamp((t - b.readEnd) / .35));
@@ -392,7 +397,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, SUNT, { id: 'fa', text: '1.9 MILLION KM', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t); acting(b, t, c, 'fa', actD(b, 'fa', 6));
+      const c = b.cam(t); acting(b, t, c, 'fa', actD(b, 'fa', 6.5));
       const over = ntsTag(b, t) + sunTag(b, t, c) + lab(b, 'fa', t, c, K.FR.vertical ? mul(FAR, .55) : FAR, [60, 0], [-70, 60], 'start', 'end');
       return view(b, t, c, over, zoneCap(c), undefined, { dimF: has(b, 'fa') ? b.op('fa', t) : 0 });
     },
