@@ -65,11 +65,11 @@ const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   moves: (b, t) => { const k = sweep(b, t); return { s: .46, f: lerp(F0, F1, k), ghost: k }; },
   clock: (b, t) => { const k = sweep(b, t); return { s: lerp(.4, .66, k), f: lerp(F0, F1, k) }; },
   eyes: (b, t) => ({ s: lerp(.46, .5, lin(b, t)), f: lerp(.3, .36, lin(b, t)) }),
-  antenna: (b, t) => ({ s: lerp(.66, .7, lin(b, t)), f: lerp(.35, .45, lin(b, t)) }),
+  antenna: (b, t) => ({ s: lerp(.66, .84, lin(b, t)), f: lerp(.35, .45, lin(b, t)) }),
   test: (b, t) => ({ s: .3, f: .45, test: sweep(b, t) }),
   tags: (b, t) => ({ s: lerp(.15, .62, actK(b, t, 'tw', actD(b, 'tw', 8))), f: lerp(.3, .6, lin(b, t)) }),
   arrive: (b, t) => ({ s: lerp(.8, 1, actK(b, t, 'fr', actD(b, 'fr', 6))), f: lerp(.4, .6, lin(b, t)) }),
-  'r-sun': (b, t) => ({ s: lerp(.35, .45, lin(b, t)), f: lerp(.25, .35, lin(b, t)) }),
+  'r-sun': (b, t) => ({ s: lerp(.2, .62, lin(b, t)), f: lerp(.2, .42, lin(b, t)) }),
   'r-clock': (b, t) => { const k = lin(b, t); return { s: lerp(.4, .68, k), f: lerp(F0, F1, k) }; },
   'r-arrive': (b, t) => ({ s: lerp(.85, 1, lin(b, t)), f: lerp(.45, .6, lin(b, t)) }),
 };
@@ -234,7 +234,8 @@ function headIn(C0: number[], Rb: number, t: number, mode: 'eyes' | 'clock' = 'c
   // the antennae: long, clubbed tips
   const ac = live('signal');
   [-1, 1].forEach(sd => {
-    const tip = [cx + sd * (105 + 4 * Math.sin(t * 1.3)) * sc, cy - 120 * sc];
+    const tip = [cx + sd * (105 + 9 * Math.sin(t * 1.3)) * sc, cy - 120 * sc];
+    if (mode === 'clock') { const pu = .5 - .5 * Math.cos(t * 2.4 + sd); s += `<circle cx="${f1(tip[0])}" cy="${f1(tip[1])}" r="${f1((22 + 40 * pu) * sc)}" fill="${ac}" fill-opacity="${(.08 + .42 * pu).toFixed(3)}"/>`; }
     s += pathEl([[cx + sd * 14 * sc, cy + 8 * sc], [cx + sd * 50 * sc, cy - 60 * sc], tip], ac, 5, { cap: 'round' });
     s += `<ellipse cx="${f1(tip[0])}" cy="${f1(tip[1])}" rx="${f1(10 * sc)}" ry="${f1(16 * sc)}" fill="${ac}" transform="rotate(${sd * 30} ${f1(tip[0])} ${f1(tip[1])})"/>`;
   });
