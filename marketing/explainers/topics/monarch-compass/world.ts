@@ -40,7 +40,7 @@ const sunAt = (f: number): V3 => {
 };
 const routeAt = (s: number): V3 => lerp3(START, END, clamp(s));
 /** the path it would take keeping one Sun angle all day (a0 = the morning's angle): it bends round with the Sun */
-const F0 = .25, F1 = .9, GH_LEN = 11;
+const F0 = .32, F1 = .9, GH_LEN = 11;
 function ghostAt(k: number, from: V3): V3 {
   let p: V3 = from; const n = 60, a0 = HEAD - sunB(F0);
   for (let i = 0; i < Math.round(n * clamp(k)); i++) { const f = lerp(F0, F1, (i + .5) / n); p = add(p, mul(dirB(sunB(f) + a0), GH_LEN / n)); }
@@ -56,7 +56,7 @@ const actD = (b: Clock, id: string, dMax: number) => (has(b, id) ? clamp(b.b - a
 const actK = (b: Clock, t: number, id: string, d: number) => inOut(clamp((t - actT0(b, id)) / d));
 const lin = (b: Clock, t: number) => clamp((t - b.a) / Math.max(1, b.b - b.a));
 /** from when the caption comes up to just before the beat ends (moving from the first moment) */
-const sweep = (b: Clock, t: number) => { const k = clamp((t - b.textAt + .2) / Math.max(3, b.b - b.textAt - 1.2)); return .55 * k + .45 * inOut(k); };
+const sweep = (b: Clock, t: number) => { const k = clamp((t - b.textAt + .2) / Math.max(3, b.b - b.textAt - 1.2)); return 1 - Math.pow(1 - k, 2.5); };
 /** the slow drift: on along the route, the Sun climbing through the morning (it stays right of the land's top corner, clear of the labels on the left) */
 const day = (t: number) => { const a1 = TL && TL.beats.length ? TL.beats[0].a : 4, tt = t + 4 * Math.min(t, a1); return Math.min(.55, .06 + tt / 150); };
 const drift = (t: number) => clamp(.05 + t / 520, 0, .55);
@@ -275,7 +275,7 @@ const C = {
   /** the land lower left, a magnifier upper right (16:9) or above (9:16) */
   bub: () => A(cam(26, [0, 0, 1.5], 520, 640), cam(18, [0, 0, 1.5], 520, 1225)),
   /** the mountain forest */
-  mtn: () => A(cam(32, [3.5, 3.5, 1.6], 560, 600), cam(34, [5.4, 5.4, 1.6], 520, 1215)),
+  mtn: () => A(cam(32, [3.5, 3.5, 1.6], 560, 600), cam(27, [5.4, 5.4, 1.6], 500, 1200)),
 };
 const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', o: { gap?: number; x?: number; y?: number; shift?: number } = {}): K.CapPlaceLike => ({ anchor, side, ...o });
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
