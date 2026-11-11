@@ -1,0 +1,40 @@
+{
+ "slug": "monarch-compass",
+ "topic": "How a monarch butterfly finds Mexico",
+ "kind": "daily",
+ "trend": {
+  "what": "",
+  "where": [],
+  "seen": ""
+ },
+ "sources": [
+  {
+   "title": "Primary or authoritative source 1",
+   "url": "https://..."
+  },
+  {
+   "title": "Source 2",
+   "url": "https://..."
+  },
+  {
+   "title": "Source 3 (the long cut needs three)",
+   "url": "https://..."
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a monarch butterfly finds Mexico",
+  "hook": "One line that makes a scroller stop.",
+  "lines": [
+   "One short line.",
+   "Another short line."
+  ],
+  "hashtags": [
+   "#howitworks",
+   "#science",
+   "#engineering"
+  ],
+  "tags": [
+   "how it works"
+  ]
+ }
+}
