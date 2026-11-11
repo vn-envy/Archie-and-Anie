@@ -17,7 +17,7 @@ company or institution and shows no tag brand.
 | | `moves` | But the Sun moves across the sky all day. Keep the same angle from morning to evening, and you would fly in a big curve. | The Sun sweeps from east to west; a butterfly keeping the morning's angle bends round in a curve off the dashed route: SAME ANGLE | [S2] (a circadian clock allows the butterflies to correct their flight orientation ... to maintain a southerly flight bearing, as the sun moves across the sky; the sun's azimuth moved 14° to 22° per hour) |
 | 3 · A clock | `clock` | So a monarch also keeps track of the time, and shifts the angle as the Sun moves. Its heading stays south-west all day. | The Sun sweeps again; a clock turns beside the butterfly, the angle changes and the heading arrow stays south-west: ANGLE SHIFTS WITH THE TIME | [S2] (the same; time-compensated) |
 | | `antenna` | The clocks that do this sit in its antennae: light-sensitive body clocks that keep time with the day. | THE HEAD, CLOSE UP: the antennae lit, a clock turning in them: ANTENNA CLOCKS | [S2] (antennal clocks exist ... likely provide the primary timing mechanism; monarch antennae possess light-sensitive circadian clocks); [S3] (time compensation ... is provided by circadian clocks that are found in both antennae) |
-| | `test` | In flight tests, monarchs with their antennae painted black flew north-west. Painted clear, they flew like untouched ones. | Two butterflies set off together and fly roughly opposite ways: one south (CLEAR PAINT), one north-north-west (PAINTED BLACK) | [S2] (black paint blocked light reaching the antennae; those migrants oriented to the north/northwest, 344°; migrants with clear-painted antennae oriented like unpainted controls); [S3] (monarchs ... with both antennae painted black do not exhibit the proper southerly orientation) |
+| | `test` | In flight tests, monarchs with their antennae painted black flew north-west. Painted clear, they flew like untouched ones. | Two butterflies set off side by side: one flies on down the route, south-west, as the untouched ones do in this video (CLEAR PAINT); the other turns north-north-west (PAINTED BLACK) | [S2] (black paint blocked light reaching the antennae; those migrants oriented to the north/northwest, 344°; migrants with clear-painted antennae oriented like unpainted controls); [S3] (monarchs ... with both antennae painted black do not exhibit the proper southerly orientation) |
 | 4 · Following them | `tags` | This year scientists glued tiny solar-powered radio tags, about as light as a drop of water, to nearly 1,750 monarchs. Receivers pick up their signals. | The butterfly with a tag flies on; receiver masts along the route ping as it passes: RADIO TAG, RECEIVERS | [S1] (solar-powered radio tags attached to nearly 1,750 monarchs this year; the tags weigh about as much as a drop of water; adhesive ... onto its abdomen; where there was a receiver that detected it) |
 | | `arrive` | They end up in fir forests high in the mountains of central Mexico, gathering in huge clusters on the trees for the winter. | The mountain close up, monarchs clustered on the firs: FIR FOREST | [S1] (forests of oyamel fir trees in central Mexico); [S4] (monarchs roost for the winter in oyamel fir forests at an elevation of 2,400 to 3,600 meters); [S5] (monarchs aggregate in oyamel fir trees) |
 | Recap | `r-sun` | A monarch steers by holding the Sun at an angle to its flight. | The Sun line and the angle | [S2] [S3] |
@@ -36,7 +36,7 @@ it has one. No claim that is not in the long cut.
 - Nearly 1,750 tagged: "nearly 1,750 monarchs this year" [S1] (an October report gave more than 1,800; the caption
   follows the AP).
 - About as light as a drop of water: "weigh about as much as a drop of water" [S1].
-- The paint test: on a normal light cycle black-painted migrants flew north/north-west (344°) while clear-painted ones flew like unpainted controls (south/south-east late in the season) [S2]; on a 6-hour-shifted cycle the black-painted group showed no significant orientation, so the caption describes the normal-cycle result.
+- The paint test: on a normal light cycle black-painted migrants flew north/north-west (344°) while clear-painted ones flew like unpainted controls (south/south-east late in the season) [S2]; on a 6-hour-shifted cycle the black-painted group showed no significant orientation, so the caption describes the normal-cycle result. The drawing sends the clear-painted butterfly down the route (south-west), as the untouched monarchs fly in this video; in that late-season test the controls and the clear-painted migrants flew south/south-east together [S2].
 - South-west: the clock-shift and paint experiments found a south-west mean of 211° early in the season and
   south/south-east later [S2]; the drawing uses south-west throughout.
 - No sun speed is given on screen: the Sun's azimuth moved 14° to 22° an hour in the study [S2].
@@ -49,8 +49,8 @@ it has one. No claim that is not in the long cut.
 
 ## Simplified on purpose
 
-- The world is schematic: one butterfly on one straight route, the Sun drawn close above the land, and no map or
-  borders. Monarchs also use geography that funnels them south, and a light-dependent magnetic compass when the Sun is
+- The world is schematic: one butterfly on one straight route, the Sun drawn in a sky just above the land's far edges
+  (the view looks north-east, so a true southern sky would fall in front of the land), and no map or borders. Monarchs also use geography that funnels them south, and a light-dependent magnetic compass when the Sun is
   hidden [S6] [S3]; the video keeps to the sun compass.
 - The "what if" curve and the paint test are drawn schematically (the test was run in a flight simulator [S2]).
 
