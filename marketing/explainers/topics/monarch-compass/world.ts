@@ -24,6 +24,7 @@ const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], 
 /** a compass bearing (degrees clockwise from north) as a direction on the land: north is -v, east is -u */
 const dirB = (B: number): V3 => [-Math.sin(B * D2R), -Math.cos(B * D2R), 0];
 const HEAD = 225;                              // south-west
+const TEST_O: V3 = [-1.4, -1.4, 1.5];             // where the two painted butterflies set off
 /** the Sun through the day (f: 0 sunrise .. 1 sunset): its bearing (east, south, west) and its height */
 const sunB = (f: number) => 90 + 180 * f;
 const sunEl = (f: number) => 38 * Math.sin(Math.PI * clamp(f));
@@ -134,6 +135,9 @@ function draw(v: View, t: number) {
   const c = v.cam, ws: WS = v.ws || {}, PG = page(), ps = poseOf(t), lk = (id: string) => (ws.lit === id ? ws.litK ?? 1 : 0);
   K.setLOD(c.k);
   let s = K.em(K.box(-L, -L, -.6, 2 * L, 2 * L, .6, { top: 'face' }), c, 'ground', 'lit');
+  // under the title card the sunlight on the land breathes (the world is faint there, and something must keep moving)
+  const a1 = TL && TL.beats.length ? TL.beats[0].a : 4;
+  if (t < a1) { const tp = .6 * (.5 - .5 * Math.cos(2 * Math.PI * t / 2.6)) * clamp((a1 - t) / 1); const top = ([[-L, -L, 0], [L, -L, 0], [L, L, 0], [-L, L, 0]] as V3[]).map(q => scr(c, q)); s += `<path d="${K.pth(top, true)}" fill="${accent('power')}" fill-opacity="${tp.toFixed(3)}"/>`; }
   // the route (dashed, on the land)
   const ro = Math.max(.55, lk('route'));
   s += pathEl([scr(c, [START[0], START[1], 0]), scr(c, [END[0], END[1], 0])], live('signal'), 2.2 * SW, { dash: '10 8', op: ro });
@@ -183,11 +187,11 @@ function draw(v: View, t: number) {
     K.mark('what-if', accent('power'), ps.op, PG.bg);
     if (ps.ghost > .01 && ps.ghost < .99) K.action('monarch', c, [add(g, [1, 1, 0]), add(g, [-1, -1, 0])]);
   } else if (ps.test !== undefined) {
-    const o: V3 = routeAt(.15), k = ps.test, good = add(o, mul(dirB(HEAD), 9 * k));
-    const lost = (kk: number): V3 => { let p: V3 = add(o, [-2.6, 2.6, 0]); for (let i = 0; i < Math.round(40 * kk); i++) p = add(p, mul(dirB(HEAD + 140 * Math.sin(i * .9) + 70 * Math.sin(i * 2.3)), .22)); return p; };
+    const o: V3 = TEST_O, k = ps.test, good = add(o, mul(dirB(HEAD), 6 * k));
+    const lost = (kk: number): V3 => add(o, mul(dirB(344), 6 * kk));
     const lp: number[][] = []; for (let i = 0; i <= 30; i++) lp.push(scr(c, lost(k * i / 30)));
     s += pathEl([scr(c, o), scr(c, good)], live('signal'), 2.2 * SW, { dash: '10 8', op: ps.op }) + pathEl(lp, accent('power'), 2.2 * SW, { dash: '10 8', op: ps.op });
-    s += monarch(c, good, HEAD, t, ps.op) + monarch(c, lost(k), HEAD + 140 * Math.sin(t * .8), t + 1, ps.op, 1, { dark: true });
+    s += monarch(c, good, HEAD, t, ps.op) + monarch(c, lost(k), 344, t + 1, ps.op, 1, { dark: true });
     if (k > .01 && k < .99) K.action('test', c, [add(good, [1, 1, 0]), add(lost(k), [-1, -1, 0])]);
   } else s += monarch(c, bq, HEAD, t, ps.op, 1, { tag: (ws.tag ?? 0) > .5 });
   if (ps.ghost === undefined && ps.test === undefined && ps.op > .3) K.moving('monarch', c, [add(bq, [1.2, 1.2, 0]), add(bq, [-1.2, -1.2, 0])]);
@@ -196,12 +200,20 @@ function draw(v: View, t: number) {
 }
 
 /* ================= the magnifier: the head and the antennae ================= */
-function headIn(C0: number[], Rb: number, t: number) {
+function headIn(C0: number[], Rb: number, t: number, mode: 'eyes' | 'clock' = 'clock') {
   const PG = page(), sc = Rb / 200, cx = C0[0], cy = C0[1] + 40 * sc, ink = PG.ink;
   let s = `<circle cx="${f1(cx)}" cy="${f1(C0[1])}" r="${f1(Rb + 2)}" fill="${PG.surface}"/>`;
   // the head and two big eyes
   s += `<ellipse cx="${f1(cx)}" cy="${f1(cy + 40 * sc)}" rx="${f1(46 * sc)}" ry="${f1(38 * sc)}" fill="${ink}"/>`;
-  [-1, 1].forEach(sd => { s += `<ellipse cx="${f1(cx + sd * 34 * sc)}" cy="${f1(cy + 30 * sc)}" rx="${f1(18 * sc)}" ry="${f1(22 * sc)}" fill="${col('structure', 'stroke')}" stroke="${ink}" stroke-width="2"/>`; });
+  const eyeC = mode === 'eyes' ? accent('power') : col('structure', 'stroke');
+  [-1, 1].forEach(sd => { s += `<ellipse cx="${f1(cx + sd * 34 * sc)}" cy="${f1(cy + 30 * sc)}" rx="${f1(18 * sc)}" ry="${f1(22 * sc)}" fill="${eyeC}" stroke="${ink}" stroke-width="2"/>`; });
+  if (mode === 'eyes') {
+    // the Sun, low and to one side, and its light reaching the eyes
+    const sp = [cx - 120 * sc, cy - 110 * sc], sc2 = accent('power');
+    s += `<circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="${f1(26 * sc)}" fill="${sc2}"/>`;
+    [-1, 1].forEach(sd => { s += pathEl([sp, [cx + sd * 30 * sc, cy + 26 * sc]], sc2, 3, { dash: '7 6', op: .5 + .5 * Math.abs(Math.sin(t * 2)) }); });
+    K.mark('sun-to-eyes', sc2, 1, PG.surface);
+  }
   // the antennae: long, clubbed tips
   const ac = live('signal');
   [-1, 1].forEach(sd => {
@@ -210,18 +222,19 @@ function headIn(C0: number[], Rb: number, t: number) {
     s += `<ellipse cx="${f1(tip[0])}" cy="${f1(tip[1])}" rx="${f1(10 * sc)}" ry="${f1(16 * sc)}" fill="${ac}" transform="rotate(${sd * 30} ${f1(tip[0])} ${f1(tip[1])})"/>`;
   });
   K.mark('antennae', ac, 1, PG.surface);
+  if (mode === 'eyes') return s;
   // the clock in them
   const cc = [cx, cy - 92 * sc], R = 30 * sc, a = t * .9;
   s += `<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(R)}" fill="${PG.surface}" stroke="${ink}" stroke-width="3"/>`;
   s += pathEl([cc, [cc[0] + Math.cos(a) * R * .75, cc[1] + Math.sin(a) * R * .75]], ink, 3.4, { cap: 'round' }) + pathEl([cc, [cc[0] + Math.cos(a / 12) * R * .5, cc[1] + Math.sin(a / 12) * R * .5]], ink, 4, { cap: 'round' });
   return s;
 }
-const BUB = () => A({ c: [1330, 380], r: 210 }, { c: [540, 820], r: 185 });
-const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .45, B.c[1] - B.r - 26], [B.c[0], B.c[1] - B.r - 24]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'middle') as any); };
-const sideTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + .55 * B.r], [B.c[0], B.c[1] + B.r + 30]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'middle') as any); };
+const BUB = () => A({ c: [1330, 380], r: 210 }, { c: [540, 925], r: 175 });
+const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .45, B.c[1] - B.r - 26], [B.c[0] - B.r * .72, B.c[1] - B.r * .92]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'end') as any); };
+const sideTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + .55 * B.r], [B.c[0] - B.r - 12, B.c[1] + 30]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'end') as any); };
 function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string) {
   const B = BUB(), leave = b.unreveal(t, .8), t0 = b.revealStart;
-  const bb: K.Bubble = { src: scr(c, src), r1: A(26, 22), c: B.c, r2: B.r, acc: accent(b.acc), chipId: id, cone: 'apart', inner: () => headIn(B.c, B.r, t) };
+  const bb: K.Bubble = { src: scr(c, src), r1: A(26, 22), c: B.c, r2: B.r, acc: accent(b.acc), chipId: id, cone: 'apart', inner: () => headIn(B.c, B.r, t, b.id === 'eyes' ? 'eyes' : 'clock') };
   const inBeat = t >= b.a && t <= b.b;
   return (inBeat ? K.bubbleCone(bb, t - t0, leave) : '') + K.bubble(bb, t - t0, leave);
 }
@@ -230,7 +243,7 @@ function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string) {
 const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy });
 const C = {
   /** the land, the route and the Sun's arc; the caption on the right (16:9) or above (9:16) */
-  wide: () => A(cam(30, [0, 0, 1.5], 600, 580), cam(25, [0, 0, 1.5], 520, 1130)),
+  wide: () => A(cam(30, [0, 0, 1.5], 565, 580), cam(25, [0, 0, 1.5], 520, 1130)),
   /** closer on the butterfly mid-route and the Sun */
   near: () => A(cam(42, [-.6, -.6, 2.5], 620, 560), cam(33, [-.6, -.6, 2.5], 520, 1110)),
   /** the land lower left, a magnifier upper right (16:9) or above (9:16) */
@@ -242,7 +255,7 @@ const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', 
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
 const P = (c: Cam, q: V3) => scr(c, q) as [number, number];
 /** captions anchor on the land's far right corner (it never moves) in 16:9, its top corner in 9:16 */
-const landCap = (c: Cam) => A(capH(P(c, [L, -L, 0]), 'right', { x: 1180 }), capV(P(c, [-L, -L, 0]), 'top'));
+const landCap = (c: Cam, q: V3 = [L, -L, 0]) => A(capH(P(c, q), 'right', { x: 1180 }), capV(P(c, [-L, -L, 0]), 'top'));
 const mtnCap = (c: Cam) => A(capH(P(c, add(MTN, [0, 0, MH])), 'right', { x: 1180 }), capV(P(c, add(MTN, [0, 0, MH])), 'top'));
 const capBub = (): K.CapPlaceLike => { const B = BUB(); return A(capH([B.c[0], B.c[1] + B.r], 'down', { y: B.c[1] + B.r + 60 }), capV([B.c[0], B.c[1] - B.r], 'top')); };
 const lab = (b: Clock, id: string, t: number, c: Cam, q: V3, h: number[], v: number[], ah: 'start' | 'end' = 'start', av: 'start' | 'end' = 'start') => {
@@ -287,7 +300,7 @@ const beats: Record<string, BeatDef> = {
   },
   newgen: {
     acc: 'signal',
-    text: 'None of these butterflies has made the trip before. They were born in the north this summer, and still head the right way.',
+    text: 'None of these butterflies has been to Mexico before. They hatched up north in late summer, yet they still find the way.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'ft', text: 'FIRST TRIP', at: 1.2 }],
     view: (b, t) => {
@@ -298,14 +311,26 @@ const beats: Record<string, BeatDef> = {
   },
   sun: {
     acc: 'power',
-    text: 'They steer by the Sun. A monarch keeps the Sun at a set angle to its flight, and that points it south-west.',
-    short: 'They steer by the Sun, keeping it at a set angle to their flight, which points them south-west.',
+    text: 'They steer by the Sun. A monarch holds the Sun at a set angle to its flight, which points it south-west.',
+    short: 'They steer by the Sun, holding it at a set angle to their flight, which points them south-west.',
     shot: C.near,
     items: [NTS, NORTH, { id: 'sa', text: 'SUN ANGLE', at: 1.2 }, { id: 'sw', text: 'HEADING SOUTH-WEST', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), q = flyNow(t);
       const over = tags(b, t, c) + labFix(b, 'sa', t, c, add(q, mul(dirB(lerp(sunB(poseOf(t).f), HEAD, .5)), 1.7)), [330, 860], [140, 1380], 'start', 'start') + lab(b, 'sw', t, c, add(q, mul(dirB(HEAD), 3.2)), [60, 50], [50, 70], 'start', 'start');
-      return view(b, t, c, over, landCap(c), undefined, { ray: 1, angle: into(b, t) * outof(b, t) });
+      return view(b, t, c, over, landCap(c, [3, -5, 0]), undefined, { ray: 1, angle: into(b, t) * outof(b, t) });
+    },
+  },
+  eyes: {
+    acc: 'power',
+    text: 'Its eyes find the Sun: the main part of each eye picks out where the Sun sits along the horizon.',
+    short: 'Its eyes find the Sun, picking out where it sits along the horizon.',
+    shot: C.bub, reveal: .8, push: 0,
+    items: [NTS, NORTH, { id: 'cu', text: 'THE HEAD, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ey', text: 'THE EYES', at: 1.2 }],
+    view: (b, t) => {
+      const c = b.cam(t);
+      const over = tags(b, t, c) + magnifier(b, t, c, flyNow(t), 'cu') + magTag(b, 'cu', t) + sideTag(b, 'ey', t);
+      return view(b, t, c, over, capBub());
     },
   },
   moves: {
@@ -328,16 +353,16 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, NORTH, { id: 'hs', text: 'ANGLE SHIFTS WITH THE TIME', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), k = actK(b, t, 'hs', actD(b, 'hs', 7));
-      const over = tags(b, t, c) + labFix(b, 'hs', t, c, flyNow(t), [980, 300], [700, 860], 'start', 'start');
+      const over = tags(b, t, c) + labFix(b, 'hs', t, c, flyNow(t), [980, 300], [80, 1400], 'start', 'start');
       if (k > .01 && k < .99) K.action('monarch', c, [add(flyNow(t), [1, 1, 0]), add(flyNow(t), [-1, -1, 0])]);
       return view(b, t, c, over, landCap(c), undefined, { ray: 1, angle: 1, clock: into(b, t) * outof(b, t) });
     },
   },
   antenna: {
     acc: 'signal',
-    text: 'The clock that does this sits in its antennae: tiny body clocks there keep time with the day.',
+    text: 'The clock that does this sits in its antennae: light-sensitive body clocks there keep time with the day.',
     shot: C.bub, reveal: .8, push: 0,
-    items: [NTS, NORTH, { id: 'cu', text: 'THE HEAD, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ac', text: 'CLOCKS IN THE ANTENNAE', at: 1.2 }],
+    items: [NTS, NORTH, { id: 'cu', text: 'THE HEAD, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ac', text: 'ANTENNA CLOCKS', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       const over = tags(b, t, c) + magnifier(b, t, c, flyNow(t), 'cu') + magTag(b, 'cu', t) + sideTag(b, 'ac', t);
@@ -346,19 +371,19 @@ const beats: Record<string, BeatDef> = {
   },
   test: {
     acc: 'power',
-    text: 'In tests, monarchs whose antennae were painted black lost their way; with clear paint, they flew south-west as usual.',
+    text: 'In tests, monarchs with their antennae painted black flew the wrong way. With clear paint, they kept their course.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'cp', text: 'CLEAR PAINT', at: 1.2 }, { id: 'bp', text: 'PAINTED BLACK', at: 2.6 }],
     view: (b, t) => {
-      const c = b.cam(t), o = routeAt(.15);
-      const over = tags(b, t, c) + lab(b, 'cp', t, c, add(o, mul(dirB(HEAD), 7)), [70, 30], [60, 60], 'start', 'start') + lab(b, 'bp', t, c, add(o, [-2.6, 2.6, 0]), [-60, 70], [-40, 90], 'end', 'end');
+      const c = b.cam(t), o = TEST_O;
+      const over = tags(b, t, c) + lab(b, 'cp', t, c, add(o, mul(dirB(HEAD), 6)), [70, 30], [60, 60], 'start', 'start') + lab(b, 'bp', t, c, add(o, mul(dirB(344), 6)), [-60, -60], [-60, -70], 'end', 'end');
       return view(b, t, c, over, landCap(c));
     },
   },
   tags: {
     acc: 'signal',
-    text: 'This year scientists glued tiny solar-powered radio tags to monarchs. Receivers along the way pick up their signals as they pass.',
-    short: 'This year scientists glued tiny solar-powered radio tags to monarchs; receivers along the way pick up their signals.',
+    text: 'This year scientists glued tiny solar-powered radio tags, as light as a drop of water, to nearly 1,750 monarchs. Receivers pick up their signals.',
+    short: 'This year scientists glued solar-powered radio tags, as light as a drop of water, to nearly 1,750 monarchs.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'tg', text: 'RADIO TAG', at: 1.2 }, { id: 'tw', text: 'RECEIVERS', at: 2.6 }],
     view: (b, t) => {
@@ -369,10 +394,10 @@ const beats: Record<string, BeatDef> = {
   },
   arrive: {
     acc: 'ground',
-    text: 'They end up in a few high fir forests in central Mexico, where they cluster on the trees, millions together, for the winter.',
-    short: 'They end up in a few high fir forests in central Mexico, clustering on the trees, millions together, for winter.',
+    text: 'They end up in fir forests high in the mountains of central Mexico, gathering in huge clusters on the trees for the winter.',
+    short: 'They end up in fir forests high in the mountains of central Mexico, in huge clusters on the trees for winter.',
     shot: C.mtn,
-    items: [NTS, NORTH, { id: 'fr', text: 'FIR FOREST', at: 1.2 }],
+    items: [NTS, { id: 'fr', text: 'FIR FOREST', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       const over = tags(b, t, c) + lab(b, 'fr', t, c, add(MTN, [-.6, .4, MH * .55]), [-70, -90], [-60, -110], 'end', 'end');
@@ -383,7 +408,7 @@ const beats: Record<string, BeatDef> = {
     acc: 'power',
     text: 'A monarch steers by keeping the Sun at a set angle to its flight.',
     shot: C.near, push: 0, items: [NTS, NORTH],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), landCap(c), undefined, { ray: 1, angle: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), landCap(c, [3, -5, 0]), undefined, { ray: 1, angle: 1 }); },
   },
   'r-clock': {
     acc: 'signal',
@@ -393,8 +418,8 @@ const beats: Record<string, BeatDef> = {
   },
   'r-arrive': {
     acc: 'ground',
-    text: 'Day after day, that heading carries it to the fir forests in the mountains of central Mexico.',
-    shot: C.mtn, push: 0, items: [NTS, NORTH],
+    text: 'Day after day, that compass helps carry it to the fir forests in the mountains of central Mexico.',
+    shot: C.mtn, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), mtnCap(c), 'roost'); },
   },
   hold: {

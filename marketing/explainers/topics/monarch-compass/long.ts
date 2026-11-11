@@ -6,7 +6,7 @@ const long: CutSpec = {
   name: 'long', aspect: '16x9',
   chapters: [
     { title: 'The journey', beats: ['hook', 'newgen'] },
-    { title: 'A sun compass', beats: ['sun', 'moves'] },
+    { title: 'A sun compass', beats: ['sun', 'eyes', 'moves'] },
     { title: 'A clock', beats: ['clock', 'antenna', 'test'] },
     { title: 'Following them', beats: ['tags', 'arrive'] },
     { title: 'Recap', beats: ['r-sun', 'r-clock', 'r-arrive'] },
