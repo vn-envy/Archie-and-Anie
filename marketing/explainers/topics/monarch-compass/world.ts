@@ -187,11 +187,11 @@ function draw(v: View, t: number) {
     K.mark('what-if', accent('power'), ps.op, PG.bg);
     if (ps.ghost > .01 && ps.ghost < .99) K.action('monarch', c, [add(g, [1, 1, 0]), add(g, [-1, -1, 0])]);
   } else if (ps.test !== undefined) {
-    const o: V3 = TEST_O, k = ps.test, good = add(o, mul(dirB(HEAD), 6 * k));
+    const o: V3 = TEST_O, k = ps.test, good = add(o, mul(dirB(165), 6 * k));
     const lost = (kk: number): V3 => add(o, mul(dirB(344), 6 * kk));
     const lp: number[][] = []; for (let i = 0; i <= 30; i++) lp.push(scr(c, lost(k * i / 30)));
     s += pathEl([scr(c, o), scr(c, good)], live('signal'), 2.2 * SW, { dash: '10 8', op: ps.op }) + pathEl(lp, accent('power'), 2.2 * SW, { dash: '10 8', op: ps.op });
-    s += monarch(c, good, HEAD, t, ps.op) + monarch(c, lost(k), 344, t + 1, ps.op, 1, { dark: true });
+    s += monarch(c, good, 165, t, ps.op) + monarch(c, lost(k), 344, t + 1, ps.op, 1, { dark: true });
     if (k > .01 && k < .99) K.action('test', c, [add(good, [1, 1, 0]), add(lost(k), [-1, -1, 0])]);
   } else s += monarch(c, bq, HEAD, t, ps.op, 1, { tag: (ws.tag ?? 0) > .5 });
   if (ps.ghost === undefined && ps.test === undefined && ps.op > .3) K.moving('monarch', c, [add(bq, [1.2, 1.2, 0]), add(bq, [-1.2, -1.2, 0])]);
@@ -300,7 +300,7 @@ const beats: Record<string, BeatDef> = {
   },
   newgen: {
     acc: 'signal',
-    text: 'None of these butterflies has been to Mexico before. They hatched up north in late summer, yet they still find the way.',
+    text: 'None of these butterflies has been to Mexico before. They emerged as adults up north in late summer, yet they find the way.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'ft', text: 'FIRST TRIP', at: 1.2 }],
     view: (b, t) => {
@@ -311,8 +311,8 @@ const beats: Record<string, BeatDef> = {
   },
   sun: {
     acc: 'power',
-    text: 'They steer by the Sun. A monarch holds the Sun at a set angle to its flight, which points it south-west.',
-    short: 'They steer by the Sun, holding it at a set angle to their flight, which points them south-west.',
+    text: 'They steer by the Sun. A monarch holds the Sun at an angle to its flight, and that angle points it south-west.',
+    short: 'They steer by the Sun, holding it at an angle to their flight that points them south-west.',
     shot: C.near,
     items: [NTS, NORTH, { id: 'sa', text: 'SUN ANGLE', at: 1.2 }, { id: 'sw', text: 'HEADING SOUTH-WEST', at: 2.6 }],
     view: (b, t) => {
@@ -360,7 +360,7 @@ const beats: Record<string, BeatDef> = {
   },
   antenna: {
     acc: 'signal',
-    text: 'The clock that does this sits in its antennae: light-sensitive body clocks there keep time with the day.',
+    text: 'The clocks that do this sit in its antennae: light-sensitive body clocks that keep time with the day.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, NORTH, { id: 'cu', text: 'THE HEAD, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'ac', text: 'ANTENNA CLOCKS', at: 1.2 }],
     view: (b, t) => {
@@ -371,19 +371,19 @@ const beats: Record<string, BeatDef> = {
   },
   test: {
     acc: 'power',
-    text: 'In tests, monarchs with their antennae painted black flew the wrong way. With clear paint, they kept their course.',
+    text: 'In flight tests, monarchs with their antennae painted black flew north-west. Painted clear, they flew like untouched ones.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'cp', text: 'CLEAR PAINT', at: 1.2 }, { id: 'bp', text: 'PAINTED BLACK', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), o = TEST_O;
-      const over = tags(b, t, c) + lab(b, 'cp', t, c, add(o, mul(dirB(HEAD), 6)), [70, 30], [60, 60], 'start', 'start') + lab(b, 'bp', t, c, add(o, mul(dirB(344), 6)), [-60, -60], [-60, -70], 'end', 'end');
+      const over = tags(b, t, c) + lab(b, 'cp', t, c, add(o, mul(dirB(165), 6)), [-90, 60], [-80, 80], 'end', 'end') + lab(b, 'bp', t, c, add(o, mul(dirB(344), 6)), [-60, -60], [-60, -70], 'end', 'end');
       return view(b, t, c, over, landCap(c));
     },
   },
   tags: {
     acc: 'signal',
-    text: 'This year scientists glued tiny solar-powered radio tags, as light as a drop of water, to nearly 1,750 monarchs. Receivers pick up their signals.',
-    short: 'This year scientists glued solar-powered radio tags, as light as a drop of water, to nearly 1,750 monarchs.',
+    text: 'This year scientists glued tiny solar-powered radio tags, about as light as a drop of water, to nearly 1,750 monarchs. Receivers pick up their signals.',
+    short: 'This year scientists glued solar-powered radio tags, about as light as a drop of water, to nearly 1,750 monarchs.',
     shot: C.wide,
     items: [NTS, NORTH, { id: 'tg', text: 'RADIO TAG', at: 1.2 }, { id: 'tw', text: 'RECEIVERS', at: 2.6 }],
     view: (b, t) => {
@@ -406,7 +406,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-sun': {
     acc: 'power',
-    text: 'A monarch steers by keeping the Sun at a set angle to its flight.',
+    text: 'A monarch steers by holding the Sun at an angle to its flight.',
     shot: C.near, push: 0, items: [NTS, NORTH],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), landCap(c, [3, -5, 0]), undefined, { ray: 1, angle: 1 }); },
   },
@@ -418,7 +418,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-arrive': {
     acc: 'ground',
-    text: 'Day after day, that compass helps carry it to the fir forests in the mountains of central Mexico.',
+    text: 'Day after day, that compass, with landforms that funnel it south, helps carry it to the fir forests of central Mexico.',
     shot: C.mtn, push: 0, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), mtnCap(c), 'roost'); },
   },
