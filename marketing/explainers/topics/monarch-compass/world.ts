@@ -1,8 +1,8 @@
 /* How a monarch butterfly finds Mexico: ONE world, opened in place, and its beat library (SCHEMATIC: the butterfly is
  * drawn far larger than it is; the NOT TO SCALE tag stays up). Level L1: a slab of land seen from above at an angle,
- * north towards the top right, with a fir-forest MOUNTAIN to the south-west (the bottom of the picture) and a dashed
- * ROUTE to it from the north-east. The SUN rises in the east (top left), crosses the south at noon and sets in the
- * west (bottom right). A MONARCH flies the route; a dashed line runs from it to the Sun, an arrow shows its heading,
+ * north towards the top left, with a fir-forest MOUNTAIN to the south-west (the bottom of the picture) and a dashed
+ * ROUTE to it from the north-east. The SUN, drawn high in a schematic sky, rises in the east (top right), passes the
+ * south at noon and sets in the west (left). A MONARCH flies the route; a dashed line runs from it to the Sun, an arrow shows its heading,
  * and an arc the SUN ANGLE between them. Kept fixed all day, that angle would bend its path; a clock (in its antennae,
  * opened in a magnifier) shifts the angle as the Sun moves, so the heading stays south-west. Every number on screen is
  * an item's or a caption's text; script.md sources each. */
@@ -21,14 +21,16 @@ const MTN: V3 = [6.4, 6.4, 0], MR = 2.6, MH = 2.6;                   // the fir-
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const lerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-/** a compass bearing (degrees clockwise from north) as a direction on the land: north is -v, east is -u */
-const dirB = (B: number): V3 => [-Math.sin(B * D2R), -Math.cos(B * D2R), 0];
+/** a compass bearing (degrees clockwise from north) as a direction on the land: north is -u (up-left on screen), east -v (up-right) */
+const dirB = (B: number): V3 => [-Math.cos(B * D2R), -Math.sin(B * D2R), 0];
 const HEAD = 225;                              // south-west
-const TEST_O: V3 = [-1.4, -1.4, 1.5];             // where the two painted butterflies set off
+const NARROW: V3 = [-3, 8.4, 0];                  // the north arrow's foot (lower left of the land)
+const TEST_O: V3 = [-1.4, -1.4, 1.5];             // where the two painted butterflies set off (side by side)
+const testAt = (B: number, k: number): V3 => add(TEST_O, mul(dirB(B), .9 + 5 * k));
 /** the Sun through the day (f: 0 sunrise .. 1 sunset): its bearing (east, south, west) and its height */
 const sunB = (f: number) => 90 + 180 * f;
-const sunEl = (f: number) => 38 * Math.sin(Math.PI * clamp(f));
-const SUN_C: V3 = [0, 0, 0], SUN_D = 12.5;
+const sunEl = (f: number) => 40 + 25 * Math.sin(Math.PI * clamp(f));     // kept high: a schematic sky above the land
+const SUN_C: V3 = [0, 0, 0], SUN_D = 14;
 const sunAt = (f: number): V3 => { const d = dirB(sunB(f)), e = sunEl(f) * D2R; return add(SUN_C, [d[0] * SUN_D * Math.cos(e), d[1] * SUN_D * Math.cos(e), SUN_D * Math.sin(e) + 1]); };
 const routeAt = (s: number): V3 => lerp3(START, END, clamp(s));
 /** the path it would take keeping one Sun angle all day (a0 = the morning's angle): it bends round with the Sun */
@@ -47,15 +49,18 @@ const actT0 = (b: Clock, id: string) => (has(b, id) ? b.at(id) + 1.25 : b.settle
 const actD = (b: Clock, id: string, dMax: number) => (has(b, id) ? clamp(b.b - actT0(b, id) - .6, 3, dMax) : dMax);
 const actK = (b: Clock, t: number, id: string, d: number) => inOut(clamp((t - actT0(b, id)) / d));
 const lin = (b: Clock, t: number) => clamp((t - b.a) / Math.max(1, b.b - b.a));
+/** from when the camera settles to just before the beat ends */
+const sweep = (b: Clock, t: number) => inOut(clamp((t - b.settleEnd - .3) / Math.max(3, b.b - b.settleEnd - 1.3)));
 /** the slow drift: on along the route, the Sun crossing the sky (a day every 40 s; at night it is gone) */
 const day = (t: number) => { const a1 = TL && TL.beats.length ? TL.beats[0].a : 4, tt = t + 4 * Math.min(t, a1); return ((tt / 40) % 1.3) - .15; };
 const drift = (t: number) => clamp(.05 + t / 520, 0, .55);
 const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   sun: (b, t) => ({ s: .42 + .04 * lin(b, t), f: lerp(.22, .3, lin(b, t)) }),
-  moves: (b, t) => ({ s: .46, f: lerp(F0, F1, actK(b, t, 'fx', actD(b, 'fx', 7))), ghost: actK(b, t, 'fx', actD(b, 'fx', 7)) }),
-  clock: (b, t) => { const k = actK(b, t, 'hs', actD(b, 'hs', 7)); return { s: lerp(.4, .66, k), f: lerp(F0, F1, k) }; },
+  moves: (b, t) => { const k = sweep(b, t); return { s: .46, f: lerp(F0, F1, k), ghost: k }; },
+  clock: (b, t) => { const k = sweep(b, t); return { s: lerp(.4, .66, k), f: lerp(F0, F1, k) }; },
+  eyes: (b, t) => ({ s: lerp(.46, .5, lin(b, t)), f: lerp(.3, .36, lin(b, t)) }),
   antenna: (b, t) => ({ s: lerp(.66, .7, lin(b, t)), f: lerp(.35, .45, lin(b, t)) }),
-  test: (b, t) => ({ s: .3, f: .45, test: actK(b, t, 'bp', actD(b, 'bp', 7)) }),
+  test: (b, t) => ({ s: .3, f: .45, test: sweep(b, t) }),
   tags: (b, t) => ({ s: lerp(.15, .62, actK(b, t, 'tw', actD(b, 'tw', 8))), f: lerp(.3, .6, lin(b, t)) }),
   arrive: (b, t) => ({ s: lerp(.8, 1, actK(b, t, 'fr', actD(b, 'fr', 6))), f: lerp(.4, .6, lin(b, t)) }),
   'r-sun': (b, t) => ({ s: lerp(.35, .45, lin(b, t)), f: lerp(.25, .35, lin(b, t)) }),
@@ -80,7 +85,7 @@ function poseOf(t: number): Pose {
 function setup(T: Timeline) { TL = T; }
 
 /* ================= drawing ================= */
-type WS = { lit?: string; litK?: number; ray?: number; angle?: number; clock?: number; route?: number; towers?: number; tag?: number; north?: number };
+type WS = { sun?: number; lit?: string; litK?: number; ray?: number; angle?: number; clock?: number; route?: number; towers?: number; tag?: number; north?: number };
 /** the monarch, seen from above: four wings flapping round a body along its heading */
 function monarch(c: Cam, q: V3, B: number, t: number, op: number, sz = 1, o: { tag?: boolean; dark?: boolean } = {}) {
   if (op <= .003) return '';
@@ -142,7 +147,7 @@ function draw(v: View, t: number) {
   const ro = Math.max(.55, lk('route'));
   s += pathEl([scr(c, [START[0], START[1], 0]), scr(c, [END[0], END[1], 0])], live('signal'), 2.2 * SW, { dash: '10 8', op: ro });
   // north (an arrow on the land)
-  const n0 = scr(c, [-7.4, 6.2, 0]), n1 = scr(c, add([-7.4, 6.2, 0], mul(dirB(0), 2.4)));
+  const n0 = scr(c, NARROW), n1 = scr(c, add(NARROW, mul(dirB(0), 2.4)));
   s += pathEl([n0, n1], col('ground', 'stroke'), 2.6 * SW) + K.arrowHead(n1, n0, col('ground', 'stroke'), 13, 1);
   // receiver towers along the route (tags beat)
   const tw = ws.towers ?? 0, bq = routeAt(ps.s);
@@ -155,7 +160,7 @@ function draw(v: View, t: number) {
   s += mountain(c);
   if (lk('roost') > .01 || ps.s > .97) s += roost(c, t, Math.max(lk('roost'), ps.s > .97 ? 1 : 0));
   // the Sun, the line to it, the heading and the Sun angle
-  const sq = sunAt(ps.f), sunUp = clamp(sunEl(ps.f) / 6) * clamp((ps.f + .1) / .1) * clamp((1.1 - ps.f) / .1);
+  const sq = sunAt(ps.f), sunUp = (ws.sun ?? 1) * clamp(sunEl(ps.f) / 6) * clamp((ps.f + .1) / .1) * clamp((1.1 - ps.f) / .1);
   const realOp = ps.ghost !== undefined || ps.test !== undefined ? 0 : ps.op;
   const ry = (ws.ray ?? 0) * sunUp * realOp;
   if (ry > .01) { s += pathEl([scr(c, sq), scr(c, bq)], accent('power'), 2 * SW, { dash: K.DASH, op: ry }); K.mark('sun-line', accent('power'), ry, PG.bg); }
@@ -165,9 +170,9 @@ function draw(v: View, t: number) {
     const hd = dirB(HEAD), hc = live('signal'), sB = sunB(ps.f), arc: number[][] = [];
     for (let i = 0; i <= 30; i++) arc.push(scr(c, add(bq, mul(dirB(lerp(sB, HEAD, i / 30)), 1.7))));
     s += pathEl(arc, accent('power'), 3 * SW, { op: ang });
-    s += K.force(c, add(bq, [0, 0, -.02]), hd, [-hd[1], hd[0], 0], 3.2, hc, 1, ang);
+    s += K.force(c, add(bq, mul(hd, .9)), hd, [-hd[1], hd[0], 0], 2.6, hc, 1, ang);
     K.mark('heading', hc, ang, PG.bg); K.mark('sun-angle', accent('power'), ang, PG.bg);
-    K.keepClear('heading', [scr(c, add(bq, mul(hd, 3.2))), scr(c, add(bq, mul(hd, 2.5)))], ang, 6);
+    K.keepClear('heading', [scr(c, add(bq, mul(hd, 3.5))), scr(c, add(bq, mul(hd, 2.9)))], ang, 6);
   }
   // the clock (a dial beside it, the hour hand turning through the day)
   const ck = ws.clock ?? 0;
@@ -185,14 +190,20 @@ function draw(v: View, t: number) {
     const gB = ps.ghost > 0 ? sunB(lerp(F0, F1, ps.ghost)) + (HEAD - sunB(F0)) : HEAD;
     s += monarch(c, g, gB, t, ps.op);
     K.mark('what-if', accent('power'), ps.op, PG.bg);
-    if (ps.ghost > .01 && ps.ghost < .99) K.action('monarch', c, [add(g, [1, 1, 0]), add(g, [-1, -1, 0])]);
+    if (ps.ghost > .01 && ps.ghost < .99) K.moving('monarch', c, [add(g, [1, 1, 0]), add(g, [-1, -1, 0])]);
+    // the same angle to the Sun, all day: the line to the Sun and the arc at the what-if butterfly
+    if (sunUp > .05) {
+      s += pathEl([scr(c, sq), scr(c, g)], accent('power'), 2 * SW, { dash: K.DASH, op: sunUp * ps.op });
+      const arc: number[][] = [], sB = sunB(ps.f); for (let i = 0; i <= 24; i++) arc.push(scr(c, add(g, mul(dirB(lerp(sB, gB, i / 24)), 1.6))));
+      s += pathEl(arc, accent('power'), 3 * SW, { op: ps.op });
+    }
   } else if (ps.test !== undefined) {
-    const o: V3 = TEST_O, k = ps.test, good = add(o, mul(dirB(165), 6 * k));
-    const lost = (kk: number): V3 => add(o, mul(dirB(344), 6 * kk));
+    const o: V3 = TEST_O, k = ps.test, good = testAt(165, k);
+    const lost = (kk: number): V3 => testAt(344, kk);
     const lp: number[][] = []; for (let i = 0; i <= 30; i++) lp.push(scr(c, lost(k * i / 30)));
     s += pathEl([scr(c, o), scr(c, good)], live('signal'), 2.2 * SW, { dash: '10 8', op: ps.op }) + pathEl(lp, accent('power'), 2.2 * SW, { dash: '10 8', op: ps.op });
     s += monarch(c, good, 165, t, ps.op) + monarch(c, lost(k), 344, t + 1, ps.op, 1, { dark: true });
-    if (k > .01 && k < .99) K.action('test', c, [add(good, [1, 1, 0]), add(lost(k), [-1, -1, 0])]);
+    if (k > .01 && k < .99) K.moving('test', c, [add(good, [1, 1, 0]), add(lost(k), [-1, -1, 0])]);
   } else s += monarch(c, bq, HEAD, t, ps.op, 1, { tag: (ws.tag ?? 0) > .5 });
   if (ps.ghost === undefined && ps.test === undefined && ps.op > .3) K.moving('monarch', c, [add(bq, [1.2, 1.2, 0]), add(bq, [-1.2, -1.2, 0])]);
   if (sunUp > .3) K.moving('sun', c, [add(sq, [1.4, 1.4, 1.4]), add(sq, [-1.4, -1.4, -1.4])]);
@@ -209,7 +220,7 @@ function headIn(C0: number[], Rb: number, t: number, mode: 'eyes' | 'clock' = 'c
   [-1, 1].forEach(sd => { s += `<ellipse cx="${f1(cx + sd * 34 * sc)}" cy="${f1(cy + 30 * sc)}" rx="${f1(18 * sc)}" ry="${f1(22 * sc)}" fill="${eyeC}" stroke="${ink}" stroke-width="2"/>`; });
   if (mode === 'eyes') {
     // the Sun, low and to one side, and its light reaching the eyes
-    const sp = [cx - 120 * sc, cy - 110 * sc], sc2 = accent('power');
+    const sp = [cx - 140 * sc, cy + 10 * sc], sc2 = accent('power');
     s += `<circle cx="${f1(sp[0])}" cy="${f1(sp[1])}" r="${f1(26 * sc)}" fill="${sc2}"/>`;
     [-1, 1].forEach(sd => { s += pathEl([sp, [cx + sd * 30 * sc, cy + 26 * sc]], sc2, 3, { dash: '7 6', op: .5 + .5 * Math.abs(Math.sin(t * 2)) }); });
     K.mark('sun-to-eyes', sc2, 1, PG.surface);
@@ -269,9 +280,9 @@ const labFix = (b: Clock, id: string, t: number, c: Cam, q: V3, plate: number[],
   return K.label(b, id, t, P(c, q), A(plate, plateV), A(ah, av) as any);
 };
 const NTS = { id: 'nts', text: 'SCHEMATIC · NOT TO SCALE', phase: 'reveal' as const, at: .3, until: 'keep' as const };
-const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 165], [930, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], A('start', 'end') as any); };
+const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 165], [K.FR.safe.x0 + 4, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], 'start'); };
 const NORTH = { id: 'no', text: 'NORTH', at: 0, phase: 'reveal' as const, until: 'keep' as const };
-const northTag = (b: Clock, t: number, c: Cam) => { if (!has(b, 'no')) return ''; const p = scr(c, add([-7.4, 6.2, 0], mul(dirB(0), 2.6))); return K.tagItem(b, 'no', t, p[0] + 10, p[1] - 14, 'start'); };
+const northTag = (b: Clock, t: number, c: Cam) => { if (!has(b, 'no')) return ''; const p = scr(c, add(NARROW, mul(dirB(0), 2.6))); return K.tagItem(b, 'no', t, p[0] + 10, p[1] - 14, 'start'); };
 
 /* ================= per beat ================= */
 const litK = (b: Clock, t: number) => clamp((t - b.textAt + .35) / .35) * (1 - clamp((t - b.readEnd) / .35));
@@ -313,12 +324,12 @@ const beats: Record<string, BeatDef> = {
     acc: 'power',
     text: 'They steer by the Sun. A monarch holds the Sun at an angle to its flight, and that angle points it south-west.',
     short: 'They steer by the Sun, holding it at an angle to their flight that points them south-west.',
-    shot: C.near,
+    shot: C.wide,
     items: [NTS, NORTH, { id: 'sa', text: 'SUN ANGLE', at: 1.2 }, { id: 'sw', text: 'HEADING SOUTH-WEST', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), q = flyNow(t);
-      const over = tags(b, t, c) + labFix(b, 'sa', t, c, add(q, mul(dirB(lerp(sunB(poseOf(t).f), HEAD, .5)), 1.7)), [330, 860], [140, 1380], 'start', 'start') + lab(b, 'sw', t, c, add(q, mul(dirB(HEAD), 3.2)), [60, 50], [50, 70], 'start', 'start');
-      return view(b, t, c, over, landCap(c, [3, -5, 0]), undefined, { ray: 1, angle: into(b, t) * outof(b, t) });
+      const over = tags(b, t, c) + labFix(b, 'sa', t, c, add(q, mul(dirB(lerp(sunB(poseOf(t).f), HEAD, .5)), 1.7)), [330, 860], [60, 1000], 'start', 'start') + lab(b, 'sw', t, c, add(q, mul(dirB(HEAD), 3.5)), [60, 50], [50, 70], 'start', 'start');
+      return view(b, t, c, over, landCap(c), undefined, { ray: 1, angle: into(b, t) * outof(b, t) });
     },
   },
   eyes: {
@@ -338,10 +349,10 @@ const beats: Record<string, BeatDef> = {
     text: 'But the Sun moves across the sky all day. Keep the same angle from morning to evening, and you would fly in a big curve.',
     short: 'But the Sun moves all day. Keep one angle from morning to evening, and you’d fly in a big curve.',
     shot: C.wide,
-    items: [NTS, NORTH, { id: 'fx', text: 'SAME ANGLE ALL DAY', at: 1.2 }],
+    items: [NTS, NORTH, { id: 'fx', text: 'SAME ANGLE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = tags(b, t, c) + lab(b, 'fx', t, c, ghostAt(.55, routeAt(.28)), [-60, 80], [-40, 90], 'end', 'end');
+      const over = tags(b, t, c) + labFix(b, 'fx', t, c, ghostAt(poseOf(t).ghost ?? 0, routeAt(.28)), [100, 300], [80, 800], 'start', 'start');
       return view(b, t, c, over, landCap(c));
     },
   },
@@ -352,9 +363,8 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, NORTH, { id: 'hs', text: 'ANGLE SHIFTS WITH THE TIME', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t), k = actK(b, t, 'hs', actD(b, 'hs', 7));
+      const c = b.cam(t);
       const over = tags(b, t, c) + labFix(b, 'hs', t, c, flyNow(t), [980, 300], [80, 1400], 'start', 'start');
-      if (k > .01 && k < .99) K.action('monarch', c, [add(flyNow(t), [1, 1, 0]), add(flyNow(t), [-1, -1, 0])]);
       return view(b, t, c, over, landCap(c), undefined, { ray: 1, angle: 1, clock: into(b, t) * outof(b, t) });
     },
   },
@@ -375,8 +385,8 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, NORTH, { id: 'cp', text: 'CLEAR PAINT', at: 1.2 }, { id: 'bp', text: 'PAINTED BLACK', at: 2.6 }],
     view: (b, t) => {
-      const c = b.cam(t), o = TEST_O;
-      const over = tags(b, t, c) + lab(b, 'cp', t, c, add(o, mul(dirB(165), 6)), [-90, 60], [-80, 80], 'end', 'end') + lab(b, 'bp', t, c, add(o, mul(dirB(344), 6)), [-60, -60], [-60, -70], 'end', 'end');
+      const c = b.cam(t), k = poseOf(t).test ?? 0;
+      const over = tags(b, t, c) + labFix(b, 'cp', t, c, testAt(165, k), [800, 780], [600, 1400], 'start', 'start') + labFix(b, 'bp', t, c, testAt(344, k), [100, 350], [80, 800], 'start', 'start');
       return view(b, t, c, over, landCap(c));
     },
   },
@@ -401,14 +411,14 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       const over = tags(b, t, c) + lab(b, 'fr', t, c, add(MTN, [-.6, .4, MH * .55]), [-70, -90], [-60, -110], 'end', 'end');
-      return view(b, t, c, over, mtnCap(c), 'roost');
+      return view(b, t, c, over, mtnCap(c), 'roost', { sun: 0 });
     },
   },
   'r-sun': {
     acc: 'power',
     text: 'A monarch steers by holding the Sun at an angle to its flight.',
-    shot: C.near, push: 0, items: [NTS, NORTH],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), landCap(c, [3, -5, 0]), undefined, { ray: 1, angle: 1 }); },
+    shot: C.wide, push: 0, items: [NTS, NORTH],
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), landCap(c), undefined, { ray: 1, angle: 1 }); },
   },
   'r-clock': {
     acc: 'signal',
@@ -420,7 +430,7 @@ const beats: Record<string, BeatDef> = {
     acc: 'ground',
     text: 'Day after day, that compass, with landforms that funnel it south, helps carry it to the fir forests of central Mexico.',
     shot: C.mtn, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), mtnCap(c), 'roost'); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t, c), mtnCap(c), 'roost', { sun: 0 }); },
   },
   hold: {
     acc: 'power', text: '', shot: C.wide, items: [NTS, NORTH],
