@@ -16,7 +16,7 @@ const D2R = Math.PI / 180;
 const R_D = 3.9;                      // the main asteroid: about 780 m across
 const R_M = .76;                      // the moonlet: about 150 m across
 const R_O = 11.5;                     // its orbit: just over 1 km out
-const R_N = 10.9;                     // the tighter orbit after the push (exaggerated)
+const R_N = 10.2;                     // the tighter orbit after the push (much exaggerated)
 const TH_I = 60;                      // where the moonlet was when it was hit (degrees round the orbit)
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
@@ -25,11 +25,12 @@ const O: V3 = [0, 0, 0];
 const IMP = pol(R_O, TH_I);                                   // the moonlet's centre at the moment of impact
 const VI: V3 = [-Math.sin(TH_I * D2R), Math.cos(TH_I * D2R), 0]; // its direction of travel there
 const FACE = add(IMP, mul(VI, R_M));                          // the face the probe struck (it came head-on)
-const PROBE0 = add(IMP, mul(VI, 5.5));                        // where the probe comes in from
+const PROBE0 = add(add(IMP, mul(VI, 3.1)), [0, 0, .55]);       // where the probe comes in from (in view, just above the orbit line)
+const HIT = add(FACE, [0, 0, .12]);
 const INS: V3 = [-5, -13, 4];                                 // the inspector, parked off to one side (not to scale)
 
 /* ================= what is on screen, per beat ================= */
-type Pose = { th: number; r: number; probe?: number; plume?: number; push?: number; craft?: number; op: number };
+type Pose = { th: number; r: number; probe?: number; flash?: number; plume?: number; push?: number; craft?: number; op: number };
 let TL: Timeline | null = null;
 const actT0 = (b: Clock, id: string) => (has(b, id) ? b.at(id) + 1.25 : b.settleEnd + 1);
 const actD = (b: Clock, id: string, dMax: number) => (has(b, id) ? clamp(b.b - actT0(b, id) - .8, 3, dMax) : dMax);
@@ -42,20 +43,20 @@ const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   hook: (b, t) => ({ th: lerp(18, 32, lin(b, t)), r: R_O }),
   pair: (b, t) => ({ th: lerp(32, 46, lin(b, t)), r: R_O }),
   rubble: (b, t) => ({ th: lerp(46, 53, lin(b, t)), r: R_O }),
-  impact: (b, t) => ({ th: TH_I, r: R_O, probe: actK(b, t, 'sp', actD(b, 'sp', 7)) }),
-  plume: (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: actK(b, t, 'pl', actD(b, 'pl', 7)) }),
-  recoil: (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: 1 + .25 * lin(b, t), push: actK(b, t, 'pp', 2.5) }),
-  orbit: (b, t) => ({ th: lerp(TH_I, 112, sweep(b, t)), r: R_N }),
-  measure: (b, t) => ({ th: lerp(112, 126, lin(b, t)), r: R_N }),
-  arrive: (b, t) => ({ th: lerp(126, 140, lin(b, t)), r: R_N, craft: actK(b, t, 'in', 3) }),
-  weigh: (b, t) => ({ th: lerp(140, 154, lin(b, t)), r: R_N, craft: 1 }),
-  recipe: (b, t) => ({ th: lerp(154, 168, lin(b, t)), r: R_N, craft: 1 }),
-  'r-plume': (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: 1 + .25 * lin(b, t), push: 1 }),
+  impact: (b, t) => { const d = actD(b, 'sp', 6), t1 = actT0(b, 'sp') + d; return { th: TH_I, r: R_O, probe: actK(b, t, 'sp', d), flash: t >= t1 ? 1 - clamp((t - t1) / .6) : 0 }; },
+  plume: (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: 1 - Math.pow(1 - clamp((t - b.a) / 6), 2) }),
+  recoil: (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: 1, push: inOut(clamp((t - b.settleEnd) / 1.6)) }),
+  orbit: (b, t) => { const k = sweep(b, t); return { th: lerp(TH_I, 112, k), r: lerp(R_O - .01, R_N, clamp(k * 2.5)) }; },
+  measure: (b, t) => ({ th: lerp(112, 138, lin(b, t)), r: R_N }),
+  arrive: (b, t) => ({ th: lerp(138, 158, lin(b, t)), r: R_N, craft: inOut(clamp((t - b.a) / 1.5)) }),
+  weigh: (b, t) => ({ th: lerp(158, 178, lin(b, t)), r: R_N, craft: 1 }),
+  recipe: (b, t) => ({ th: lerp(178, 198, lin(b, t)), r: R_N, craft: 1 }),
+  'r-plume': (b, t) => ({ th: TH_I, r: R_O, probe: 1, plume: 1, push: 1 }),
   'r-orbit': (b, t) => ({ th: lerp(TH_I, 120, lin(b, t)), r: R_N }),
-  'r-inspect': (b, t) => ({ th: lerp(140, 166, lin(b, t)), r: R_N, craft: 1 }),
+  'r-inspect': (b, t) => ({ th: lerp(160, 196, lin(b, t)), r: R_N, craft: 1 }),
 };
 const rawPose = (b: Clock, t: number): Omit<Pose, 'op'> => (POSE[b.id] ? POSE[b.id](b, t) : { th: pre(t), r: R_O });
-const same = (a: Omit<Pose, 'op'>, b: Omit<Pose, 'op'>) => Math.abs(a.th - b.th) < 2 && Math.abs(a.r - b.r) < .05 && (a.plume ?? 0) === 0 === ((b.plume ?? 0) === 0) && (a.probe ?? 0) < 1.01 && Math.abs((a.probe ?? 0) - (b.probe ?? 0)) < .02;
+const same = (a: Omit<Pose, 'op'>, b: Omit<Pose, 'op'>) => Math.abs(a.th - b.th) < 2 && Math.abs(a.r - b.r) < .05 && !!a.craft === !!b.craft && (a.plume ?? 0) === 0 === ((b.plume ?? 0) === 0) && (a.probe ?? 0) < 1.01 && Math.abs((a.probe ?? 0) - (b.probe ?? 0)) < .02;
 function poseOf(t: number): Pose {
   if (!TL) return { th: pre(t), r: R_O, op: 1 };
   const bs = TL.beats;
@@ -106,7 +107,7 @@ function probeSVG(c: Cam, q: V3, op: number) {
 /** the inspector: a box with two square panels and a dish (drawn far larger than it is) */
 function craftSVG(c: Cam, q: V3, op: number) {
   if (op <= .003) return '';
-  const p = scr(c, q), u = A(11, 12), PG = page(), sc = live('water');
+  const p = scr(c, q), u = A(14, 16), PG = page(), sc = live('water');
   K.mark('inspector', sc, op, PG.bg);
   return `<g${K.opAttr(op)}><rect x="${f1(p[0] - 4.2 * u)}" y="${f1(p[1] - 1.2 * u)}" width="${f1(2.8 * u)}" height="${f1(2.4 * u)}" fill="${sc}" stroke="${PG.ink}" stroke-width="1.4"/>` +
     `<rect x="${f1(p[0] + 1.4 * u)}" y="${f1(p[1] - 1.2 * u)}" width="${f1(2.8 * u)}" height="${f1(2.4 * u)}" fill="${sc}" stroke="${PG.ink}" stroke-width="1.4"/>` +
@@ -116,14 +117,16 @@ function craftSVG(c: Cam, q: V3, op: number) {
 /** the plume: rock and dust thrown out of the struck face, back the way the probe came (a wide cone round +VI) */
 function plumeSVG(c: Cam, k: number, t: number, op: number) {
   if (k <= .003 || op <= .003) return '';
-  const PG = page(), pc = live('power'), side: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0];
-  let s = '';
-  for (let i = 0; i < 70; i++) {
-    const a = (((i * 47) % 100) / 100 - .5) * 110 * D2R, e = (((i * 29) % 100) / 100 - .35) * 70 * D2R;
+  const PG = page(), pc = live('power'), side: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0], L = 3.4 * k;
+  const edge = (a: number): V3 => add(FACE, mul(add(mul(VI, Math.cos(a * D2R)), mul(side, Math.sin(a * D2R))), L));
+  const cone = [scr(c, FACE), scr(c, edge(-55)), scr(c, edge(-25)), scr(c, edge(0)), scr(c, edge(25)), scr(c, edge(55))];
+  let s = `<path d="${K.pth(cone, true)}" fill="${pc}" fill-opacity="${(.2 * op).toFixed(3)}" stroke="none"/>`;
+  for (let i = 0; i < 80; i++) {
+    const a = (((i * 47) % 100) / 100 - .5) * 100 * D2R, e = (((i * 29) % 100) / 100 - .4) * 40 * D2R;
     const dir = add(add(mul(VI, Math.cos(a) * Math.cos(e)), mul(side, Math.sin(a) * Math.cos(e))), [0, 0, Math.sin(e)]);
-    const sp = .35 + .65 * (((i * 61) % 100) / 100), d = k * sp * 3.4 + .05 * Math.sin(t * 1.3 + i);
+    const ph = ((t * .22 + i * .137) % 1), d = L * (.08 + .92 * ph);
     const q = add(FACE, mul(dir, d)), p = scr(c, q), rr = Math.max(1.5, (1.4 + 2.6 * (((i * 13) % 10) / 10)) * c.k / 70);
-    s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(rr)}" fill="${pc}"${K.opAttr(op * (.9 - .45 * clamp(d / 3.6)))}/>`;
+    s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(rr * 1.3)}" fill="${pc}"${K.opAttr(op * (.95 - .5 * ph))}/>`;
   }
   K.mark('plume', pc, op, PG.bg);
   return s;
@@ -137,7 +140,7 @@ function draw(v: View, t: number) {
   const tp = t < a1 ? .32 * (.5 - .5 * Math.cos(2 * Math.PI * t / 2.6)) * clamp((a1 - t) / 1) : 0;
   s += `<path d="${K.pth(ringS(c, R_O + .6), true)}" fill="${col('water', 'face', 'lit')}" fill-opacity="${(.1 + tp).toFixed(3)}" stroke="none"/>`;
   // the orbits: the old one (solid before the crash, dashed after), the tighter one after
-  const after = ps.r < R_O - .01, ol = Math.max(lk('old'), ws.oldRing ?? 0), rc = col('ground', 'stroke');
+  const after = ps.r < R_O - .005, ol = Math.max(lk('old'), ws.oldRing ?? 0), rc = col('ground', 'stroke');
   const oldPts = ringS(c, R_O), newPts = ringS(c, R_N);
   s += pathEl(oldPts.concat([oldPts[0]]), ol > .01 ? K.mixHex(rc, accent('ground'), ol) : rc, (1.6 + 1.2 * ol) * SW, after ? { dash: K.DASH, op: .85 } : { op: .85 });
   if (after) { const nc = live('signal'); s += pathEl(newPts.concat([newPts[0]]), nc, (2 + 1.2 * lk('new')) * SW, { op: .95 }); K.mark('new-orbit', nc, 1, PG.bg); }
@@ -151,20 +154,20 @@ function draw(v: View, t: number) {
   K.mark('moonlet', rimC, mo, PG.bg);
   // the crash: the probe flying in, the flash, the plume, the pushes
   if (ps.probe !== undefined && ps.probe < 1) {
-    const q = add(PROBE0, mul(add(FACE, mul(PROBE0, -1)), ps.probe));
-    s += pathEl([scr(c, PROBE0), scr(c, q)], live('signal'), 1.8 * SW, { dash: K.DASH, op: .7 * mo });
+    const q = add(PROBE0, mul(add(HIT, mul(PROBE0, -1)), ps.probe));
+    s += pathEl([scr(c, PROBE0), scr(c, q)], col('signal', 'stroke'), 1.8 * SW, { dash: K.DASH, op: .7 * mo });
     s += probeSVG(c, q, mo);
     if (ps.probe > .01) K.action('probe', c, [q, add(q, mul(VI, .5)), add(q, mul(VI, -.5))]);
   }
-  if (ps.probe !== undefined && ps.probe > .97 && (ps.plume ?? 0) < .25) {
-    const fk = ps.plume !== undefined ? 1 - ps.plume / .25 : clamp((ps.probe - .97) / .03), p = scr(c, FACE), R = c.k * .35 * (1 + (1 - fk));
-    s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${live('power')}"${K.opAttr(.85 * fk * mo)}/>`;
+  if ((ps.flash ?? 0) > .01) {
+    const fk = ps.flash!, p = scr(c, HIT), R = c.k * (.2 + .55 * (1 - fk));
+    s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${live('power')}"${K.opAttr(.9 * fk * mo)}/>`;
   }
-  if ((ps.plume ?? 0) > .003) { s += plumeSVG(c, ps.plume!, t, mo); if (ps.plume! > .02 && ps.plume! < .995) K.action('plume', c, [FACE, add(FACE, mul(VI, 3.4 * ps.plume!))]); }
+  if ((ps.plume ?? 0) > .003) { s += plumeSVG(c, ps.plume!, t, mo); K.moving('plume', c, [FACE, add(FACE, mul(VI, 3.4 * ps.plume!))]); }
   const ar = (ps.push ?? 0) * mo;
   if (ar > .01) {
     const e1 = mul(VI, -1), off: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0], pc = K.markOn('signal', PG.bg, 3.4), rcl = K.markOn('power', PG.bg, 3.4);
-    s += K.force(c, add(add(IMP, mul(e1, R_M + .1)), mul(off, -.22)), e1, off, .55, pc, ar, 1) + K.force(c, add(add(IMP, mul(e1, R_M + .1)), mul(off, .22)), e1, off, 1.5, rcl, ar, 1);
+    s += K.force(c, add(add(add(IMP, mul(e1, R_M + .1)), mul(off, -.3)), [0, 0, .32]), e1, off, .55, pc, ar, 1) + K.force(c, add(add(add(IMP, mul(e1, R_M + .1)), mul(off, .3)), [0, 0, .32]), e1, off, 1.5, rcl, ar, 1);
     K.mark('push-probe', pc, ar, PG.bg); K.mark('push-plume', rcl, ar, PG.bg);
     K.keepClear('push-probe', [scr(c, add(IMP, mul(e1, R_M + .65))), scr(c, add(IMP, mul(e1, R_M + .45)))], ar, 6);
     K.keepClear('push-plume', [scr(c, add(IMP, mul(e1, R_M + 1.6))), scr(c, add(IMP, mul(e1, R_M + 1.3)))], ar, 6);
@@ -174,7 +177,7 @@ function draw(v: View, t: number) {
   if (cr > .01) {
     const dl = ws.dist ?? 0;
     if (dl > .01) s += pathEl([scr(c, INS), scr(c, O)], col('ground', 'stroke'), 1.6 * SW, { dash: '9 7', op: dl * cr });
-    if ((ws.radio ?? 0) > .01) { s += K.rings(c, INS, t, { role: 'water', op: ws.radio! * cr, r0: .3, r1: 2.4, period: 1.4, n: 3 }); K.mark('radio', live('water'), ws.radio! * cr, PG.bg); }
+    if ((ws.radio ?? 0) > .01) { s += K.rings(c, INS, t, { role: 'water', op: ws.radio! * cr, r0: .6, r1: 3.6, period: 1.6, n: 3 }); K.mark('radio', live('water'), ws.radio! * cr, PG.bg); }
     s += craftSVG(c, INS, cr);
   }
   if ((ws.mass ?? 0) > .01) { const p = scr(c, mq), R = 1.2247 * R_M * c.k + 8; s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R + 4 * Math.sin(t * 3))}" fill="none" stroke="${live('water')}" stroke-width="3"${K.opAttr(ws.mass! * mo)}/>`; K.mark('mass-ring', live('water'), ws.mass! * mo, PG.bg); }
@@ -198,18 +201,20 @@ function curveIn(C0: number[], Rb: number, t: number) {
   const PG = page(), sc = Rb / 200, cx = C0[0], cy = C0[1], ink = PG.ink, x0 = cx - 140 * sc, x1 = cx + 140 * sc, yb = cy + 70 * sc, yt = cy - 40 * sc;
   let s = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(Rb + 2)}" fill="${PG.surface}"/>`;
   s += pathEl([[x0, yt - 40 * sc], [x0, yb], [x1, yb]], ink, 2.4);
-  // brightness against time: dips at each eclipse (the dashed marks: where they would fall on the old timing)
-  const per = 90 * sc, sh = 14 * sc, off = (t * 22 * sc) % per, dip = (x: number, ph: number) => { const d = ((x - x0 + off + ph) % per + per) % per - per / 2; return 46 * sc * Math.exp(-(d * d) / (2 * (9 * sc) ** 2)); };
-  const pts: number[][] = []; for (let i = 0; i <= 120; i++) { const x = lerp(x0 + 4, x1, i / 120); pts.push([x, yt + dip(x, sh)]); }
+  // brightness against time: a dip at each eclipse. The dashed marks keep the old timing; the new dips come closer
+  // together, so each falls a little earlier than the last mark (revealed by a sweeping cursor)
+  const perO = 74 * sc, perN = 64 * sc, xs = x0 + 34 * sc, cur = x0 + 6 + clamp(((t / 8) % 1) / .72) * (x1 - x0 - 6);
+  const dip = (x: number) => { let v = 0; for (let j = 0; j < 5; j++) { const d = x - (xs + j * perN); v += 46 * sc * Math.exp(-(d * d) / (2 * (8 * sc) ** 2)); } return v; };
+  const pts: number[][] = []; for (let i = 0; i <= 140; i++) { const x = lerp(x0 + 4, cur, i / 140); pts.push([x, yt + dip(x)]); }
   const lc = K.markOn('power', PG.surface, 3);
-  s += pathEl(pts, lc, 3.4, { cap: 'round' });
-  for (let j = -1; j < 5; j++) { const x = x0 + per / 2 - off + j * per; if (x > x0 + 6 && x < x1) s += pathEl([[x, yt - 26 * sc], [x, yb - 6 * sc]], col('ground', 'stroke'), 1.6, { dash: '6 6' }); }
+  for (let j = 0; j < 4; j++) { const x = xs + j * perO; if (x < x1) s += pathEl([[x, yt - 26 * sc], [x, yb - 6 * sc]], col('ground', 'stroke'), 1.6, { dash: '6 6' }); }
+  s += pathEl(pts, lc, 3.4, { cap: 'round' }) + `<circle cx="${f1(cur)}" cy="${f1(yt + dip(cur))}" r="5" fill="${lc}"/>`;
   K.mark('light-curve', lc, 1, PG.surface);
   return s;
 }
 const BUB = () => A({ c: [1330, 380], r: 210 }, { c: [540, 925], r: 150 });
 const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .45, B.c[1] - B.r - 26], [B.c[0] - B.r * .7, B.c[1] - B.r * .95]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'end') as any); };
-const sideTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + .55 * B.r], [B.c[0] - B.r - 12, B.c[1] + 30]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'end') as any); };
+const sideTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + .55 * B.r], [B.c[0] + B.r + 14, B.c[1] + 40]); return K.tagItem(b, id, t, p[0], p[1], 'start'); };
 function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string, inner: (C0: number[], Rb: number, t: number) => string) {
   const B = BUB(), leave = b.unreveal(t, .8), t0 = b.revealStart;
   const bb: K.Bubble = { src: scr(c, src), r1: A(26, 22), c: B.c, r2: B.r, acc: accent(b.acc), chipId: id, cone: 'apart', inner: () => inner(B.c, B.r, t) };
@@ -225,7 +230,7 @@ const C = {
   /** close on the moonlet where it was struck */
   near: () => A(cam(150, IMP, 720, 600), cam(118, IMP, 600, 1130)),
   /** the pair lower left, a magnifier upper right (16:9) or above (9:16) */
-  bub: () => A(cam(26, O, 520, 660), cam(22, O, 500, 1300)),
+  bub: () => A(cam(26, O, 520, 660), cam(20, O, 500, 1265)),
   /** further out: room for the inspector */
   out: () => A(cam(26, [-1, -3, 1], 600, 650), cam(22, [-1, -3, 1], 520, 1190)),
 };
@@ -281,7 +286,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'w1', text: 'ABOUT 150 M', at: 1.2 }, { id: 'lp', text: '11 H 55 MIN A LAP', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + labFix(b, 'w1', t, c, moonNow(t), [860, 930], [560, 1450], 'start', 'start') + lab(b, 'lp', t, c, pol(R_O, 100), [-80, 110], [-110, -150], 'start', 'start');
+      const over = ntsTag(b, t) + labFix(b, 'w1', t, c, moonNow(t), [860, 930], [560, 1450], 'start', 'start') + lab(b, 'lp', t, c, pol(R_O, 100), [-80, 110], [-163, -400], 'start', 'start');
       return view(b, t, c, over, ringCap(c), 'moon');
     },
   },
@@ -303,8 +308,8 @@ const beats: Record<string, BeatDef> = {
     shot: C.near,
     items: [NTS, { id: 'pr', text: 'THE PROBE', at: 1.2 }, { id: 'sp', text: 'ABOUT 6 KM/S', at: 2.6 }],
     view: (b, t) => {
-      const c = b.cam(t), ps = poseOf(t), q = add(PROBE0, mul(add(FACE, mul(PROBE0, -1)), Math.min(ps.probe ?? 0, .985)));
-      const over = ntsTag(b, t) + labFix(b, 'pr', t, c, q, [180, 300], [80, 800], 'start', 'start') + lab(b, 'sp', t, c, MID_PATH, [-40, 120], [-40, 150], 'start', 'start');
+      const c = b.cam(t), ps = poseOf(t), q = add(PROBE0, mul(add(HIT, mul(PROBE0, -1)), Math.min(ps.probe ?? 0, .985)));
+      const over = ntsTag(b, t) + labFix(b, 'pr', t, c, q, [180, 300], [80, 800], 'start', 'start') + labFix(b, 'sp', t, c, q, [180, 820], [80, 1330], 'start', 'start');
       return view(b, t, c, over, nearCap(c));
     },
   },
@@ -315,7 +320,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'pl', text: 'ROCK AND DUST', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'pl', t, c, FACE, [-60, 150], [-40, 170], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'pl', t, c, add(FACE, mul(VI, 1.5)), [-40, 170], [-20, 200], 'end', 'end');
       return view(b, t, c, over, nearCap(c));
     },
   },
@@ -327,7 +332,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'pp', text: 'PROBE’S PUSH', at: 1.2 }, { id: 'rc', text: 'PLUME’S RECOIL', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), e1 = mul(VI, -1), off: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0];
-      const over = ntsTag(b, t) + lab(b, 'pp', t, c, add(add(IMP, mul(e1, R_M + .4)), mul(off, -.22)), [-40, 170], [-40, 150], 'end', 'end') + lab(b, 'rc', t, c, add(add(IMP, mul(e1, R_M + 1.1)), mul(off, .22)), [40, 200], [-20, 200], 'start', 'end');
+      const over = ntsTag(b, t) + lab(b, 'pp', t, c, add(add(add(IMP, mul(e1, R_M + .4)), mul(off, -.3)), [0, 0, .32]), [-40, 170], [-40, 150], 'end', 'end') + lab(b, 'rc', t, c, add(add(add(IMP, mul(e1, R_M + 1.1)), mul(off, .3)), [0, 0, .32]), [40, 200], [-20, 200], 'start', 'end');
       return view(b, t, c, over, nearCap(c), undefined, { arrows: 1 });
     },
   },
@@ -336,10 +341,10 @@ const beats: Record<string, BeatDef> = {
     text: 'The push slowed the moonlet slightly, so it dropped into a tighter orbit: one lap now takes about 33 minutes less.',
     short: 'The push slowed it slightly, so it dropped into a tighter orbit: one lap now takes about 33 minutes less.',
     shot: C.wide,
-    items: [NTS, { id: 'od', text: 'OLD ORBIT', at: 1.2 }, { id: 'nw', text: 'ABOUT 11 H 22 MIN A LAP', at: 2.6 }],
+    items: [NTS, { id: 'od', text: 'OLD ORBIT', at: 1.2 }, { id: 'nw', text: 'NOW 11 H 22 MIN', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'od', t, c, pol(R_O, -120), [60, -60], [40, -50], 'start', 'start') + lab(b, 'nw', t, c, pol(R_N, 100), [-80, 110], [-110, -150], 'start', 'start');
+      const over = ntsTag(b, t) + lab(b, 'od', t, c, pol(R_O, -120), [60, -60], [40, -50], 'start', 'start') + lab(b, 'nw', t, c, pol(R_N, 100), [-80, 110], [-150, -380], 'start', 'start');
       return view(b, t, c, over, ringCap(c), 'new');
     },
   },
@@ -350,7 +355,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'cu', text: 'SEEN FROM EARTH', phase: 'reveal', at: .5, until: 'read' }, { id: 'dp', text: 'LIGHT DIPS', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + magnifier(b, t, c, O, 'cu', curveIn) + magTag(b, 'cu', t) + sideTag(b, 'dp', t);
+      const over = ntsTag(b, t) + magnifier(b, t, c, moonNow(t), 'cu', curveIn) + magTag(b, 'cu', t) + sideTag(b, 'dp', t);
       return view(b, t, c, over, capBub());
     },
   },
@@ -361,7 +366,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'in', text: 'THE INSPECTOR', at: 1.2 }, { id: 'ds', text: 'ABOUT 25-30 KM AWAY', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), mid = mul(INS, .45);
-      const over = ntsTag(b, t) + lab(b, 'in', t, c, INS, [80, -40], [90, -60], 'start', 'start') + lab(b, 'ds', t, c, mid, [-70, -40], [-60, -50], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'in', t, c, INS, [80, -40], [90, -60], 'start', 'start') + lab(b, 'ds', t, c, mid, [-110, -90], [-90, -80], 'end', 'end');
       return view(b, t, c, over, ringCap(c), undefined, { dist: into(b, t) });
     },
   },
@@ -385,7 +390,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       const over = ntsTag(b, t) + labFix(b, 'hw', t, c, moonNow(t), [140, 960], [80, 1370], 'start', 'start');
-      return view(b, t, c, over, ringCap(c), undefined, { radio: 1, mass: 1 });
+      return view(b, t, c, over, ringCap(c), undefined, { radio: 1, mass: 1, dist: 1 });
     },
   },
   'r-plume': {
