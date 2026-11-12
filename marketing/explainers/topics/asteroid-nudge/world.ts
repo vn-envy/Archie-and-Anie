@@ -97,7 +97,7 @@ const ringS = (c: Cam, r: number, n = 180) => K.ringPts(O, [0, 0, 1], r, n).map(
 /** the probe: a small box with two long solar panels (drawn far larger than it is) */
 function probeSVG(c: Cam, q: V3, op: number) {
   if (op <= .003) return '';
-  const p = scr(c, q), u = A(9, 10), PG = page(), sc = live('signal');
+  const p = scr(c, q), u = A(14, 15), PG = page(), sc = live('signal');
   K.mark('probe', sc, op, PG.bg);
   return `<g${K.opAttr(op)}><rect x="${f1(p[0] - 3.4 * u)}" y="${f1(p[1] - .7 * u)}" width="${f1(2.2 * u)}" height="${f1(1.4 * u)}" fill="${sc}" stroke="${PG.ink}" stroke-width="1.4"/>` +
     `<rect x="${f1(p[0] + 1.2 * u)}" y="${f1(p[1] - .7 * u)}" width="${f1(2.2 * u)}" height="${f1(1.4 * u)}" fill="${sc}" stroke="${PG.ink}" stroke-width="1.4"/>` +
