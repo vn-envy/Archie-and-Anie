@@ -275,8 +275,8 @@ const beats: Record<string, BeatDef> = {
   },
   pair: {
     acc: 'ground',
-    text: 'The moonlet, about 150 metres wide, circles a 780-metre asteroid just over a kilometre away, once every 11 hours 55 minutes.',
-    short: 'The moonlet, about 150 m wide, circles a 780 m asteroid just over a kilometre away, once every 11 hours 55 minutes.',
+    text: 'Before the hit, the 150-metre moonlet circled a 780-metre asteroid, just over a kilometre away, every 11 hours 55 minutes.',
+    short: 'Before the hit, the 150 m moonlet circled a 780 m asteroid, just over a kilometre away, every 11 hours 55 minutes.',
     shot: C.wide,
     items: [NTS, { id: 'w1', text: 'ABOUT 150 M', at: 1.2 }, { id: 'lp', text: '11 H 55 MIN A LAP', at: 2.6 }],
     view: (b, t) => {
@@ -287,7 +287,7 @@ const beats: Record<string, BeatDef> = {
   },
   rubble: {
     acc: 'ground',
-    text: 'Up close it looks like a loose pile of boulders and gravel, barely held together.',
+    text: 'Up close it looks like a loose pile of boulders and rubble, barely held together.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'THE MOONLET, CLOSE UP', phase: 'reveal', at: .5, until: 'read' }, { id: 'rb', text: 'LOOSE RUBBLE', at: 1.2 }],
     view: (b, t) => {
@@ -298,8 +298,8 @@ const beats: Record<string, BeatDef> = {
   },
   impact: {
     acc: 'signal',
-    text: 'A 570-kilogram probe flew straight into it, hitting near its centre at about 6 kilometres a second.',
-    short: 'A 570 kg probe flew straight into it at about 6 kilometres a second.',
+    text: 'A probe of about 580 kilograms flew straight into it, hitting near its centre at about 6 kilometres a second.',
+    short: 'A probe of about 580 kg flew straight into it at about 6 kilometres a second.',
     shot: C.near,
     items: [NTS, { id: 'pr', text: 'THE PROBE', at: 1.2 }, { id: 'sp', text: 'ABOUT 6 KM/S', at: 2.6 }],
     view: (b, t) => {
@@ -321,8 +321,8 @@ const beats: Record<string, BeatDef> = {
   },
   recoil: {
     acc: 'power',
-    text: 'The plume’s recoil pushed the moonlet like a rocket’s exhaust: about two to five times the probe’s own push.',
-    short: 'The plume’s recoil pushed the moonlet like a rocket’s exhaust: two to five times the probe’s own push.',
+    text: 'The plume’s recoil pushed it too, like a rocket’s exhaust: in all, about two to five times the probe’s own push.',
+    short: 'The plume’s recoil pushed it too, like a rocket’s exhaust: in all, two to five times the probe’s own push.',
     shot: C.near, push: 0,
     items: [NTS, { id: 'pp', text: 'PROBE’S PUSH', at: 1.2 }, { id: 'rc', text: 'PLUME’S RECOIL', at: 2.6 }],
     view: (b, t) => {
@@ -345,7 +345,7 @@ const beats: Record<string, BeatDef> = {
   },
   measure: {
     acc: 'power',
-    text: 'Telescopes on Earth timed it: each time one body passes in front of the other, their combined light dips.',
+    text: 'Telescopes on Earth timed it: each time one body’s shadow falls on the other, their combined light dips.',
     shot: C.bub, reveal: .8, push: 0,
     items: [NTS, { id: 'cu', text: 'SEEN FROM EARTH', phase: 'reveal', at: .5, until: 'read' }, { id: 'dp', text: 'LIGHT DIPS', at: 1.2 }],
     view: (b, t) => {
@@ -378,8 +378,8 @@ const beats: Record<string, BeatDef> = {
   },
   recipe: {
     acc: 'signal',
-    text: 'Knowing the mass pins down the true push: a recipe for how hard to hit, if an asteroid ever threatens Earth.',
-    short: 'A second spacecraft has arrived to weigh the moonlet: a recipe for how hard to hit, if an asteroid ever threatens Earth.',
+    text: 'Knowing the mass will pin down the true push: a recipe for how hard to hit, if an asteroid ever threatens Earth.',
+    short: 'A second spacecraft has arrived to weigh the moonlet and pin down the push: a recipe for how hard to hit.',
     shot: C.out,
     items: [NTS, { id: 'hw', text: 'HOW HARD TO HIT', at: 1.2 }],
     view: (b, t) => {
@@ -402,7 +402,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-inspect': {
     acc: 'water',
-    text: 'Now a second spacecraft will weigh it, turning one test into a recipe. Neither asteroid was ever a threat to Earth.',
+    text: 'Now a second spacecraft will weigh it, turning one test into a recipe. Neither asteroid poses any hazard to Earth.',
     shot: C.out, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), ringCap(c), undefined, { radio: 1, dist: 1 }); },
   },

@@ -3,9 +3,9 @@
  "topic": "How a crash nudged an asteroid's moon",
  "kind": "daily",
  "trend": {
-  "what": "A second spacecraft has arrived at the asteroid pair whose small moon a probe rammed on purpose in September 2022, and on 11 Nov 2026 it began close inspections from about 25-30 km away; the Associated Press story was carried widely on 11 Nov (The Press Democrat, WSLS and others), after the inspector's first good views of the pair were covered on 5-6 Nov (Techno-Science; a space news site's photo of the day). The video explains the generic mechanism (a kinetic impact, the ejecta plume's recoil, the tighter orbit timed from Earth by eclipses, and weighing the moonlet) and names no person, agency, mission or company on screen.",
+  "what": "A second spacecraft has arrived at the asteroid pair whose small moon a probe rammed on purpose in September 2022, and on 11 Nov 2026 it was announced that it is now studying the pair from about 25-30 km away; the Associated Press story was carried widely on 11 Nov (The Press Democrat and others), after the inspector's first good views of the pair were covered on 5-6 Nov (Techno-Science; a space news site's photo of the day). The video explains the generic mechanism (a kinetic impact, the ejecta plume's recoil, the tighter orbit timed from Earth by eclipses, and weighing the moonlet) and names no person, agency, mission or company on screen.",
   "where": [
-   "news: The Associated Press via The Press Democrat, Europe's Hera spacecraft begins close inspections of an asteroid rammed by NASA in a 2022 test (11 Nov 2026); the same story via WSLS (11 Nov 2026)",
+   "news: The Associated Press via The Press Democrat, Europe's Hera spacecraft begins close inspections of an asteroid rammed by NASA in a 2022 test (11 Nov 2026), carried by other AP outlets the same day",
    "news: Techno-Science, Hera finally sees the Didymos-Dimorphos binary asteroid (5 Nov 2026); a space news site's photo of the day on the inspector's first good look at the pair (6 Nov 2026)",
    "social: the research sweep found the story shared in space communities across the week; no platform trend list or view counts were verified, so the trend rests on the coverage above"
   ],
@@ -62,8 +62,8 @@
   "shortsTitle": "How a crash nudged an asteroid's moon",
   "hook": "A spacecraft has begun close checks on an asteroid moon that a probe rammed on purpose in 2022. What changed?",
   "lines": [
-   "The hit blasted out a plume of rock and dust, and its recoil gave the moonlet about two to five times the probe's own push.",
-   "The moonlet dropped into a tighter orbit: one lap now takes about 33 minutes less, timed from Earth by its eclipses. Neither asteroid was ever a threat to Earth."
+   "The hit blasted out a plume of rock and dust whose recoil pushed the moonlet too: in all, about two to five times the probe's own push.",
+   "The moonlet dropped into a tighter orbit: one lap now takes about 33 minutes less, timed from Earth by its eclipses. Neither asteroid poses any hazard to Earth."
   ],
   "hashtags": [
    "#asteroid",
