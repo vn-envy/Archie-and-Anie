@@ -1,0 +1,92 @@
+{
+ "slug": "asteroid-nudge",
+ "topic": "How a crash nudged an asteroid's moon",
+ "kind": "daily",
+ "trend": {
+  "what": "A second spacecraft has arrived at the asteroid pair whose small moon a probe rammed on purpose in September 2022, and on 11 Nov 2026 it began close inspections from about 25-30 km away; the Associated Press story was carried widely on 11 Nov (The Press Democrat, WSLS and others), after the inspector's first good views of the pair were covered on 5-6 Nov (Techno-Science; a space news site's photo of the day). The video explains the generic mechanism (a kinetic impact, the ejecta plume's recoil, the tighter orbit timed from Earth by eclipses, and weighing the moonlet) and names no person, agency, mission or company on screen.",
+  "where": [
+   "news: The Associated Press via The Press Democrat, Europe's Hera spacecraft begins close inspections of an asteroid rammed by NASA in a 2022 test (11 Nov 2026); the same story via WSLS (11 Nov 2026)",
+   "news: Techno-Science, Hera finally sees the Didymos-Dimorphos binary asteroid (5 Nov 2026); a space news site's photo of the day on the inspector's first good look at the pair (6 Nov 2026)",
+   "social: the research sweep found the story shared in space communities across the week; no platform trend list or view counts were verified, so the trend rests on the coverage above"
+  ],
+  "seen": "5-11 November 2026, searched 12 November 2026; the coverage cited is within the 7 days before the post date, 12 November 2026"
+ },
+ "sources": [
+  {
+   "title": "The Associated Press via The Press Democrat, Europe's Hera spacecraft begins close inspections of an asteroid rammed by NASA in a 2022 test (11 Nov 2026)",
+   "url": "https://www.pressdemocrat.com/2026/11/11/asteroid-strike-inspection/"
+  },
+  {
+   "title": "Nature, Daly et al., Successful kinetic impact into an asteroid for planetary defence (2023)",
+   "url": "https://www.nature.com/articles/s41586-023-05810-5"
+  },
+  {
+   "title": "Nature, Li et al., Ejecta from the DART-produced active asteroid Dimorphos (2023)",
+   "url": "https://www.nature.com/articles/s41586-023-05811-4"
+  },
+  {
+   "title": "Nature, Cheng et al., Momentum transfer from the DART mission kinetic impact on asteroid Dimorphos (2023)",
+   "url": "https://www.nature.com/articles/s41586-023-05878-z"
+  },
+  {
+   "title": "Nature, Thomas et al., Orbital period change of Dimorphos due to the DART kinetic impact (2023)",
+   "url": "https://www.nature.com/articles/s41586-023-05805-2"
+  },
+  {
+   "title": "NASA, NASA's DART Data Validates Kinetic Impact as Planetary Defense Method (1 Mar 2023)",
+   "url": "https://www.nasa.gov/solar-system/nasas-dart-data-validates-kinetic-impact-as-planetary-defense-method/"
+  },
+  {
+   "title": "NASA, NASA Confirms DART Mission Impact Changed Asteroid's Motion in Space (11 Oct 2022)",
+   "url": "https://www.nasa.gov/news-release/nasa-confirms-dart-mission-impact-changed-asteroids-motion-in-space/"
+  },
+  {
+   "title": "NASA, NASA's DART Mission Hits Asteroid in First-Ever Planetary Defense Test (27 Sep 2022)",
+   "url": "https://www.nasa.gov/news-release/nasas-dart-mission-hits-asteroid-in-first-ever-planetary-defense-test/"
+  },
+  {
+   "title": "ESA, First light: Hera resolves two asteroids instead of one (27 Oct 2026)",
+   "url": "https://www.esa.int/articles/about-us/directorates/operations/first-light-hera-resolves-two-asteroids-instead-of-one"
+  },
+  {
+   "title": "The Planetary Science Journal, Michel et al., The ESA Hera Mission: Detailed Characterization of the DART Impact Outcome and of the Binary Asteroid (65803) Didymos (2022)",
+   "url": "https://iopscience.iop.org/article/10.3847/PSJ/ac6f52"
+  },
+  {
+   "title": "Nature Astronomy, Raducan et al., Physical properties of asteroid Dimorphos as derived from the DART impact (2024)",
+   "url": "https://www.nature.com/articles/s41550-024-02200-3"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a crash nudged an asteroid's moon into a tighter orbit",
+  "shortsTitle": "How a crash nudged an asteroid's moon",
+  "hook": "A spacecraft has begun close checks on an asteroid moon that a probe rammed on purpose in 2022. What changed?",
+  "lines": [
+   "The hit blasted out a plume of rock and dust, and its recoil gave the moonlet about two to five times the probe's own push.",
+   "The moonlet dropped into a tighter orbit: one lap now takes about 33 minutes less, timed from Earth by its eclipses. Neither asteroid was ever a threat to Earth."
+  ],
+  "hashtags": [
+   "#asteroid",
+   "#space",
+   "#science",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#asteroid",
+   "#space"
+  ],
+  "tags": [
+   "asteroid",
+   "asteroid moon",
+   "kinetic impact",
+   "planetary defence",
+   "asteroid deflection",
+   "binary asteroid",
+   "orbit",
+   "space",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "The Associated Press; Nature; Nature Astronomy; NASA; ESA; The Planetary Science Journal."
+ }
+}
