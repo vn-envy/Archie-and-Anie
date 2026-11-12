@@ -163,7 +163,7 @@ function draw(v: View, t: number) {
   if ((ps.plume ?? 0) > .003) { s += plumeSVG(c, ps.plume!, t, mo); if (ps.plume! > .02 && ps.plume! < .995) K.action('plume', c, [FACE, add(FACE, mul(VI, 3.4 * ps.plume!))]); }
   const ar = (ps.push ?? 0) * mo;
   if (ar > .01) {
-    const e1 = mul(VI, -1), off: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0], pc = live('signal'), rcl = live('power');
+    const e1 = mul(VI, -1), off: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0], pc = K.markOn('signal', PG.bg, 3.4), rcl = K.markOn('power', PG.bg, 3.4);
     s += K.force(c, add(add(IMP, mul(e1, R_M + .1)), mul(off, -.22)), e1, off, .55, pc, ar, 1) + K.force(c, add(add(IMP, mul(e1, R_M + .1)), mul(off, .22)), e1, off, 1.5, rcl, ar, 1);
     K.mark('push-probe', pc, ar, PG.bg); K.mark('push-plume', rcl, ar, PG.bg);
     K.keepClear('push-probe', [scr(c, add(IMP, mul(e1, R_M + .65))), scr(c, add(IMP, mul(e1, R_M + .45)))], ar, 6);
