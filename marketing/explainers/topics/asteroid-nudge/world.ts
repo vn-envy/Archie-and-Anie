@@ -203,7 +203,7 @@ function curveIn(C0: number[], Rb: number, t: number) {
   s += pathEl([[x0, yt - 40 * sc], [x0, yb], [x1, yb]], ink, 2.4);
   // brightness against time: a dip at each eclipse. The dashed marks keep the old timing; the new dips come closer
   // together, so each falls a little earlier than the last mark (revealed by a sweeping cursor)
-  const perO = 74 * sc, perN = 64 * sc, xs = x0 + 34 * sc, cur = x0 + 6 + clamp(((t / 8) % 1) / .72) * (x1 - x0 - 6);
+  const perO = 80 * sc, perN = 64 * sc, xs = x0 + 34 * sc, cur = x0 + 6 + clamp(((t / 8) % 1) / .72) * (x1 - x0 - 6);
   const dip = (x: number) => { let v = 0; for (let j = 0; j < 5; j++) { const d = x - (xs + j * perN); v += 46 * sc * Math.exp(-(d * d) / (2 * (8 * sc) ** 2)); } return v; };
   const pts: number[][] = []; for (let i = 0; i <= 140; i++) { const x = lerp(x0 + 4, cur, i / 140); pts.push([x, yt + dip(x)]); }
   const lc = K.markOn('power', PG.surface, 3);
@@ -215,6 +215,12 @@ function curveIn(C0: number[], Rb: number, t: number) {
 const BUB = () => A({ c: [1330, 380], r: 210 }, { c: [540, 925], r: 150 });
 const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .45, B.c[1] - B.r - 26], [B.c[0] - B.r * .7, B.c[1] - B.r * .95]); return K.tagItem(b, id, t, p[0], p[1], A('start', 'end') as any); };
 const sideTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(), p = A([B.c[0] + B.r + 16, B.c[1] + .55 * B.r], [B.c[0] + B.r + 14, B.c[1] + 40]); return K.tagItem(b, id, t, p[0], p[1], 'start'); };
+/** LIGHT DIPS, with a leader to the first dip's trough inside the magnifier */
+const dipLab = (b: Clock, t: number) => {
+  if (!has(b, 'dp')) return '';
+  const B = BUB(), sc = B.r / 200, x = B.c[0] - 140 * sc + 34 * sc, y = B.c[1] - 40 * sc + 44 * sc;
+  return K.label(b, 'dp', t, [x, y], A([B.c[0] + B.r + 24, B.c[1] + .62 * B.r], [B.c[0] + B.r + 14, B.c[1] + 70]), 'start' as any);
+};
 function magnifier(b: Clock, t: number, c: Cam, src: V3, id: string, inner: (C0: number[], Rb: number, t: number) => string) {
   const B = BUB(), leave = b.unreveal(t, .8), t0 = b.revealStart;
   const bb: K.Bubble = { src: scr(c, src), r1: A(26, 22), c: B.c, r2: B.r, acc: accent(b.acc), chipId: id, cone: 'apart', inner: () => inner(B.c, B.r, t) };
@@ -332,7 +338,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'pp', text: 'PROBE’S PUSH', at: 1.2 }, { id: 'rc', text: 'PLUME’S RECOIL', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), e1 = mul(VI, -1), off: V3 = [Math.cos(TH_I * D2R), Math.sin(TH_I * D2R), 0];
-      const over = ntsTag(b, t) + lab(b, 'pp', t, c, add(add(add(IMP, mul(e1, R_M + .4)), mul(off, -.3)), [0, 0, .32]), [-40, 170], [-40, 150], 'end', 'end') + lab(b, 'rc', t, c, add(add(add(IMP, mul(e1, R_M + 1.1)), mul(off, .3)), [0, 0, .32]), [40, 200], [-20, 200], 'start', 'end');
+      const over = ntsTag(b, t) + lab(b, 'pp', t, c, add(add(add(IMP, mul(e1, R_M + .4)), mul(off, -.3)), [0, 0, .32]), [-40, 205], [-40, 190], 'end', 'end') + lab(b, 'rc', t, c, add(add(add(IMP, mul(e1, R_M + 1.1)), mul(off, .3)), [0, 0, .32]), [40, 200], [-20, 250], 'start', 'end');
       return view(b, t, c, over, nearCap(c), undefined, { arrows: 1 });
     },
   },
@@ -355,7 +361,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'cu', text: 'SEEN FROM EARTH', phase: 'reveal', at: .5, until: 'read' }, { id: 'dp', text: 'LIGHT DIPS', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + magnifier(b, t, c, moonNow(t), 'cu', curveIn) + magTag(b, 'cu', t) + sideTag(b, 'dp', t);
+      const over = ntsTag(b, t) + magnifier(b, t, c, moonNow(t), 'cu', curveIn) + magTag(b, 'cu', t) + dipLab(b, t);
       return view(b, t, c, over, capBub());
     },
   },
@@ -389,7 +395,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'hw', text: 'HOW HARD TO HIT', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + labFix(b, 'hw', t, c, moonNow(t), [140, 960], [80, 1370], 'start', 'start');
+      const over = ntsTag(b, t) + labFix(b, 'hw', t, c, moonNow(t), [140, 960], [70, 900], 'start', 'start');
       return view(b, t, c, over, ringCap(c), undefined, { radio: 1, mass: 1, dist: 1 });
     },
   },
@@ -413,7 +419,7 @@ const beats: Record<string, BeatDef> = {
   },
   hold: {
     acc: 'water', text: '', shot: C.out, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: { radio: 1 }, over: ntsTag(b, t) }; },
+    view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: { radio: 1, dist: 1 }, over: ntsTag(b, t) }; },
   },
 };
 
