@@ -15,15 +15,15 @@ const has = (b: Clock, id: string) => !!b.items[id];
 
 /* ================= the world (units: about 100 m up; the town is not to scale) ================= */
 const L = 7;                                   // the tile: -L..L in u and v
-const POOL = 1.8, LID = 3.2, TOPH = 7;         // the cold layer's top, the lid's top, the pole's top
+const POOL = 2.4, LID = 3.8, TOPH = 7;         // the cold layer's top, the lid's top, the pole's top
 const POLE: V3 = [-5, 5.6, 0];                 // the thermometer pole (left corner)
 const CHIM: V3[] = [[-1.5, -1.2, 0], [1.6, -.4, 0], [.2, 2.2, 0]];
-const CH_H = .9;                               // the chimneys' height
+const CH_H = .55;                               // the chimneys' height
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const RIGHT: V3 = [.7071, -.7071, 0];          // along the screen to the right (warmer on the profile)
 const SUNP: V3 = [-4, -9, 10.5];                // where the Sun (or the Moon) hangs
-const rayG = (i: number): V3 => [-3.5 + i * 1.9, -4.2 + i * 1.2, .3];
+const rayG = (i: number): V3 => [-4.8 + i * 2.5, -5 + i * 1.7, .3];
 const RAYD: V3 = [-3.2, 0, 7.4];
 const SUNRAY: V3 = add(rayG(1), mul(RAYD, .62));
 const heatG = (i: number): V3 => [-5 + i * 2.4, -1.5 + ((i * 3.7) % 5) - 2, .2];
@@ -45,12 +45,12 @@ const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   night: (b, t) => { const k = sweep(b, t); return { n: k, haze: .12 * k, ero: 0 }; },
   pool: (b, t) => ({ n: 1, haze: lerp(.12, .3, lin(b, t)), ero: 0 }),
   flip: (b, t) => ({ n: 1, haze: lerp(.3, .4, lin(b, t)), ero: 0 }),
-  parcel: (b, t) => ({ n: 1, haze: .4, ero: 0, puff: sweep(b, t) }),
-  stop: (b, t) => ({ n: 1, haze: lerp(.4, .55, lin(b, t)), ero: 0, puff: 1, flat: sweep(b, t) }),
+  parcel: (b, t) => ({ n: 1, haze: .4, ero: 0, puff: clamp((t - b.textAt + .2) / Math.max(4, b.b - b.textAt - 1.5)) }),
+  stop: (b, t) => { const own = !(TL && TL.beats.some(x => x.id === 'parcel')), k = sweep(b, t); return own ? { n: 1, haze: lerp(.4, .55, lin(b, t)), ero: 0, puff: clamp(k / .45), flat: clamp((k - .45) / .55) } : { n: 1, haze: lerp(.4, .55, lin(b, t)), ero: 0, puff: 1, flat: k }; },
   build: (b, t) => ({ n: 1, haze: lerp(.55, 1, sweep(b, t)), ero: 0 }),
   lingers: (b, t) => ({ n: 1, haze: 1, ero: 0 }),
   sunrise: (b, t) => ({ n: 1, haze: 1, ero: lerp(0, .55, sweep(b, t)) }),
-  break: (b, t) => ({ n: 1, haze: 1, ero: lerp(.55, 1, sweep(b, t)) }),
+  break: (b, t) => { const own = !(TL && TL.beats.some(x => x.id === 'sunrise')); return { n: 1, haze: 1, ero: lerp(own ? 0 : .55, 1, sweep(b, t)) }; },
   'r-night': (b, t) => ({ n: 1, haze: .3, ero: 0 }),
   'r-trap': (b, t) => ({ n: 1, haze: lerp(.5, .9, lin(b, t)), ero: 0, puff: 1, flat: lin(b, t) }),
   'r-morning': (b, t) => ({ n: 1, haze: 1, ero: lerp(0, 1, lin(b, t)) }),
@@ -89,7 +89,7 @@ type WS = { lit?: string; litK?: number; prof?: number; wind?: number; rays?: nu
 function hatchSlab(c: Cam, z0: number, z1: number, ink: string, op: number) {
   if (op <= .003 || z1 - z0 < .02) return '';
   const id = K.uid('hl'), cor = (z: number) => ([[-L, -L, z], [L, -L, z], [L, L, z], [-L, L, z]] as V3[]).map(q => scr(c, q)), b = cor(z0), tp = cor(z1);
-  let s = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="14" height="14" patternTransform="rotate(45)"><rect width="14" height="14" fill="${ink}" fill-opacity=".12"/><line x1="0" y1="0" x2="0" y2="14" stroke="${ink}" stroke-width="3"/></pattern></defs>`;
+  let s = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="14" height="14" patternTransform="rotate(45)"><rect width="14" height="14" fill="${ink}" fill-opacity=".12"/><line x1="0" y1="0" x2="0" y2="14" stroke="${ink}" stroke-width="4"/></pattern></defs>`;
   s += `<g${K.opAttr(op)}><path d="${K.pth([b[1], b[2], tp[2], tp[1]] as any, true)}" fill="url(#${id})"/><path d="${K.pth([b[2], b[3], tp[3], tp[2]] as any, true)}" fill="url(#${id})"/>`;
   s += pathEl([b[1], b[2], b[3]], ink, 2.4 * SW, {}) + pathEl([tp[1], tp[2], tp[3]], ink, 2.4 * SW, {}) + pathEl([tp[3], tp[0], tp[1]], ink, 1.6 * SW, { dash: '8 7' }) + '</g>';
   return s;
@@ -117,8 +117,8 @@ function draw(v: View, t: number) {
   const mh = ps.ero * (LID + .6), cold = col('water', 'face', 'lit'), warm = accent('power');
   const nl = ps.n * (1 - clamp((ps.ero - .85) / .15));
   const cl = Math.max(lk('cold'), 0), ll = Math.max(lk('lid'), 0);
-  const coldInk = K.markOn('water', PG.bg, 3), lidInk = K.markOn('power', PG.bg, 3);
-  s += slab(c, Math.min(mh, POOL), POOL, cold, nl * (.42 + .2 * cl), coldInk);
+  const coldInk = K.markOn('water', PG.bg, 3), lidInk = K.markOn('power', PG.bg, 4);
+  s += slab(c, Math.min(mh, POOL), POOL, cold, nl * (.36 + .2 * cl + .25 * clamp(ps.haze)), coldInk);
   s += hatchSlab(c, Math.max(mh, POOL), LID, lidInk, nl * (.6 + .4 * ll));
   if (nl > .3) { K.mark('cold-layer', coldInk, 1, PG.bg); K.mark('warm-lid', lidInk, 1, PG.bg); }
   // the morning: the mixed layer growing up from the ground (pale)
@@ -126,7 +126,7 @@ function draw(v: View, t: number) {
   // the haze under the lid (rising and thinning out once the lid breaks)
   const freed = clamp((ps.ero - .75) / .25), hzTop = lerp(POOL + .3, 6, freed), hzc = K.markOn('ground', PG.bg, 3);
   if (tp > .005) s += slab(c, .05, POOL + .3, col('ground', 'stroke'), tp);
-  { const nH = Math.round(160 * clamp(ps.haze)); for (let i = 0; i < nH; i++) { const u = ((i * 61) % 100) / 100 * 2 * L - L, vv = ((i * 37 + 13) % 100) / 100 * 2 * L - L, z = .15 + (((i * 29) % 100) / 100) * (hzTop - .15), p = scr(c, [u + .2 * Math.sin(t * .3 + i), vv, z]); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(2, c.k * .07))}" fill="${hzc}"${K.opAttr(.55 * (1 - .7 * freed))}/>`; }
+  { const nH = Math.round(320 * clamp(ps.haze)); for (let i = 0; i < nH; i++) { const u = ((i * 61) % 100) / 100 * 2 * L - L, vv = ((i * 37 + 13) % 100) / 100 * 2 * L - L, z = .15 + (((i * 29) % 100) / 100) * (hzTop - .15), p = scr(c, [u + .2 * Math.sin(t * .3 + i), vv, z]); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(2, c.k * .07))}" fill="${hzc}"${K.opAttr(.7 * (1 - .7 * freed))}/>`; }
     if (nH > 10) K.mark('haze', hzc, 1, PG.bg); }
   // the smoke: puffs from each chimney, rising high and drifting off by day, stopping at the lid and spreading by night
   const sc = K.markOn('ground', PG.bg, 3), wind = (ws.wind ?? (1 - ps.n)) * (1 - nl), dimS = ps.puff !== undefined ? .3 : 1;
@@ -161,7 +161,7 @@ function draw(v: View, t: number) {
   const eat = (ws.eat ?? 0) * ps.op;
   if (eat > .01) {
     const bc = K.markOn('power', PG.bg, 3.2);
-    for (let i = 0; i < 9; i++) { const ph = (t * .35 + i * .11) % 1, g: V3 = [-4 + (i * 1.1) % 8, -4 + ((i * 2.3) % 8), 0], z = ph * Math.max(.6, mh), p = scr(c, add(g, [0, 0, z])), r = c.k * .32; s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="${PG.bg}" fill-opacity=".5" stroke="${bc}" stroke-width="3"${K.opAttr(eat * (1 - .6 * ph))}/>` + pathEl([[p[0], p[1] + r * .45], [p[0], p[1] - r * .45]], bc, 2.4, { op: eat * (1 - .6 * ph) }) + K.arrowHead([p[0], p[1] - r * .55], [p[0], p[1] + r * .4], bc, 8, eat * (1 - .6 * ph)); }
+    for (let i = 0; i < 9; i++) { const ph = (t * .35 + i * .11) % 1, g: V3 = [-4 + (i * 1.1) % 8, -4 + ((i * 2.3) % 8), 0], z = ph * Math.max(.6, mh), p = scr(c, add(g, [0, 0, z])), r = c.k * .4; s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="${PG.bg}" fill-opacity=".5" stroke="${bc}" stroke-width="3"${K.opAttr(eat * (1 - .6 * ph))}/>` + pathEl([[p[0], p[1] + r * .45], [p[0], p[1] - r * .45]], bc, 2.4, { op: eat * (1 - .6 * ph) }) + K.arrowHead([p[0], p[1] - r * .55], [p[0], p[1] + r * .4], bc, 8, eat * (1 - .6 * ph)); }
     K.mark('warm-bubbles', bc, eat, PG.bg);
   }
   // the wind (day): arrows carrying the smoke away
@@ -172,11 +172,12 @@ function draw(v: View, t: number) {
   }
   // the single puff: warm as it leaves the chimney, cooler as it climbs, flattening at the lid
   if (ps.puff !== undefined) {
-    const q0 = add(CHIM[1], [0, 0, CH_H + .25]), z = lerp(0, POOL + .25 - (CH_H + .25), inOut(ps.puff)), fl = ps.flat ?? 0;
-    const p = scr(c, add(q0, [0, 0, z])), R = c.k * .42, pc = K.markOn('power', PG.bg, 4.5), cool = clamp(ps.puff);
+    const q0 = add(CHIM[1], [0, 0, CH_H + .25]), fl = ps.flat ?? 0, z = lerp(0, POOL - .05 - (CH_H + .25), 1 - Math.pow(1 - ps.puff, 1.6)) + .06 * Math.sin(t * 2.2) * fl;
+    { const g = (du: number, dv: number) => scr(c, add(CHIM[1], [du, dv, POOL])), gc = K.markOn('power', PG.bg, 4); s += pathEl([g(-1.6, -1.6), g(1.6, -1.6), g(1.6, 1.6), g(-1.6, 1.6), g(-1.6, -1.6)], gc, 2.4 * SW, { dash: '9 7', op: ps.op }) + pathEl([scr(c, add(CHIM[1], [1.6, 1.6, 0])), g(1.6, 1.6)], gc, 1.8 * SW, { dash: '5 6', op: ps.op }); K.mark('lid-base', gc, ps.op, PG.bg); }
+    const p = scr(c, add(q0, [0, 0, z])), R = c.k * .5, pc = K.markOn('power', PG.bg, 4.5), cool = clamp(ps.puff);
     s += `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(R * (1 + 1.8 * fl))}" ry="${f1(R * (1 - .55 * fl))}" fill="${PG.ink}" fill-opacity="${(.08 + .62 * cool).toFixed(3)}" stroke="${pc}" stroke-width="${f1(3.4 * SW)}"${K.opAttr(ps.op)}/>`;
     K.mark('puff', pc, ps.op, PG.bg);
-    if (ps.puff < .99 || (fl > .01 && fl < .99)) K.moving('puff', c, [add(q0, [0, 0, z]), add(q0, [1, 1, z + .6]), add(q0, [-1, -1, z - .6])]);
+    if (ps.puff > 0) K.moving('puff', c, [add(q0, [0, 0, z]), add(q0, [1, 1, z + .6]), add(q0, [-1, -1, z - .6])]);
   }
   // the thermometer pole and the temperature profile beside it (further right = warmer)
   const pr = ws.prof ?? 0;
@@ -199,7 +200,7 @@ const C = {
   /** the town, the air above it and the pole; the caption on the right (16:9) or above (9:16) */
   wide: () => A(cam(33, [0, 0, 2.5], 560, 560), cam(30, [0, 0, 2.5], 520, 1130)),
   /** closer on a chimney and the layers */
-  near: () => A(cam(44, [1.6, -.4, 1.5], 560, 640), cam(40, [1.6, -.4, 1.5], 520, 1120)),
+  near: () => A(cam(38, [1.6, -.4, 1.5], 600, 640), cam(34, [1.6, -.4, 1.5], 540, 1120)),
 };
 const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', o: { gap?: number; x?: number; y?: number; shift?: number } = {}): K.CapPlaceLike => ({ anchor, side, ...o });
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
@@ -270,14 +271,14 @@ const beats: Record<string, BeatDef> = {
     text: 'Air touching the ground chills into a cold, heavy layer. Above it, warmer air left from the day sits like a lid.',
     shot: C.wide,
     items: [NTS, { id: 'cl', text: 'COLD, HEAVY AIR', at: 1.2 }, { id: 'ld', text: 'WARM LID', at: 2.6 }],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'cl', t, c, [1, L, .8], 'X1') + labAt(b, 'ld', t, c, [L, -5.5, 2.5], 'R1'), tileCap(c), 'cold', { prof: 1, heat: .6 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'cl', t, c, [1, L, 1.1], 'X1') + labAt(b, 'ld', t, c, [L, -5.5, 3.1], 'R1'), tileCap(c), 'cold', { prof: 1, heat: .6 }); },
   },
   flip: {
     acc: 'signal',
     text: 'So near the ground, the air now gets warmer the higher you go. That upside-down layer is a temperature inversion.',
     shot: C.wide,
     items: [NTS, { id: 'iv', text: 'INVERSION', at: 1.2 }, { id: 'wu', text: 'WARMER HIGHER UP', at: 2.6 }],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'iv', t, c, profAt(1.2, t), 'L4') + labAt(b, 'wu', t, c, profAt(2.2, t), 'L2'), tileCap(c), 'lid', { prof: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'iv', t, c, profAt(1.4, t), 'L4') + labAt(b, 'wu', t, c, profAt(2.8, t), 'L2'), tileCap(c), 'lid', { prof: 1 }); },
   },
   parcel: {
     acc: 'power',
@@ -306,7 +307,7 @@ const beats: Record<string, BeatDef> = {
     text: 'A lid like this often forms by early evening and lingers into the next morning, for a few hours after sunrise.',
     shot: C.wide,
     items: [NTS, { id: 'sd', text: 'STILL THERE AT DAWN', at: 1.2 }],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'sd', t, c, [L, -5.5, 2.5], 'R1'), tileCap(c), 'lid', { prof: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'sd', t, c, [L, -5.5, 3.1], 'R1'), tileCap(c), 'lid', { prof: 1 }); },
   },
   sunrise: {
     acc: 'power',
