@@ -3,7 +3,7 @@
  "topic": "How a warm lid traps smog",
  "kind": "daily",
  "trend": {
-  "what": "Thick smog settled over Delhi on the morning of 9 Nov 2026, the day after Diwali (All India Radio News; Asia News Network), and Delhi's seasonal smog is one of India's most-searched topics each autumn. The video explains the generic mechanism that pins smog near the ground on clear, calm nights, a temperature inversion, in a generic town on a plain: no place, festival, source of smoke, health effect, reading or official is shown or named on screen.",
+  "what": "Thick smog settled over Delhi on the morning of 9 Nov 2026, the day after Diwali (All India Radio News; Asia News Network), and Delhi's seasonal smog is widely covered each autumn. The video explains the generic mechanism that pins smog near the ground on clear, calm nights, a temperature inversion, in a generic town on a plain: no place, festival, source of smoke, health effect, reading or official is shown or named on screen.",
   "where": [
    "news: All India Radio News, Delhi wakes up to thick smog, AQI remains in Very Poor category (9 Nov 2026)",
    "news: Asia News Network, Delhi chokes on post-Diwali smog as AQI crosses 400 (9 Nov 2026)",
@@ -17,7 +17,7 @@
    "url": "https://newsonair.gov.in/delhi-wakes-up-to-thick-smog-aqi-remains-in-very-poor-category/"
   },
   {
-   "title": "Asia News Network, Delhi chokes on post-Diwali smog as AQI crosses 400 (9 Nov 2026)",
+   "title": "Asia News Network (from The Statesman), Delhi chokes on post-Diwali smog as AQI crosses 400… (9 Nov 2026)",
    "url": "https://asianews.network/?p=313482"
   },
   {
@@ -26,7 +26,7 @@
   },
   {
    "title": "US National Weather Service, Glossary: Inversion; Nocturnal Inversion",
-   "url": "https://forecast.weather.gov/glossary.php?word=nocturnal%20inversion"
+   "url": "https://forecast.weather.gov/glossary.php?word=inversion"
   },
   {
    "title": "Physics Today, Sadar, Waking up to temperature inversions (2018)",
@@ -47,6 +47,10 @@
   {
    "title": "North Carolina Department of Environmental Quality, Winter Air Quality (2022)",
    "url": "https://www.deq.nc.gov/blog/2022/02/16/winter-air-quality"
+  },
+  {
+   "title": "US National Weather Service, Glossary: Nocturnal Inversion",
+   "url": "https://forecast.weather.gov/glossary.php?word=nocturnal%20inversion"
   }
  ],
  "post": {
@@ -54,8 +58,8 @@
   "shortsTitle": "How a warm lid of air traps smog",
   "hook": "Thick smog settled over Delhi on 9 November, after Diwali. What keeps smog pinned so close to the ground?",
   "lines": [
-   "On clear, calm nights the ground cools fast, and warmer air above it forms a lid: a temperature inversion.",
-   "Smoke that rises into the lid is cooler and heavier than the air there, so it stops and spreads, until the morning Sun breaks the lid."
+   "On clear, calm nights the ground cools fast, leaving warmer air above colder air: a temperature inversion, which acts as a lid.",
+   "Smoke that rises into the lid is cooler and heavier than the air there, so it stops and builds up underneath. Morning sunshine usually breaks the lid within a few hours."
   ],
   "hashtags": [
    "#smog",
