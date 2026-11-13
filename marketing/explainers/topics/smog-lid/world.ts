@@ -118,11 +118,11 @@ function draw(v: View, t: number) {
   const nl = ps.n * (1 - clamp((ps.ero - .85) / .15));
   const cl = Math.max(lk('cold'), 0), ll = Math.max(lk('lid'), 0);
   const coldInk = K.markOn('water', PG.bg, 3), lidInk = K.markOn('power', PG.bg, 4);
-  s += slab(c, Math.min(mh, POOL), POOL, cold, nl * (.36 + .2 * cl + .25 * clamp(ps.haze)), coldInk);
-  s += hatchSlab(c, Math.max(mh, POOL), LID, lidInk, nl * (.6 + .4 * ll));
+  s += slab(c, Math.min(mh, POOL), POOL, cold, nl * (.36 + .2 * cl + .25 * clamp(ps.haze)) * clamp((POOL - mh) / .7), coldInk);
+  s += hatchSlab(c, Math.max(mh, POOL), LID, lidInk, nl * (.6 + .4 * ll) * clamp((LID - Math.max(mh, POOL)) / .7));
   if (nl > .3) { K.mark('cold-layer', coldInk, 1, PG.bg); K.mark('warm-lid', lidInk, 1, PG.bg); }
   // the morning: the mixed layer growing up from the ground (pale)
-  if (ps.ero > .01) s += slab(c, 0, Math.min(mh, LID + .6), PG.bg, .55 * (1 - clamp((ps.ero - .85) / .15)), K.markOn('air', PG.bg, 3));
+  if (ps.ero > .01) s += slab(c, 0, Math.min(mh, LID + .6), PG.bg, .55 * clamp(ps.ero / .1) * (1 - clamp((ps.ero - .85) / .15)), K.markOn('air', PG.bg, 3));
   // the haze under the lid (rising and thinning out once the lid breaks)
   const freed = clamp((ps.ero - .75) / .25), hzTop = lerp(POOL + .3, 6, freed), hzc = K.markOn('ground', PG.bg, 3);
   if (tp > .005) s += slab(c, .05, POOL + .3, col('ground', 'stroke'), tp);
