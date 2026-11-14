@@ -89,7 +89,7 @@ const pathOf = (ps: Pose) => (ps.path === 'f' ? FRONT : BEHIND);
 const probeXY = (ps: Pose): [number, number] => { const r = relAt(pathOf(ps), ps.k); return [r[0] + earthX(ps), r[1]]; };
 
 /* ================= drawing ================= */
-type WS = { lit?: string; litK?: number; vin?: number; vout?: number; earthV?: number; sum?: number; burn?: number; bars?: number; mars?: number; twin?: number; ghostF?: number; shrink?: number };
+type WS = { future?: number; lit?: string; litK?: number; vin?: number; vout?: number; earthV?: number; sum?: number; burn?: number; bars?: number; mars?: number; twin?: number; ghostF?: number; shrink?: number };
 const sphereSVG = (c: Cam, ctr: V3, r: number, role: string, rim: string) => {
   const p = scr(c, ctr), R = 1.2247 * r * c.k, id = K.uid('er'), hc = [p[0] - R * .38, p[1] - R * .42];
   return `<defs><radialGradient id="${id}" cx="${f1(hc[0])}" cy="${f1(hc[1])}" r="${f1(R * .7)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${col(role, 'glint')}" stop-opacity=".45"/><stop offset="1" stop-color="${col(role, 'glint')}" stop-opacity="0"/></radialGradient></defs>` +
@@ -124,7 +124,7 @@ function draw(v: View, t: number) {
   // the path: the whole curve (dashed), then the part already flown (solid)
   const path = pathOf(ps), pc = K.markOn('signal', PG.bg, 3.2), pts: number[][] = [], done: number[][] = [];
   for (let i = 0; i <= 120; i++) { const kk = i / 120, r = path(kk), xx = r[0] + ps.sun * EARTH_RUN * (kk - .5) + shiftX(ps), q = scr(c, at(xx, r[1])); pts.push(q); if (kk <= ps.k) done.push(q); }
-  s += pathEl(pts, pc, 1.8 * SW, { dash: '8 8', op: .55 * ps.op }) + pathEl(done, pc, 3 * SW, { op: ps.op });
+  s += pathEl(pts, pc, 1.8 * SW, { dash: '8 8', op: .55 * ps.op * (ws.future ?? 1) }) + pathEl(done, pc, 3 * SW, { op: ps.op });
   K.mark('path', pc, ps.op, PG.bg);
   // the mirror pass in front, faint (brake beat)
   if ((ws.ghostF ?? 0) > .01) { const gp: number[][] = []; for (let i = 0; i <= 80; i++) { const kk = i / 80, r = BEHIND(kk); gp.push(scr(c, at(r[0] + ps.sun * EARTH_RUN * (kk - .5), r[1]))); } s += pathEl(gp, pc, 1.6 * SW, { dash: '4 8', op: .45 * ws.ghostF! }); }
@@ -169,7 +169,7 @@ const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /* ================= the energy bars (the oberth beat): the same burn far out, and at the closest point ================= */
 function barsSVG(t: number, op: number) {
   if (op <= .01) return '';
-  const PG = page(), x0 = A(1160, 640), y0 = A(430, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), bc = K.markOn('power', PG.bg, 3.4);
+  const PG = page(), x0 = A(1160, 640), y0 = A(416, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), bc = K.markOn('power', PG.bg, 3.4);
   const grow = clamp((op - .2) / .8), hs = [H * .38 * grow, H * .95 * grow];
   let s = `<g${K.opAttr(op)}>`;
   hs.forEach((h, i) => { const x = x0 + i * gap; s += `<rect x="${f1(x)}" y="${f1(y0 - H)}" width="${f1(w)}" height="${f1(H)}" fill="${PG.bg}" stroke="${PG.ink}" stroke-width="2"/><rect x="${f1(x)}" y="${f1(y0 - h)}" width="${f1(w)}" height="${f1(h)}" fill="${bc}"/>`; });
@@ -222,8 +222,10 @@ const probeNow = (t: number): V3 => { const p = probeXY(poseOf(t)); return at(p[
 /** A PROBE: the plate travels with the probe, always on the side away from Earth */
 const probeTag = (b: Clock, t: number, c: Cam) => {
   if (!has(b, 'pr')) return '';
-  const q = P(c, probeNow(t)), e = P(c, at(earthX(poseOf(t)), 0)), dx = q[0] - e[0], dy = q[1] - e[1], l = Math.hypot(dx, dy) || 1, L = A(95, 85);
-  return K.label(b, 'pr', t, q, [q[0] + dx / l * L, q[1] + dy / l * L], dx >= 0 ? 'start' : 'end');
+  // away from Earth, leaning left (away from the caption); the centred plate moves continuously (no side switch)
+  const q = P(c, probeNow(t)), e = P(c, at(earthX(poseOf(t)), 0)), l = Math.hypot(q[0] - e[0], q[1] - e[1]) || 1;
+  const rx = (q[0] - e[0]) / l - .5, ry = (q[1] - e[1]) / l, m = Math.hypot(rx, ry) || 1, vx = rx / m, vy = ry / m, L = A(90, 80) + A(70, 135) * Math.abs(vx);
+  return K.label(b, 'pr', t, q, [q[0] + vx * L, q[1] + vy * L], 'middle');
 };
 const pinEnd = (sun: number): V3 => { const p = BEHIND(0), d = dirAt(BEHIND, .02); return at(p[0] + sun * EARTH_RUN * -.5 + d[0] * LV * .6, p[1] + d[1] * LV * .6); };
 /** the exit sum (seen from the Sun): a point a fraction f along Earth's leg, or along the total */
@@ -303,9 +305,9 @@ const beats: Record<string, BeatDef> = {
     shot: C.near,
     items: [NTS, FRAME_E, { id: 'ea', text: 'ENERGY ADDED', at: .6 }, { id: 'fo1', text: 'BURN FAR OUT', at: 1.2 }, { id: 'fo2', text: 'BURN AT CLOSEST POINT', at: 2.6 }],
     view: (b, t) => {
-      const c = b.cam(t), x0 = A(1160, 640), y0 = A(430, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), ok = into(b, t);
+      const c = b.cam(t), x0 = A(1160, 640), y0 = A(416, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), ok = into(b, t);
       const bar = (i: number, id: string, plate: number[], anc: string) => (has(b, id) ? K.label(b, id, t, [x0 + i * gap + w / 2, y0 - H * (i ? .95 : .38) * ok], plate, anc as any) : '');
-      return { level: 'L1', cam: c, ws: { burn: 1 }, over: tags(b, t) + barsSVG(t, ok) + (has(b, 'ea') ? K.tagItem(b, 'ea', t, x0 + (gap + w) / 2, y0 + A(36, 34), 'middle') : '') + bar(0, 'fo1', A([1130, 300], [600, 1335]), 'end') + bar(1, 'fo2', A([1250, 170], [945, 1205]), A('start', 'end') as string), cap: nearCap(c) };
+      return { level: 'L1', cam: c, ws: { burn: 1, future: 1 - ok }, over: tags(b, t) + barsSVG(t, ok) + (has(b, 'ea') ? K.tagItem(b, 'ea', t, x0 + (gap + w) / 2, y0 + A(36, 34), 'middle') : '') + bar(0, 'fo1', A([1130, 288], [600, 1335]), 'end') + bar(1, 'fo2', A([1250, 160], [945, 1205]), A('start', 'end') as string), cap: nearCap(c) };
     },
   },
   aim: {
