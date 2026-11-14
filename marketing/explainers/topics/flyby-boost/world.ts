@@ -41,7 +41,7 @@ const relAt = (path: (k: number) => [number, number], k: number) => path(k);
 const dirAt = (path: (k: number) => [number, number], k: number): [number, number] => { const a = path(clamp(k - .01)), b = path(clamp(k + .01)); const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
 
 /* ================= what is on screen, per beat ================= */
-type Pose = { k: number; sun: number; path?: 'b' | 'f'; op: number };
+type Pose = { k: number; sun: number; path?: 'b' | 'f'; op: number; ex?: number };
 let TL: Timeline | null = null;
 const lin = (b: Clock, t: number) => clamp((t - b.a) / Math.max(1, b.b - b.a));
 /** from when the caption comes up to just before the beat ends, steadily */
@@ -49,14 +49,16 @@ const run = (b: Clock, t: number) => clamp((t - b.textAt + .2) / Math.max(4, b.b
 /** a pass played on a loop through a beat (for the beats that only look at it) */
 const loop = (t: number, per = 9) => ((t / per) % 1);
 const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
-  hook: (b, t) => ({ k: loop(t, 10), sun: 1 }),
+  hook: (b, t) => ({ k: lerp(.02, .98, inOut(clamp((t - b.a - .6) / Math.max(4, b.b - b.a - 1.6)))), sun: 1 }),
   twins: (b, t) => ({ k: loop(t, 10), sun: 0 }),
   falls: (b, t) => ({ k: lerp(.05, .5, run(b, t)), sun: 0 }),
   same: (b, t) => ({ k: lerp(.5, .97, run(b, t)), sun: 0 }),
-  moving: (b, t) => ({ k: .02, sun: 1 }),
+  // Earth (with the waiting probe and its path) glides along its orbit, arriving where the next beat's pass starts
+  moving: (b, t) => ({ k: .02, sun: 1, ex: lerp(A(-4.2, -5.6), 0, inOut(clamp((t - b.a - .4) / Math.max(4, b.b - b.a - 1.4)))) }),
   adds: (b, t) => ({ k: lerp(.02, .98, run(b, t)), sun: 1 }),
   planet: (b, t) => ({ k: .98, sun: 1 }),
-  brake: (b, t) => ({ k: lerp(.02, .98, run(b, t)), sun: 1, path: 'f' }),
+  // stops just past the closest point: Earth, catching up, would otherwise run over the trail
+  brake: (b, t) => ({ k: lerp(.02, .55, run(b, t)), sun: 1, path: 'f' }),
   burn: (b, t) => ({ k: lerp(.3, .62, run(b, t)), sun: 0 }),
   oberth: (b, t) => ({ k: .55, sun: 0 }),
   aim: (b, t) => ({ k: lerp(.55, .99, run(b, t)), sun: 1 }),
@@ -65,11 +67,11 @@ const POSE: Record<string, (b: Clock, t: number) => Omit<Pose, 'op'>> = {
   'r-burn': (b, t) => ({ k: lerp(.35, .7, lin(b, t)), sun: 0 }),
 };
 const rawPose = (b: Clock, t: number): Omit<Pose, 'op'> => (POSE[b.id] ? POSE[b.id](b, t) : { k: loop(t, 10), sun: 0 });
-const same = (a: Omit<Pose, 'op'>, b: Omit<Pose, 'op'>) => Math.abs(a.k - b.k) < .03 && a.sun === b.sun && (a.path ?? 'b') === (b.path ?? 'b');
+const same = (a: Omit<Pose, 'op'>, b: Omit<Pose, 'op'>) => Math.abs(a.k - b.k) < .03 && a.sun === b.sun && (a.path ?? 'b') === (b.path ?? 'b') && Math.abs((a.ex ?? 0) - (b.ex ?? 0)) < .05;
 function poseOf(t: number): Pose {
   if (!TL) return { k: loop(t, 10), sun: 0, op: 1 };
   const bs = TL.beats;
-  if (!bs.length || t < bs[0].a) return { k: loop(t, 10), sun: 1, op: 1 };
+  if (!bs.length || t < bs[0].a) return { k: .02, sun: 1, op: 1 };
   let b: Clock | null = null; try { b = TL.clockAt(t); } catch { b = null; }
   if (!b) return { k: loop(t, 10), sun: 0, op: 1 };
   const self = b.id === 'hold' && b.prev ? b.prev : b, tt = b.id === 'hold' ? Math.min(t, self.b) : t, base = rawPose(self, tt);
@@ -81,7 +83,8 @@ function poseOf(t: number): Pose {
 }
 function setup(T: Timeline) { TL = T; }
 /** Earth's place (seen from the Sun it runs along +X during the pass; seen from Earth it stays put) */
-const earthX = (ps: Pose) => ps.sun * EARTH_RUN * (ps.k - .5);
+const shiftX = (ps: Pose) => ps.ex ?? 0;
+const earthX = (ps: Pose) => ps.sun * EARTH_RUN * (ps.k - .5) + shiftX(ps);
 const pathOf = (ps: Pose) => (ps.path === 'f' ? FRONT : BEHIND);
 const probeXY = (ps: Pose): [number, number] => { const r = relAt(pathOf(ps), ps.k); return [r[0] + earthX(ps), r[1]]; };
 
@@ -120,7 +123,7 @@ function draw(v: View, t: number) {
   if (ps.sun > .5) s += pathEl([scr(c, at(-12, 0)), scr(c, at(12, 0))], oc, 1.8 * SW, { dash: '12 9', op: .8 });
   // the path: the whole curve (dashed), then the part already flown (solid)
   const path = pathOf(ps), pc = K.markOn('signal', PG.bg, 3.2), pts: number[][] = [], done: number[][] = [];
-  for (let i = 0; i <= 120; i++) { const kk = i / 120, r = path(kk), xx = r[0] + ps.sun * EARTH_RUN * (kk - .5), q = scr(c, at(xx, r[1])); pts.push(q); if (kk <= ps.k) done.push(q); }
+  for (let i = 0; i <= 120; i++) { const kk = i / 120, r = path(kk), xx = r[0] + ps.sun * EARTH_RUN * (kk - .5) + shiftX(ps), q = scr(c, at(xx, r[1])); pts.push(q); if (kk <= ps.k) done.push(q); }
   s += pathEl(pts, pc, 1.8 * SW, { dash: '8 8', op: .55 * ps.op }) + pathEl(done, pc, 3 * SW, { op: ps.op });
   K.mark('path', pc, ps.op, PG.bg);
   // the mirror pass in front, faint (brake beat)
@@ -138,8 +141,8 @@ function draw(v: View, t: number) {
   const bu = ws.burn ?? 0;
   if (bu > .01) {
     const d = dirAt(path, ps.k), bc = K.markOn('power', PG.bg, 3.4);
-    for (let i = 0; i < 14; i++) { const ph = (t * 2.2 + i / 14) % 1, sp = ((i * 37) % 10) / 10 - .5; const p = scr(c, at(pq[0] - d[0] * (.5 + 2.2 * ph) + sp * .5 * ph * -d[1], pq[1] - d[1] * (.5 + 2.2 * ph) + sp * .5 * ph * d[0], .05)); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(c.k * .09 * (1 + ph))}" fill="${bc}"${K.opAttr(bu * (1 - ph))}/>`; }
-    K.mark('burn', bc, bu, PG.bg);
+    for (let i = 0; i < 14; i++) { const ph = (t * 2.2 + i / 14) % 1, sp = ((i * 37) % 10) / 10 - .5; const p = scr(c, at(pq[0] - d[0] * (.5 + 2.2 * ph) + sp * .5 * ph * -d[1], pq[1] - d[1] * (.5 + 2.2 * ph) + sp * .5 * ph * d[0], .05)); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(c.k * .09 * (1 + ph))}" fill="${bc}"${K.opAttr(bu * ps.op * (1 - ph))}/>`; }
+    K.mark('burn', bc, bu * ps.op, PG.bg);
   }
   s += probeSVG(c, q3, ps.op, K.markOn('signal', PG.bg, 3));
   K.mark('probe', K.markOn('signal', PG.bg, 3), ps.op, PG.bg);
@@ -147,12 +150,12 @@ function draw(v: View, t: number) {
   // the speed arrows: in and out (seen from Earth, equal); added to Earth's motion (seen from the Sun)
   const vi = ws.vin ?? 0, vo = ws.vout ?? 0, sm = ws.sum ?? 0, ac = K.markOn('signal', PG.bg, 3.4), rc = PG.ink;
   const din = dirAt(path, .02), dout = dirAt(path, .98), pin = path(0), pout = path(1);
-  const ex0 = ps.sun * EARTH_RUN * (0 - .5), ex1 = ps.sun * EARTH_RUN * (1 - .5);
+  const ex0 = ps.sun * EARTH_RUN * (0 - .5) + shiftX(ps), ex1 = ps.sun * EARTH_RUN * (1 - .5) + shiftX(ps);
   if (vi > .01) { s += arrow(c, pin[0] + ex0, pin[1], din[0] * LV, din[1] * LV, ac, 3.4, vi); K.mark('v-in', ac, vi, PG.bg); }
   if (vo > .01) { s += arrow(c, pout[0] + ex1, pout[1], dout[0] * LV, dout[1] * LV, ac, 3.4, vo); K.mark('v-out', ac, vo, PG.bg); }
   if (sm > .01) {
     // tip to tail: the probe's own arrow, then Earth's motion from its tip, then the total (ink, thick)
-    const tail = (x: number, y: number, d: [number, number]) => { const tx = x + d[0] * LV, ty = y + d[1] * LV; return arrow(c, tx, ty, lwN * .62, 0, wc, 3, sm) + arrow(c, x, y, d[0] * LV + lwN * .62, d[1] * LV, rc, 4.2, sm); };
+    const tail = (x: number, y: number, d: [number, number]) => { const tx = x + d[0] * LV, ty = y + d[1] * LV; const ux = d[0] * LV + lwN * .62, uy = d[1] * LV, ul = Math.hypot(ux, uy), sh = Math.max(.2, 1 - .38 / ul); return arrow(c, tx, ty, lwN * .62, 0, wc, 3, sm) + arrow(c, x, y, ux * sh, uy * sh, rc, 4.2, sm); };
     s += tail(pin[0] + ex0, pin[1], din) + tail(pout[0] + ex1, pout[1], dout);
     K.mark('total', rc, sm, PG.bg);
   }
@@ -166,10 +169,10 @@ const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /* ================= the energy bars (the oberth beat): the same burn far out, and at the closest point ================= */
 function barsSVG(t: number, op: number) {
   if (op <= .01) return '';
-  const PG = page(), x0 = A(1160, 700), y0 = A(430, 1390), w = A(60, 56), gap = A(170, 150), H = A(200, 170), bc = K.markOn('power', PG.bg, 3.4);
+  const PG = page(), x0 = A(1160, 640), y0 = A(430, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), bc = K.markOn('power', PG.bg, 3.4);
   const grow = clamp((op - .2) / .8), hs = [H * .38 * grow, H * .95 * grow];
   let s = `<g${K.opAttr(op)}>`;
-  hs.forEach((h, i) => { const x = x0 + i * gap; s += `<rect x="${f1(x)}" y="${f1(y0 - H)}" width="${f1(w)}" height="${f1(H)}" fill="none" stroke="${PG.ink}" stroke-width="2"/><rect x="${f1(x)}" y="${f1(y0 - h)}" width="${f1(w)}" height="${f1(h)}" fill="${bc}"/>`; });
+  hs.forEach((h, i) => { const x = x0 + i * gap; s += `<rect x="${f1(x)}" y="${f1(y0 - H)}" width="${f1(w)}" height="${f1(H)}" fill="${PG.bg}" stroke="${PG.ink}" stroke-width="2"/><rect x="${f1(x)}" y="${f1(y0 - h)}" width="${f1(w)}" height="${f1(h)}" fill="${bc}"/>`; });
   s += '</g>';
   K.mark('energy-bars', bc, op, PG.bg);
   return s;
@@ -194,6 +197,7 @@ const SPOT: Record<string, [number[], number[], 'start' | 'end']> = {
   R1: [[1000, 230], [600, 870], 'start'], R2: [[1000, 300], [600, 940], 'start'],
   L1: [[90, 290], [70, 870], 'start'], L2: [[90, 360], [70, 940], 'start'],
   B1: [[90, 880], [70, 1385], 'start'], B2: [[520, 920], [520, 1400], 'end'],
+  AD: [[1010, 900], [700, 1450], 'start'],
 };
 const labAt = (b: Clock, id: string, t: number, c: Cam, q: V3, spot: keyof typeof SPOT) => {
   if (!has(b, id)) return '';
@@ -215,7 +219,16 @@ function view(b: Clock, t: number, c: Cam, over: string, cap: K.CapPlaceLike, li
   return { level: 'L1', cam: c, ws: { ...(lit ? { lit, litK: litK(b, t) } : {}), ...extra }, over, cap };
 }
 const probeNow = (t: number): V3 => { const p = probeXY(poseOf(t)); return at(p[0], p[1], .05); };
+/** A PROBE: the plate travels with the probe, always on the side away from Earth */
+const probeTag = (b: Clock, t: number, c: Cam) => {
+  if (!has(b, 'pr')) return '';
+  const q = P(c, probeNow(t)), e = P(c, at(earthX(poseOf(t)), 0)), dx = q[0] - e[0], dy = q[1] - e[1], l = Math.hypot(dx, dy) || 1, L = A(95, 85);
+  return K.label(b, 'pr', t, q, [q[0] + dx / l * L, q[1] + dy / l * L], dx >= 0 ? 'start' : 'end');
+};
 const pinEnd = (sun: number): V3 => { const p = BEHIND(0), d = dirAt(BEHIND, .02); return at(p[0] + sun * EARTH_RUN * -.5 + d[0] * LV * .6, p[1] + d[1] * LV * .6); };
+/** the exit sum (seen from the Sun): a point a fraction f along Earth's leg, or along the total */
+const exitLeg = (f: number): V3 => { const p = BEHIND(1), d = dirAt(BEHIND, .98); return at(p[0] + EARTH_RUN * .5 + d[0] * LV + LW * .62 * f, p[1] + d[1] * LV, .02); };
+const exitTotal = (f: number): V3 => { const p = BEHIND(1), d = dirAt(BEHIND, .98); return at(p[0] + EARTH_RUN * .5 + (d[0] * LV + LW * .62) * f, p[1] + d[1] * LV * f, .02); };
 const poutEnd = (sun: number): V3 => { const p = BEHIND(1), d = dirAt(BEHIND, .98); return at(p[0] + sun * EARTH_RUN * .5 + d[0] * LV * .6, p[1] + d[1] * LV * .6); };
 
 /* ================= the beat library (captions are sourced in script.md) ================= */
@@ -225,7 +238,7 @@ const beats: Record<string, BeatDef> = {
     text: 'Two Mars probes just swung past Earth, firing their engines at the closest point. How does a flyby fling a spacecraft?',
     shot: C.wide,
     items: [NTS, FRAME_S, { id: 'pr', text: 'A PROBE', at: 1.2 }],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t) + labAt(b, 'pr', t, c, probeNow(t), 'R1'), gridCap(c), undefined, { earthV: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t) + probeTag(b, t, c), gridCap(c), undefined, { earthV: 1 }); },
   },
   twins: {
     acc: 'power',
@@ -260,7 +273,7 @@ const beats: Record<string, BeatDef> = {
     text: 'Seen from the Sun, the bend swings the probe to head the way the planet moves, so it leaves faster than it came.',
     shot: C.wide,
     items: [NTS, FRAME_S, { id: 'ad', text: 'EARTH’S MOTION', at: 1.2 }, { id: 'fo', text: 'FASTER OUT', at: 2.6 }],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t) + labAt(b, 'ad', t, c, poutEnd(1), 'R1') + labAt(b, 'fo', t, c, at(BEHIND(1)[0] + EARTH_RUN * .5 + 1.2, BEHIND(1)[1] - .6), 'B2'), gridCap(c), undefined, { earthV: 1, sum: into(b, t), vin: 1, vout: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t) + labAt(b, 'ad', t, c, exitLeg(.5), 'AD') + labAt(b, 'fo', t, c, exitTotal(.5), 'B2'), gridCap(c), undefined, { earthV: 1, sum: into(b, t), vin: 1, vout: 1 }); },
   },
   planet: {
     acc: 'water',
@@ -290,9 +303,9 @@ const beats: Record<string, BeatDef> = {
     shot: C.near,
     items: [NTS, FRAME_E, { id: 'ea', text: 'ENERGY ADDED', at: .6 }, { id: 'fo1', text: 'BURN FAR OUT', at: 1.2 }, { id: 'fo2', text: 'BURN AT CLOSEST POINT', at: 2.6 }],
     view: (b, t) => {
-      const c = b.cam(t), x0 = A(1160, 700), y0 = A(430, 1390), w = A(60, 56), gap = A(170, 150), H = A(200, 170), ok = into(b, t);
+      const c = b.cam(t), x0 = A(1160, 640), y0 = A(430, 1420), w = A(60, 56), gap = A(170, 150), H = A(200, 150), ok = into(b, t);
       const bar = (i: number, id: string, plate: number[], anc: string) => (has(b, id) ? K.label(b, id, t, [x0 + i * gap + w / 2, y0 - H * (i ? .95 : .38) * ok], plate, anc as any) : '');
-      return { level: 'L1', cam: c, ws: { burn: 1 }, over: tags(b, t) + barsSVG(t, ok) + (has(b, 'ea') ? K.tagItem(b, 'ea', t, x0 + (gap + w) / 2, y0 + A(36, 40), 'middle') : '') + bar(0, 'fo1', A([1130, 300], [690, 1300]), 'end') + bar(1, 'fo2', A([1250, 170], [840, 1190]), A('start', 'end') as string), cap: nearCap(c) };
+      return { level: 'L1', cam: c, ws: { burn: 1 }, over: tags(b, t) + barsSVG(t, ok) + (has(b, 'ea') ? K.tagItem(b, 'ea', t, x0 + (gap + w) / 2, y0 + A(36, 34), 'middle') : '') + bar(0, 'fo1', A([1130, 300], [600, 1335]), 'end') + bar(1, 'fo2', A([1250, 170], [945, 1205]), A('start', 'end') as string), cap: nearCap(c) };
     },
   },
   aim: {

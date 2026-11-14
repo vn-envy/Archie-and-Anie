@@ -4,7 +4,8 @@ import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
   name: 'short', aspect: '9x16', shortText: true,
   chapters: [
-    { title: 'Seen from Earth', beats: ['hook', 'falls', 'same'] },
+    { title: 'Two probes', beats: ['hook'] },
+    { title: 'Seen from Earth', beats: ['falls', 'same'] },
     { title: 'Seen from the Sun', beats: ['moving', 'adds'] },
     { title: 'The burn', beats: ['burn', 'oberth', 'aim'] },
   ],
