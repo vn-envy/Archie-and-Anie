@@ -257,7 +257,7 @@ const beats: Record<string, BeatDef> = {
   },
   adds: {
     acc: 'power',
-    text: 'Seen from the Sun, the bend turns the probe to travel along with the planet, so it leaves faster than it came.',
+    text: 'Seen from the Sun, the bend swings the probe to head the way the planet moves, so it leaves faster than it came.',
     shot: C.wide,
     items: [NTS, FRAME_S, { id: 'ad', text: 'EARTH’S MOTION', at: 1.2 }, { id: 'fo', text: 'FASTER OUT', at: 2.6 }],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t) + labAt(b, 'ad', t, c, poutEnd(1), 'R1') + labAt(b, 'fo', t, c, at(BEHIND(1)[0] + EARTH_RUN * .5 + 1.2, BEHIND(1)[1] - .6), 'B2'), gridCap(c), undefined, { earthV: 1, sum: into(b, t), vin: 1, vout: 1 }); },
@@ -271,15 +271,15 @@ const beats: Record<string, BeatDef> = {
   },
   brake: {
     acc: 'water',
-    text: 'Pass in front of the planet instead, and the same trick slows a probe down.',
+    text: 'Pass ahead of the planet instead, and the same trick slows a probe down.',
     shot: C.wide,
-    items: [NTS, FRAME_S, { id: 'fr', text: 'PASSING IN FRONT', at: 1.2 }],
+    items: [NTS, FRAME_S, { id: 'fr', text: 'PASSING AHEAD', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), ps = poseOf(t), p = FRONT(.5); return view(b, t, c, tags(b, t) + labAt(b, 'fr', t, c, at(p[0] + earthX({ ...ps, k: .5 }), p[1]), 'R1'), gridCap(c), undefined, { earthV: 1, ghostF: 1 }); },
   },
   burn: {
     acc: 'power',
     text: 'These probes also fired their engines for about 9 minutes at the closest point, where they were moving fastest.',
-    short: 'They also fired their engines for about 9 minutes at the closest point, where they were moving fastest.',
+    short: 'The two probes also fired their engines for about 9 minutes at the closest point, where they were fastest.',
     shot: C.near,
     items: [NTS, FRAME_E, { id: 'bn', text: 'ENGINE BURN', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), ps = poseOf(t); const near = Math.abs(ps.k - .5) < .1 ? 1 : clamp(1 - (Math.abs(ps.k - .5) - .1) / .05); return view(b, t, c, tags(b, t) + labAt(b, 'bn', t, c, probeNow(t), 'L1'), nearCap(c), undefined, { burn: near }); },
@@ -288,29 +288,29 @@ const beats: Record<string, BeatDef> = {
     acc: 'power',
     text: 'A burn adds more energy when a craft is already fast, so firing at the closest point gets more from the fuel.',
     shot: C.near,
-    items: [NTS, FRAME_E, { id: 'fo1', text: 'BURN FAR OUT', at: 1.2 }, { id: 'fo2', text: 'BURN AT CLOSEST POINT', at: 2.6 }],
+    items: [NTS, FRAME_E, { id: 'ea', text: 'ENERGY ADDED', at: .6 }, { id: 'fo1', text: 'BURN FAR OUT', at: 1.2 }, { id: 'fo2', text: 'BURN AT CLOSEST POINT', at: 2.6 }],
     view: (b, t) => {
       const c = b.cam(t), x0 = A(1160, 700), y0 = A(430, 1390), w = A(60, 56), gap = A(170, 150), H = A(200, 170), ok = into(b, t);
       const bar = (i: number, id: string, plate: number[], anc: string) => (has(b, id) ? K.label(b, id, t, [x0 + i * gap + w / 2, y0 - H * (i ? .95 : .38) * ok], plate, anc as any) : '');
-      return { level: 'L1', cam: c, ws: { burn: 1 }, over: tags(b, t) + barsSVG(t, ok) + bar(0, 'fo1', A([1130, 300], [690, 1300]), 'end') + bar(1, 'fo2', A([1250, 170], [840, 1190]), A('start', 'end') as string), cap: nearCap(c) };
+      return { level: 'L1', cam: c, ws: { burn: 1 }, over: tags(b, t) + barsSVG(t, ok) + (has(b, 'ea') ? K.tagItem(b, 'ea', t, x0 + (gap + w) / 2, y0 + A(36, 40), 'middle') : '') + bar(0, 'fo1', A([1130, 300], [690, 1300]), 'end') + bar(1, 'fo2', A([1250, 170], [840, 1190]), A('start', 'end') as string), cap: nearCap(c) };
     },
   },
   aim: {
     acc: 'signal',
-    text: 'Gravity and the burn together bent and boosted each probe onto a path that reaches Mars in September 2027.',
+    text: 'Gravity and the burn together bent and boosted each probe onto a course due to reach Mars in September 2027.',
     shot: C.wide,
     items: [NTS, FRAME_S, { id: 'ma', text: 'TOWARDS MARS', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), pout = BEHIND(1); return view(b, t, c, tags(b, t) + labAt(b, 'ma', t, c, at(pout[0] + EARTH_RUN * .5 + 1.5, pout[1] - 2.5), 'B2'), gridCap(c), undefined, { earthV: 1, mars: into(b, t) }); },
   },
   'r-same': {
     acc: 'signal',
-    text: 'Seen from the planet, a flyby only bends a probe’s path: it leaves at the speed it arrived.',
+    text: 'Seen from the planet, gravity alone just bends a probe’s path: it leaves at the speed it arrived.',
     shot: C.wide, push: 0, items: [NTS, FRAME_E],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t), gridCap(c), undefined, { vin: 1, vout: 1 }); },
   },
   'r-adds': {
     acc: 'power',
-    text: 'Seen from the Sun, the bend turns it along with the moving planet, so it leaves faster.',
+    text: 'Seen from the Sun, the bend swings it the way the planet moves, so it leaves faster.',
     shot: C.wide, push: 0, items: [NTS, FRAME_S],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, tags(b, t), gridCap(c), undefined, { earthV: 1, sum: 1, vin: 1, vout: 1 }); },
   },
