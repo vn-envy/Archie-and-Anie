@@ -246,7 +246,7 @@ const capPad = (c: Cam) => skyCap(c, 4.2, 5, 0, 10.7);
 const beats: Record<string, BeatDef> = {
   hook: {
     acc: 'power',
-    text: 'A giant rocket flew this week, planning to bring both its stages home. How does a falling rocket land upright?',
+    text: 'A giant rocket tried this week to bring both its stages home. How does a falling rocket land upright?',
     shot: C.pad,
     items: [NTS, { id: 'bs', text: 'A BOOSTER', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'bs', t, c, add(fr(t).T, mul(fr(t).a, -1.4)), 'L1'), capPad(c)); },
@@ -277,7 +277,7 @@ const beats: Record<string, BeatDef> = {
   },
   falls: {
     acc: 'air',
-    text: 'Engines off, it falls tail first. The air gets thicker lower down, so drag pushes harder against its fall.',
+    text: 'Engines off, it falls tail first. Lower down the air is thicker, so at the same speed it meets more drag.',
     shot: C.wide,
     items: [NTS, { id: 'dg', text: 'DRAG', at: 1.2 }, { id: 'wt', text: 'WEIGHT', at: 2.6 }],
     view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'dg', t, c, add(f.T, mul(f.p, R + .9)), 'R1') + labAt(b, 'wt', t, c, add(add(f.C, mul(f.p, -(R + .45))), [0, 0, -1.2]), 'L2'), capWide(c), undefined, { vel: 1, wt: into(b, t), dr: into(b, t), trail: 1 }); },
@@ -299,14 +299,14 @@ const beats: Record<string, BeatDef> = {
   },
   gimbal: {
     acc: 'power',
-    text: 'The engines swivel to tilt their thrust, turning the rocket so it stays standing straight.',
+    text: 'The engines swivel to tilt their thrust, turning the rocket so that it stays upright.',
     shot: C.pad,
     items: [NTS, { id: 'gm', text: 'ENGINES SWIVEL', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'gm', t, c, f.E, 'L1'), capPad(c), 'booster', { th: 1 }); },
   },
   hover: {
     acc: 'power',
-    text: 'It cannot afford to hover: every second its engines hold it up burns fuel, so the burn starts as late as possible.',
+    text: 'It cannot afford to hover: every second its engines hold it up wastes fuel, so the burn is kept short and late.',
     shot: C.pad,
     items: [NTS, { id: 'fu', text: 'FUEL', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), ps = poseOf(t), ok = into(b, t); return view(b, t, c, ntsTag(b, t) + metersSVG(t, ok, ps, { fuel: 1 }) + (has(b, 'fu') ? K.label(b, 'fu', t, meterTop(1, ps), A([330, 520], [90, 1060]), 'start') : ''), capPad(c), undefined, { vel: 1 }); },
@@ -320,7 +320,7 @@ const beats: Record<string, BeatDef> = {
   },
   touch: {
     acc: 'structure',
-    text: 'Legs soak up the landing, and the booster can be refuelled and flown again instead of being thrown away.',
+    text: 'Legs soak up the landing, and the booster can be checked, refuelled and flown again, not thrown away.',
     shot: C.pad,
     items: [NTS, { id: 'lg', text: 'LANDING LEGS', at: 1.2 }],
     view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'lg', t, c, add(add(f.B, mul(f.a, -.6)), mul(f.p, -(R + .75))), 'L1'), capPad(c), undefined, { legLit: litK(b, t) }); },

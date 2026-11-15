@@ -3,12 +3,11 @@
  "topic": "How a falling rocket lands upright",
  "kind": "daily",
  "trend": {
-  "what": "A giant reusable rocket flew its 15th test flight on 13 Nov 2026, with plans announced beforehand to bring both of its stages back to its launch tower; launch-week previews (9 Nov) and briefings (11 and 14 Nov) covered the attempt. The video explains the generic mechanism by which a falling rocket booster flies back and lands upright (turning round, a boostback burn, falling tail first with fins steering, a late landing burn to zero speed, the engines swivelling), lands it on a pad on legs, and names no company, vehicle, place or person and makes no claim about this flight's outcome.",
+  "what": "A giant reusable rocket flew its 15th test flight on 13 Nov 2026, with plans announced beforehand to bring both of its stages back to its launch tower; a launch-week preview (9 Nov) and a briefing (14 Nov) covered the attempt, and the booster was reported diverted to an offshore splashdown. The video explains the generic mechanism by which a falling rocket booster flies back and lands upright (turning round, a boostback burn, falling tail first with fins steering, a late landing burn to zero speed, the engines swivelling), lands it on a pad on legs, and names no company, vehicle, place or person and makes no claim about this flight's outcome beyond the hook's 'tried'.",
   "where": [
    "news: Astronomy magazine, What's launching this week: a double catch attempt (9 Nov 2026)",
    "news: SpaceNexus Daily briefing, Saturday 14 November 2026 (the flight lifted off on 13 Nov; the booster diverted to an offshore splashdown)",
-   "news: SpaceNexus Daily briefing, Wednesday 11 November 2026",
-   "social: the research sweep found the launch widely shared; no platform trend list or view counts were verified, so the trend rests on the coverage above"
+   "social: not verified; no platform trend list or view counts were checked, so the trend rests on the coverage above"
   ],
   "seen": "9-14 November 2026, searched 15 November 2026; the coverage cited is within the 7 days before the post date, 15 November 2026"
  },
@@ -49,10 +48,11 @@
  "post": {
   "youtubeTitle": "How a falling rocket lands upright",
   "shortsTitle": "How a falling rocket lands upright",
-  "hook": "A giant rocket flew this week, planning to bring both its stages home. How does a falling rocket land upright?",
+  "hook": "A giant rocket tried this week to bring both its stages home. How does a falling rocket land upright?",
   "lines": [
    "After it drops away, the booster turns round and burns back towards its launch site, then falls tail first, steered by its fins.",
-   "A late engine burn, with thrust bigger than its weight, brings its speed to zero just as it reaches the pad."
+   "A late engine burn, with thrust bigger than its weight, brings its speed to zero just as it reaches the pad.",
+   "Some boosters are caught by arms on their launch tower instead of landing on legs."
   ],
   "hashtags": [
    "#space",
@@ -76,6 +76,6 @@
    "how it works",
    "isometric animation"
   ],
-  "sourcesLine": "National Academies; NASA; DLR; Astronomy magazine."
+  "sourcesLine": "National Academies; NASA; DLR and CNES; Astronomy magazine; SpaceNexus."
  }
 }
