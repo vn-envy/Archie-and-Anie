@@ -79,7 +79,7 @@ const same = (a: Raw, b: Raw) => Math.abs(a.s - b.s) < .02 && Math.abs(a.th - b.
 function poseOf(t: number): Pose {
   if (!TL) return { ...P0, s: 1, th: 0, legs: 1, op: 1 };
   const bs = TL.beats;
-  if (!bs.length || t < bs[0].a) return { ...P0, s: .8, th: 0, burn: 1, up: 1, op: 1 };
+  if (!bs.length || t < bs[0].a) return { ...P0, s: lerp(.72, .8, clamp(t / Math.max(1, bs[0].a))), th: 0, burn: 1, up: 1, op: 1 };
   let b: Clock | null = null; try { b = TL.clockAt(t); } catch { b = null; }
   if (!b) return { ...P0, s: 1, th: 0, legs: 1, op: 1 };
   const self = b.id === 'hold' && b.prev ? b.prev : b, tt = b.id === 'hold' ? Math.min(t, self.b) : t, base = rawPose(self, tt);
@@ -236,7 +236,7 @@ const SPOT: Record<string, [number[], number[], 'start' | 'end']> = {
   L1: [[90, 300], [70, 860], 'start'], L2: [[90, 380], [70, 930], 'start'],
   R1: [[900, 260], [640, 860], 'start'], R2: [[900, 340], [640, 930], 'start'],
   B1: [[90, 900], [70, 1400], 'start'], B2: [[1100, 900], [900, 1400], 'end'],
-  PD: [[90, 900], [880, 1330], 'end'], TH: [[90, 300], [70, 1060], 'start'], DG: [[900, 260], [880, 1220], 'end'], GF: [[90, 300], [890, 800], 'end'],
+  PD: [[90, 900], [880, 1330], 'end'], TH: [[90, 300], [70, 1060], 'start'], US: [[1010, 185], [640, 860], 'start'], DG: [[900, 260], [880, 1220], 'end'], GF: [[90, 300], [890, 800], 'end'],
 };
 const labAt = (b: Clock, id: string, t: number, c: Cam, q: V3, spot: keyof typeof SPOT) => {
   if (!has(b, id)) return '';
@@ -274,7 +274,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'us', text: 'UPPER STAGE', at: .9 }, { id: 'cl', text: 'STILL CLIMBING', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), f = fr(t), ps = poseOf(t), uq = add(f.T, mul(f.a, .25 + 2.6 * ps.up + 1.4));
-      return view(b, t, c, ntsTag(b, t) + (ps.up < .78 ? labAt(b, 'us', t, c, uq, 'R1') : '') + labAt(b, 'cl', t, c, add(add(f.C, mul(f.p, .92)), mul([.7071 * tangent(ps.s)[0], -.7071 * tangent(ps.s)[0], tangent(ps.s)[1]], 1.3 * speed(ps.s))), 'R2'), capWide(c), undefined, { vel: into(b, t), trail: into(b, t) });
+      return view(b, t, c, ntsTag(b, t) + (ps.up < .78 ? labAt(b, 'us', t, c, uq, 'US') : '') + labAt(b, 'cl', t, c, add(add(f.C, mul(f.p, .92)), mul([.7071 * tangent(ps.s)[0], -.7071 * tangent(ps.s)[0], tangent(ps.s)[1]], 1.3 * speed(ps.s))), 'R2'), capWide(c), undefined, { vel: into(b, t), trail: into(b, t) });
     },
   },
   flip: {
