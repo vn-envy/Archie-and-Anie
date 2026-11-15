@@ -46,7 +46,7 @@ function speed(s: number) {
   if (s < .36) return lerp(.7, .25, (s - .2) / .16);
   if (s < .62) return lerp(.25, 1, (s - .36) / .26);
   if (s < .8) return 1;
-  return Math.max(0, lerp(1, 0, (s - .8) / .2));
+  return Math.max(0, lerp(1, 0, (s - .8) / .19));
 }
 
 /* ================= what is on screen, per beat ================= */
@@ -56,6 +56,7 @@ let TL: Timeline | null = null;
 const deg = Math.PI / 180;
 /** from when the caption comes up to just before the beat ends, steadily */
 const run = (b: Clock, t: number) => clamp((t - b.textAt + .2) / Math.max(4, b.b - b.textAt - 1.2));
+const span = (b: Clock, t: number, tail = 0) => clamp((t - b.a) / Math.max(1, b.b - b.a - tail));
 const whole = (b: Clock, t: number) => inOut(clamp((t - b.a - .6) / Math.max(4, b.b - b.a - 1.6)));
 const P0: Raw = { s: 0, th: 30, burn: 0, puff: 0, legs: 0, up: 0 };
 const POSE: Record<string, (b: Clock, t: number) => Raw> = {
@@ -65,17 +66,17 @@ const POSE: Record<string, (b: Clock, t: number) => Raw> = {
   boost: (b, t) => { const k = run(b, t); return { ...P0, s: lerp(.2, .36, k), th: -75, burn: k > .02 && k < .97 ? 1 : 0, up: 1 }; },
   falls: (b, t) => { const k = run(b, t); return { ...P0, s: lerp(.36, .62, k), th: lerp(-75, 0, inOut(clamp(k * 2.2))), puff: k > 0 && k < .4 ? 1 : 0, up: 1 }; },
   fins: (b, t) => { const k = run(b, t); return { ...P0, s: lerp(.62, .8, k), th: 4 * Math.sin(k * Math.PI * 3), up: 1 }; },
-  burn: (b, t) => ({ ...P0, s: lerp(.8, .86, run(b, t)), th: 0, burn: 1, up: 1 }),
-  gimbal: (b, t) => { const k = run(b, t), th = 7 * (1 - inOut(clamp((k - .25) / .55))); return { ...P0, s: lerp(.86, .88, k), th, gim: 1.9 * th * clamp((k - .08) / .15), burn: 1, up: 1 }; },
-  hover: (b, t) => ({ ...P0, s: lerp(.88, .93, run(b, t)), th: 0, burn: 1, up: 1 }),
-  zero: (b, t) => { const s = lerp(.93, 1, run(b, t)); return { ...P0, s, th: 0, burn: s < .99 ? 1 : 0, legs: clamp((s - .95) / .035), up: 1 }; },
+  burn: (b, t) => ({ ...P0, s: lerp(.8, .87, span(b, t)), th: 0, burn: 1, up: 1 }),
+  gimbal: (b, t) => { const k = run(b, t), th = 7 * inOut(clamp(k / .25)) * (1 - inOut(clamp((k - .35) / .45))); return { ...P0, s: lerp(.87, .88, span(b, t)), th, gim: 1.9 * th * clamp((k - .22) / .13), burn: 1, up: 1 }; },
+  hover: (b, t) => ({ ...P0, s: lerp(.88, .93, span(b, t)), th: 0, burn: 1, up: 1 }),
+  zero: (b, t) => { const s = lerp(.93, 1, span(b, t, 1.6)); return { ...P0, s, th: 0, burn: s < .99 ? 1 : 0, legs: clamp((s - .95) / .035), up: 1 }; },
   touch: (b, t) => ({ ...P0, s: 1, th: 0, legs: 1, up: 1 }),
   'r-turn': (b, t) => { const k = clamp((t - b.a) / Math.max(1, b.b - b.a)), s = lerp(0, .36, k); return { ...P0, s, th: s < .12 ? 30 : s < .2 ? lerp(30, -75, (s - .12) / .08) : -75, burn: s > .2 && s < .35 ? 1 : 0, up: 1 }; },
   'r-fall': (b, t) => { const k = clamp((t - b.a) / Math.max(1, b.b - b.a)), s = lerp(.36, .8, k); return { ...P0, s, th: s < .45 ? lerp(-75, 0, (s - .36) / .09) : 0, up: 1 }; },
   'r-burn': (b, t) => { const k = clamp((t - b.a) / Math.max(1, b.b - b.a)), s = lerp(.8, 1, inOut(k)); return { ...P0, s, th: 0, burn: s < .99 ? 1 : 0, legs: clamp((s - .95) / .035), up: 1 }; },
 };
 const rawPose = (b: Clock, t: number): Raw => (POSE[b.id] ? POSE[b.id](b, t) : { ...P0, s: 1, th: 0, legs: 1, up: 1 });
-const same = (a: Raw, b: Raw) => Math.abs(a.s - b.s) < .02 && Math.abs(a.th - b.th) < 4;
+const same = (a: Raw, b: Raw) => Math.abs(a.s - b.s) < .025 && Math.abs(a.th - b.th) < 4;
 function poseOf(t: number): Pose {
   if (!TL) return { ...P0, s: 1, th: 0, legs: 1, op: 1 };
   const bs = TL.beats;
@@ -158,7 +159,7 @@ function draw(v: View, t: number) {
   const tr = ws.trail ?? 0;
   if (tr > .01) {
     const pts: number[][] = [], done: number[][] = [];
-    for (let i = 0; i <= 140; i++) { const ss = i / 140, q = curve(ss), p = scr(c, at(q[0], q[1])); pts.push(p); if (ss <= ps.s) done.push(p); }
+    for (let i = 0; i <= 140; i++) { const ss = i / 140; if (ss > ps.s + .07) break; const q = curve(ss), p = scr(c, at(q[0], q[1])); pts.push(p); if (ss <= ps.s) done.push(p); }
     const tc = K.markOn('signal', PG.bg, 3.2);
     s += pathEl(pts, tc, 1.8 * SW, { dash: '8 8', op: .5 * tr }) + pathEl(done, tc, 2.6 * SW, { op: .8 * tr * ps.op });
     K.mark('path', tc, tr, PG.bg);
@@ -192,15 +193,15 @@ function draw(v: View, t: number) {
   // the arrows: its velocity (where it is going), its weight, the engines' thrust, the air's drag
   const sp = speed(ps.s), tg = tangent(ps.s), vd: V3 = add(mul(RIGHT, tg[0]), [0, 0, tg[1]]);
   const vc = K.markOn('signal', PG.bg, 3.4), wc = PG.ink, thc = K.markOn('power', PG.bg, 3.4), dc = K.markOn('air', PG.bg, 3.2);
-  s += arrow3(c, add(add(f.T, mul(f.a, -.9)), mul(f.p, R + .5)), mul(vd, 2.6 * sp), vc, 3.6, (ws.vel ?? 0) * ps.op * clamp(sp / .12), 'velocity');
+  s += arrow3(c, velAt(f, ps), mul(vd, 2.6 * sp), vc, 3.6, (ws.vel ?? 0) * ps.op * clamp(sp / .12), 'velocity');
   s += arrow3(c, add(f.C, mul(f.p, -(R + .45))), [0, 0, -1.7], wc, 3.6, (ws.wt ?? 0) * ps.op, 'weight');
   s += arrow3(c, add(f.E, mul(f.ab, -.05)), mul(f.ab, 3.3 * ps.burn), thc, 4.4, (ws.th ?? 0) * ps.op * ps.burn, 'thrust');
-  s += arrow3(c, dragAt(f), mul(vd, -(.3 + 1.6 * sp)), dc, 3.4, (ws.dr ?? 0) * ps.op, 'drag');
+  s += arrow3(c, dragAt(f), mul(vd, -(.5 + 2.4 * sp)), dc, 3.6, (ws.dr ?? 0) * ps.op, 'drag');
   return s;
 }
 
 /* ================= the meters (speed and fuel), on the page beside the booster ================= */
-const fuelAt = (s: number) => lerp(.72, .07, clamp((s - .84) / .16));
+const fuelAt = (s: number) => lerp(.68, .12, clamp((s - .88) / .12));
 function metersSVG(t: number, op: number, ps: Pose, show: { spd?: number; fuel?: number }) {
   if (op <= .01) return '';
   const PG = page(), x0 = A(250, 120), y0 = A(800, 1330), w = A(46, 46), gap = A(120, 120), Hm = A(220, 200);
@@ -219,7 +220,7 @@ const C = {
   /** the whole flight: the launch site at the lower left, the sky above */
   wide: () => A(cam(30, at(6, 9), 560, 600), cam(30, at(5.5, 9), 470, 1090)),
   /** up high, where it turns back */
-  high: () => A(cam(44, at(9.5, 16), 520, 470), cam(46, at(9.5, 16), 470, 980)),
+  high: () => A(cam(44, at(9.5, 16), 520, 470), cam(46, at(9.5, 16), 470, 1060)),
   /** the descent and the pad */
   low: () => A(cam(36, at(5.7, 11.2), 560, 560), cam(30, at(5.5, 9), 470, 1090)),
   /** close on the pad (the landing) */
@@ -236,7 +237,7 @@ const SPOT: Record<string, [number[], number[], 'start' | 'end']> = {
   L1: [[90, 300], [70, 860], 'start'], L2: [[90, 380], [70, 930], 'start'],
   R1: [[900, 260], [640, 860], 'start'], R2: [[900, 340], [640, 930], 'start'],
   B1: [[90, 900], [70, 1400], 'start'], B2: [[1100, 900], [900, 1400], 'end'],
-  PD: [[90, 900], [880, 1330], 'end'], TH: [[90, 300], [70, 1060], 'start'], US: [[1010, 185], [640, 860], 'start'], DG: [[900, 260], [880, 1220], 'end'], GF: [[90, 300], [890, 800], 'end'],
+  PD: [[250, 1040], [880, 1330], 'end'], TH: [[90, 300], [70, 1250], 'start'], US: [[1010, 185], [640, 860], 'start'], DG: [[900, 260], [880, 1220], 'end'], GF: [[90, 300], [890, 800], 'end'],
 };
 const labAt = (b: Clock, id: string, t: number, c: Cam, q: V3, spot: keyof typeof SPOT) => {
   if (!has(b, id)) return '';
@@ -251,6 +252,12 @@ function view(b: Clock, t: number, c: Cam, over: string, cap: K.CapPlaceLike, li
   return { level: 'L1', cam: c, ws: { ...(lit ? { lit, litK: litK(b, t) } : {}), ...extra }, over, cap };
 }
 const fr = (t: number) => frame(poseOf(t));
+/** where the velocity arrow starts: ahead of the leading end (nose or engines), or beside the upper body in the landing */
+function velAt(f: ReturnType<typeof frame>, ps: Pose): V3 {
+  if (ps.s >= .8) return add(add(f.T, mul(f.a, -.9)), mul(f.p, R + .5));
+  const tg = tangent(ps.s), vd: V3 = add(mul(RIGHT, tg[0]), [0, 0, tg[1]]), d = vd[0] * f.a[0] + vd[1] * f.a[1] + vd[2] * f.a[2], k = clamp(.5 + d * 1.5);
+  return add(add(f.E, mul(f.ab, -.35)), mul(f.a, k * (H + BELL + .7)));
+}
 /** where the drag arrow starts: beside the leading (engine) end */
 const dragAt = (f: ReturnType<typeof frame>) => add(add(f.B, mul(f.a, .3)), mul(f.p, R + .35));
 const capWide = (c: Cam) => skyCap(c, 13, 6, 3, 20);
@@ -274,7 +281,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'us', text: 'UPPER STAGE', at: .9 }, { id: 'cl', text: 'STILL CLIMBING', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), f = fr(t), ps = poseOf(t), uq = add(f.T, mul(f.a, .25 + 2.6 * ps.up + 1.4));
-      return view(b, t, c, ntsTag(b, t) + (ps.up < .78 ? labAt(b, 'us', t, c, uq, 'US') : '') + labAt(b, 'cl', t, c, add(add(f.C, mul(f.p, .92)), mul([.7071 * tangent(ps.s)[0], -.7071 * tangent(ps.s)[0], tangent(ps.s)[1]], 1.3 * speed(ps.s))), 'R2'), capWide(c), undefined, { vel: into(b, t), trail: into(b, t) });
+      return view(b, t, c, ntsTag(b, t) + (ps.up < .78 ? labAt(b, 'us', t, c, uq, 'US') : '') + labAt(b, 'cl', t, c, add(velAt(f, ps), mul([.7071 * tangent(ps.s)[0], -.7071 * tangent(ps.s)[0], tangent(ps.s)[1]], 1.3 * speed(ps.s))), 'R2'), capWide(c), undefined, { vel: into(b, t), trail: into(b, t) });
     },
   },
   flip: {
@@ -296,14 +303,14 @@ const beats: Record<string, BeatDef> = {
     text: 'Engines off, it falls tail first. Lower down the air is thicker, so at the same speed it meets more drag.',
     shot: C.wide,
     items: [NTS, { id: 'dg', text: 'DRAG', at: 1.2 }, { id: 'wt', text: 'WEIGHT', at: 2.6 }],
-    view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'dg', t, c, add(dragAt(f), [0, 0, .7]), 'DG') + labAt(b, 'wt', t, c, add(add(f.C, mul(f.p, -(R + .45))), [0, 0, -1.2]), 'L2'), capWide(c), undefined, { vel: 1, wt: into(b, t), dr: into(b, t), trail: 1 }); },
+    view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'dg', t, c, add(dragAt(f), mul(add(mul(RIGHT, -tangent(fr(t) && poseOf(t).s)[0]), [0, 0, -tangent(poseOf(t).s)[1]]), .25 + 1.2 * speed(poseOf(t).s))), 'DG') + labAt(b, 'wt', t, c, add(add(f.C, mul(f.p, -(R + .45))), [0, 0, -1.2]), 'L2'), capWide(c), undefined, { vel: 1, wt: into(b, t), dr: into(b, t), trail: 1 - into(b, t) }); },
   },
   fins: {
     acc: 'structure',
     text: 'Lattice-shaped fins near its top tilt to steer it, guiding it down towards the landing pad.',
     shot: C.low,
     items: [NTS, { id: 'gf', text: 'GRID FINS', at: 1.2 }, { id: 'pd', text: 'LANDING PAD', at: 2.6 }],
-    view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'gf', t, c, A(add(f.T, mul(f.p, -(R + .5))), add(add(f.T, mul(f.a, -.3)), mul(f.p, R + .62))) as V3, 'GF') + labAt(b, 'pd', t, c, at(PAD_R * .7, 0), 'PD'), capLow(c), undefined, { vel: 1, finLit: litK(b, t), padLit: has(b, 'pd') ? 1 : 0 }); },
+    view: (b, t) => { const c = b.cam(t), f = fr(t); return view(b, t, c, ntsTag(b, t) + labAt(b, 'gf', t, c, A(add(f.T, mul(f.p, -(R + .5))), add(add(f.T, mul(f.a, -.3)), mul(f.p, R + .62))) as V3, 'GF') + (has(b, 'pd') ? K.label(b, 'pd', t, P(c, at(PAD_R * .7, 0)), A([560, 1035], [880, 1330]), A('start', 'end') as any) : ''), capLow(c), undefined, { vel: 1, finLit: litK(b, t), padLit: has(b, 'pd') ? 1 : 0 }); },
   },
   burn: {
     acc: 'power',
@@ -351,7 +358,7 @@ const beats: Record<string, BeatDef> = {
     acc: 'air',
     text: 'It falls tail first, slowed by the air’s drag and steered by its fins.',
     shot: C.wide, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), capWide(c), undefined, { vel: 1, dr: 1, trail: 1 }); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), capWide(c), undefined, { vel: 1, dr: 1 }); },
   },
   'r-burn': {
     acc: 'power',
