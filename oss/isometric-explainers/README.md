@@ -18,7 +18,7 @@ frame goes through automated QA before anything is handed over.
   when needed.
 - **The same world in both aspects**, framed twice and drawn in any of eight palettes (colour, mono, blue-led and
   violet-led, each light and dark).
-- **Sourced captions.** Every caption and number traces to at least three cited sources, listed in `script.md`.
+- **Sourced captions.** Every caption and number cites a source; each topic rests on at least three, listed in `script.md`.
 - **Strict QA on every frame**: pacing, safe areas, overlaps, leaders, WCAG contrast, text size, loudness (-14 LUFS)
   and file format. The tools refuse to deliver a run that fails.
 - **Synthesized sound** (cues and a soft music bed, no samples), **contact sheets**, **YouTube chapters** and
@@ -71,7 +71,7 @@ You can also drive it yourself:
 | `explainer preview <slug>` | Builds the topic into one page, `out/.build/<slug>/explainer.html`; open it in a browser to watch it play (`?cut=short&palette=mono-dark&t=12`) |
 | `explainer qa --static <slug>` | Pacing, layout and paperwork QA of both cuts on sampled frames, in seconds |
 | `explainer qa --static <slug> --palette all` | The same in all eight palettes, one summary line per palette. A comma list runs just the palettes listed (`--palette mono-dark,colour-dark`); `--cut long`, `short` or `x` (the X trim) checks one cut |
-| `explainer qa --static <slug> --every-frame --palette <a>,<b>` | The frame checks on every frame at the render frame rate, without screenshots or encoding, in the two palettes you will give `make` (without `--palette`: `colour-light` only). Catches problems that last a fraction of a second (minutes for a long cut; `make` runs it too, each cut in its palette) |
+| `explainer qa --static <slug> --every-frame --palette <a>,<b>` | The frame checks on every frame at the render frame rate, without screenshots or encoding, in the two palettes you will give `make` (without `--palette`: `colour-light` only). Catches problems that last a fraction of a second (about 15-40 seconds a cut; `make` runs it too, each cut in its palette) |
 | `explainer palettes --list` | The eight palettes, with the colour ramp each role takes |
 | `explainer make <slug> --palette-16x9 <a> --palette-9x16 <b>` | Renders, mixes, encodes and runs the full QA |
 | `explainer sheet out/<date>-<slug> --cut long` | Remakes the contact sheet of a made cut |

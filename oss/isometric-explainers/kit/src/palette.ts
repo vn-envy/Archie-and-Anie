@@ -69,6 +69,13 @@ export function markOn(role: Role | string, on: string, min = 3) {
   const r = ramp(role), cands = [r.detail, r.stroke, r.card, r.accent, PAGE.ink, PAGE.bg];
   return cands.find(c => c && c.startsWith('#') && contrast(c, on) >= min) || cands.reduce((a, b) => (contrast(b, on) > contrast(a, on) ? b : a));
 }
+/** like markOn, but the colour keeps `min` contrast even when drawn at opacity `op` over `on`: QA registers a mark
+ *  from 0.9 opacity up (phen.ts mark), so a mark that fades in or out must pass at 0.9, not only at full strength */
+export function markOnAt(role: Role | string, on: string, min = 3, op = .9) {
+  const at = (c: string) => contrast(mixHex(on, c, op), on);
+  const r = ramp(role), cands = [r.detail, r.stroke, r.card, r.accent, PAGE.ink, PAGE.bg].filter(c => c && c.startsWith('#'));
+  return cands.find(c => at(c) >= min) || cands.reduce((a, b) => (at(b) > at(a) ? b : a));
+}
 /** text in an accent colour falls back to ink where the accent would read below WCAG AA (4.5:1) on its plate */
 export function textOn(fg: string, bg: string, min = 4.5) { return contrast(fg, bg) >= min ? fg : PAGE.ink; }
 /** a colour as text on bg: itself if it reads at AA, else mixed toward the page ink just until it does (keeps the hue:

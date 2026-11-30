@@ -27,7 +27,8 @@ let md = '# Kit API reference\n\nGenerated from `kit/src` by `node tools/apidoc.
 // the handful a world uses most (counted across examples/), grouped by job; the full tables follow
 const START = [
   ['Camera and placing', ['cam', 'camAt', 'camLerp', 'scr', 'A', 'FR', 'setLOD']],
-  ['Shapes in the world (metres or schematic units)', ['box', 'cyl', 'cylAxis', 'frustum', 'plate3', 'tube', 'loft', 'stage', 'ghost', 'poly', 'line']],
+  ['Shapes in the world (metres or schematic units)', ['box', 'cyl', 'cylAxis', 'frustum', 'plate3', 'tube', 'loft', 'stage', 'ghost']],
+  ['Flat shapes from projected points (pts.map(K.proj))', ['proj', 'poly', 'line']],
   ['Drawing at a camera', ['em', 'place', 'path', 'circle', 'arrowHead', 'monoText']],
   ['Colour (roles, never hex)', ['col', 'live', 'accent', 'page', 'markOn', 'textOn']],
   ['Invisible things and QA marks', ['mark', 'moving', 'action', 'keepClear', 'current', 'waveArcs', 'arcArrow', 'packet']],

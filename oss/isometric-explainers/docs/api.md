@@ -29,6 +29,10 @@ The functions a world uses most, by job. Each links to its module table below.
 - [`loft`](#iso) N4 lofted, twisted thin plate (blades, vanes, wings).
 - [`stage`](#iso) the stage tile: a terrain slab S x S x T whose two visible sides are section faces, with up to 3 strata lines
 - [`ghost`](#iso) N3 ghost state: fill none, shade stroke, dashed.
+
+**Flat shapes from projected points (pts.map(K.proj))**
+
+- [`proj`](#iso) P for a world point [u, v, w]: the projected point poly, line, dot, circ and ring take (for a screen pixel use scr)
 - [`poly`](#iso) a filled polygon through points already projected with P / proj (pts.map(K.proj)), not world points; fill and stroke are token names (default 'face' and 'stroke', stroke null for none), w the width before SW (default 1.7)
 - [`line`](#iso) a polyline through points already projected with P / proj, not world points; stroke is a token name (default 'detail'), w the width before SW (default 2.2)
 

@@ -89,7 +89,7 @@ const beats: Record<string, BeatDef> = {
 const world: K.World = { slug: '${slug}', title: '${title.replace(/'/g, "\\'")}', beats, draw, setup: (_T: Timeline) => {} };
 export default world;
 `);
-w('long.ts', `/* The long cut: 16:9 for YouTube, 4:40-5:20 (about 5 minutes), the SLOWER cut (pace profile 'long'): 5-7 chapters,
+w('long.ts', `/* The long cut: 16:9 for YouTube, 4:40-5:20 (about 5 minutes), the SLOWER cut (pace profile 'long'): 4-6 chapters of story,
  * one idea per beat, a recap of 3-4 lines that reopens each part. The kit times every beat from its words; if the cut
  * runs long, drop a beat or tighten the words (never speed it up). */
 import type { CutSpec } from 'isometric-explainers/kit';

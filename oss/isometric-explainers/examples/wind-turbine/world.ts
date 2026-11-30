@@ -498,7 +498,9 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t), ws = towerWS(b, t);
       const down = G.towerCable(), pth = [...down, ...G.buried().slice(1)];
       const k = seg(t, b.at('kv'), b.readEnd - .4), pt = K.pointAt(pth.map(q => scr(c, q)), k);
-      const over = K.qtyItem(b, 'kv', t, pt[0] + 26, pt[1], 'start');
+      // the plate rides on the cable's LEFT: the caption's leader runs right from the tower, so a plate on the right
+      // crossed it on the way down (QA leader-crosses-text at 3:21)
+      const over = K.qtyItem(b, 'kv', t, pt[0] - 26, pt[1], 'end');
       const ca = scr(c, [.4, .5, 26]);
       return { level: 'L1', cam: c, ws, over, cap: A(capH(ca, 'right', { x: 1300, shift: -60 }), capV(scr(c, [0, 0, 150]), 'top')) };
     },

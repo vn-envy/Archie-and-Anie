@@ -1,7 +1,7 @@
-// node tools/sheet.mjs <run dir> --cut long|short|x      (or: node tools/sheet.mjs --slug <slug> --cut .. --palette ..)
+// node tools/sheet.mjs <run dir> --cut long|short|x
 // The contact sheet for one cut: the title, every beat with its caption up, every chapter card, the hold and the end
 // card, labelled with the beat, chapter and time. It uses the stills frames.mjs saved while rendering; when they are
-// missing (or with --slug) it renders them from the page. Writes <run dir>/<slug>-<cut>-sheet.jpg.
+// missing it renders them from the page. Writes <run dir>/<slug>-<cut>-sheet.jpg.
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';

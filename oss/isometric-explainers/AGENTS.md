@@ -15,7 +15,7 @@ explainer timeline <slug>                           # lengths and beat timings (
 explainer stills <slug> --cut long --palette colour-light --beats   # look at every beat (--grid: pixel guides)
 explainer qa --static <slug>                        # fast pacing, layout and paperwork QA
 explainer qa --static <slug> --palette all          # the same in all eight palettes
-explainer qa --static <slug> --every-frame --palette colour-light,mono-dark  # every frame, in make's palettes (minutes)
+explainer qa --static <slug> --every-frame --palette colour-light,mono-dark  # every frame, in make's palettes (about half a minute a cut)
 explainer make <slug> --palette-16x9 colour-light --palette-9x16 mono-dark   # render, mix, encode, full QA
 explainer deliver out/<date>-<slug>                 # copy the finished files out
 ```

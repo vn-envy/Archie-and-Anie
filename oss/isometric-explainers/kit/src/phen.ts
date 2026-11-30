@@ -8,7 +8,7 @@ import { V3, add, sub, mul, unit, cross, VIEW, ringFrame } from './iso';
 import { Cam, scr } from './cam';
 import { clamp, seg } from './ease';
 import { SW, DASH, f1, pth, path, pointAt, headAt, opAttr, arcPts, regMoving, regMark, regKeep } from './svg';
-import { col, live, page, markOn } from './palette';
+import { col, live, page, markOnAt, mixHex, contrast } from './palette';
 /** register a live mark: fg drawn on `on` (default the page). Only a phenomenon at its live strength (op >= .9) is
  *  checked (fades and rest strength are transitions, not the state the viewer reads); look = the drawing's own
  *  opacity on top of that (a dashed field loop is drawn at .85) */
@@ -48,8 +48,11 @@ export function arcArrow(c: Cam, centre: V3, e1: V3, e2: V3, r: number, a0: numb
 export function current(S: number[][], phase: number, o: { role?: string; op?: number; dash?: [number, number]; w?: number; color?: string; on?: string } = {}) {
   if (S.length < 2) return '';
   const dash = o.dash || [13, 9], per = dash[0] + dash[1], role = o.role || 'power';
-  // on a conductor's fill the dashes take the role colour that keeps 3:1 there
-  const colr = o.color || (o.on ? markOn(role, o.on) : live(role));
+  // the dashes take the role's live colour where it keeps 3:1 at the opacities QA checks (0.9 and up), else the role
+  // colour that does: on a conductor's fill (o.on) or on the page (amber on the light page reads 3.26:1 at full
+  // strength but only 2.87:1 at 0.9, so a current fading in through 0.9 failed mark-contrast)
+  const bg = o.on || page().bg, liveOK = contrast(mixHex(bg, live(role), .9), bg) >= 3;
+  const colr = o.color || (o.on ? markOnAt(role, o.on) : liveOK ? live(role) : markOnAt(role, bg));
   mark('current:' + role, colr, o.op ?? 1, o.on);
   return path(S, colr, o.w || 2.2 * SW, { dash: `${dash[0]} ${dash[1]}`, off: -((phase % 1 + 1) % 1) * per, op: o.op, cap: 'butt' });
 }

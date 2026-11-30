@@ -281,7 +281,7 @@ colour ramp (`explainer palettes --list` prints the mapping):
    reports an approximate frozen-stretches check (the picture unchanged for 6 s or more). It catches problems that last
    a fraction of a second, which the sampled QA can miss. Without `--palette` it checks `colour-light` only, while
    `make` checks each cut in its own palette, so a contrast problem in those palettes would first show in `make`. To
-   check one cut at a time: `--cut long --palette <a>`, then `--cut short --palette <b>`. It takes minutes for a long
+   check one cut at a time: `--cut long --palette <a>`, then `--cut short --palette <b>`. It takes about 15-40 seconds a
    cut; `make` runs it too, before rendering, and stops on a failure unless `--force`.
 6. Repeat until green and the stills read well. Then `explainer make`.
 
