@@ -7,13 +7,13 @@ import { lerp, clamp } from './ease';
 import { FR, Rect } from './frame';
 
 export type Cam = { k: number; f: V3; sx: number; sy: number };
-/** a camera: zoom k (screen px per world unit), world focus f, drawn at screen point (sx, sy) */
+/** a camera: zoom k (screen px per world unit) and the world point f that it draws at screen point (sx, sy) */
 export const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy });
 /** a camera whose focus sits at a fraction of the frame: camAt(k, focus, .4, .55) */
 export const camAt = (k: number, f: V3, fx: number, fy: number): Cam => ({ k, f, sx: FR.W * fx, sy: FR.H * fy });
 /** the screen point of world point q seen by camera c (label anchors, leaders, caption anchors) */
 export function scr(c: Cam, q: V3): [number, number] { const p = proj(q), pf = proj(c.f); return [c.sx + c.k * (p[0] - pf[0]), c.sy + c.k * (p[1] - pf[1])]; }
-/** project world shapes through camera c (em() calls this; use it for shapes you draw yourself) */
+/** move isogen shapes (their points already projected: box, cyl, poly of proj points ...) to screen pixels at camera c, in place, scaling radii by k; em() calls it, so call it yourself only for shapes you emit another way (for one world point use scr) */
 export function place(shapes: Shape[], c: Cam) {
   const pf = proj(c.f), k = c.k, ox = c.sx - k * pf[0], oy = c.sy - k * pf[1];
   const T = (p: number[]) => [Math.round((ox + k * p[0]) * 10) / 10, Math.round((oy + k * p[1]) * 10) / 10];

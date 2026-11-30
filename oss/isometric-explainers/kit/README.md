@@ -22,8 +22,9 @@ topics/<slug>/            (examples/<slug>/ for the kit's examples)
   world.ts                the world: geometry, draw(), the beat library, setup() for physics keyed to the beats
   long.ts                 the long cut: chapters of beat ids
   short.ts                the short cut: chapters of beat ids, shortText, xDrop
-  topic.json              slug, topic, sources [{title, url}], post {youtubeTitle, shortsTitle, hook, lines, hashtags,
-                          tags}, optionally windows (a length you decided for this one topic, below) and palette
+  topic.json              slug, topic, kind ("daily" for a series day, which then needs trend {what, where, seen}),
+                          sources [{title, url}], post {youtubeTitle, shortsTitle, hook, lines, hashtags, tags, ...},
+                          optionally windows (a length you decided for this one topic, below) and palette
                           {needsColour, why} (its captions name colours: colour palettes only, SKILL.md step 4)
   script.md               chapter-by-chapter, beat-by-beat script; every claim cites a source
 ```
@@ -55,6 +56,11 @@ eyebrow text itself comes from `brand.json` `eyebrow`.
   body such as a planet and its highlight), `K.live(role)` (the live phenomenon), `K.accent(role)` (rims, leaders),
   `K.page()` (`bg ink muted surface track`). The same build renders in all eight palettes of `palettes.json`; mono
   palettes keep every distinction by form (dashed vs solid, arcs vs lines).
+- **Coordinates**: `P(u, v, w)` puts +u to the screen's lower right, +v to its lower left and +w straight up; the eye
+  looks along -(1, 1, 1). `box`, `cyl`, `prism`, `onU/onV/onW` and the primitives below take world numbers, but isogen's
+  `poly`, `line`, `dot`, `circ` and `ring` take points already projected: `K.poly(pts.map(K.proj), 'mid')`. `em()`
+  paints in call order and nothing sorts: draw the ground first, then parts far to near (`K.depth` = u + v + w,
+  smallest first). `docs/building-a-world.md` has the details and the face tones.
 - **Primitives** (`kit/src/iso.ts`): isogen `box cyl poly line ring prism plateW onU/onV/onW`, plus `cylAxis` (any
   axis), `extrude`, `lathe`, `union`/`puff` (clouds), `convex`/`ellipsoidPts` (smooth solids), `visibleArc` (front
   half of a band), `tube`, `plate3` (thin plate in any plane), `boxQ` (oriented box), `frustum` (towers), `ghost`,
@@ -150,7 +156,8 @@ windows are the default windows, stated once (`kit/src/pacing.ts` `WINDOWS`, the
 long 280-320 s, short 120-170 s, X trim <= 140 s. Under its window the kit adds breathing room (<= 2 s a beat); over
 it, QA fails: drop a beat or tighten the words, never speed up. Another length can be set for one
 topic: `topic.json` `windows` = `{"long": {"range": [360, 420], "decidedBy": "your name", "date": "2026-10-16",
-"reason": "..."}}` (long and short only, within what the platforms take; the X trim's 2:20 never). `tools/lib.mjs`
+"reason": "..."}}` (long and short only, within what the platforms take: long 120-720 s, short 60-180 s; the X trim's
+2:20 never; `decidedBy`, a `YYYY-MM-DD` `date` and a `reason` of at least 10 characters are required). `tools/lib.mjs`
 `windowsFor` checks the record, `build.mjs` hands the range to the page (`pacing.ts` `windowOf`), QA, the selftest,
 `run.json` and the ledger entry read it from there and say where the window came from; every other topic keeps the
 house windows. Recap beats should each reopen their part (their own
@@ -262,15 +269,18 @@ of its energy at 20-120 Hz or an RMS range (p5-p95) under 6 dB.
 
 `tools/sync.mjs` (step 0: the ledger and topics of earlier days from every branch), `tools/timeline.mjs` (times
 without rendering), `tools/stills.mjs` (PNG stills: `--times`, `--beats`, `--every` with `--from` / `--to` in seconds
-or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and long-slower-than-short; a published
-topic is held to its day's QA version, `--current` to today's),
+or m:ss; `--grid` draws a pixel grid, the safe area and the 9:16 UI zones on the stills; each run replaces the older
+stills of that cut and palette unless `--keep`), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts on
+sampled frames, the paperwork and long-slower-than-short; `--palette all` runs it in every palette, `--every-frame`
+runs the frame checks on every frame before rendering; a published topic is held to its day's QA version,
+`--current` to today's),
 `tools/rules.mjs` (the topic paperwork: sources, trend, post copy, kit-only imports), `tools/make.mjs` (everything),
 `tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written; optional `post` fields for a topic
 that names a brand: `disclaimer` (description, suggested pinned comment, every vertical caption), `disclaimerShort`
 (the X post), `pinned`, `sourcesLine` (the sources by publisher), `hashtagsX`, `youtubeTitleAlt`, `notes`; a narrated
 language prints its translated copy and keeps the English legal line beside it), `tools/encode.mjs --shrink` (a
 smaller copy of a delivered MP4), `tools/deliver.mjs` (SKILL.md step 7: the MP4s, sheets, `post-copy.md` and
-`chapters.txt` copied to the session's scratchpad, their paths printed for SendUserFile), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
+`chapters.txt` copied to `out/deliver/<date>-<slug>/` or `--to <folder>`, their paths printed), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
 `tools/identity.mjs` (dump and compare timeline + frame hashes between two kit versions), `tools/selftest.mjs`
 (`--voice`: only the voice step, against the mock). See `SKILL.md` for the whole procedure.
 

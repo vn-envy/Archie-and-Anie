@@ -20,7 +20,7 @@ export const ASPECTS: Record<Aspect, Spec> = {
   '9x16': { W: 1080, H: 1920, TS: 40 / 13, safe: { x0: 54, y0: 231, x1: 950, y1: 1497 }, minText: 26 },
 };
 
-/** the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16) */
+/** the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16); setAspect changes it when a cut loads, so read it at draw time */
 export const FR = {
   aspect: '16x9' as Aspect,
   W: 1920, H: 1080,

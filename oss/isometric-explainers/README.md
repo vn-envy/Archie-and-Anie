@@ -64,14 +64,20 @@ You can also drive it yourself:
 | Command | What it does |
 |---|---|
 | `explainer doctor` | Checks Node, packages, browser, ffmpeg and fonts, and renders a test still |
-| `explainer new <slug> "How a heat pump moves *heat*"` | Scaffolds `topics/<slug>/` with a world that already renders |
+| `explainer new <slug> "How a heat pump moves *heat*"` | Scaffolds `topics/<slug>/` with a world that already renders, and prints the next commands |
 | `explainer timeline <slug>` | Lengths, chapters and beat timings, all computed from the words |
-| `explainer stills <slug> --cut long --palette colour-light --beats` | PNG stills of every beat |
-| `explainer qa --static <slug>` | Pacing and layout QA of both cuts, in seconds |
-| `explainer palettes --list` | The eight palettes |
+| `explainer stills <slug> --cut long --palette colour-light --beats` | PNG stills of every beat, in `out/stills/<slug>/` |
+| `explainer stills <slug> --cut short --palette mono-dark --beats --grid` | The same with a pixel grid, the safe area and the 9:16 platform UI zones drawn on, for placing labels |
+| `explainer preview <slug>` | Builds the topic into one page, `out/.build/<slug>/explainer.html`; open it in a browser to watch it play (`?cut=short&palette=mono-dark&t=12`) |
+| `explainer qa --static <slug>` | Pacing, layout and paperwork QA of both cuts on sampled frames, in seconds |
+| `explainer qa --static <slug> --palette all` | The same in all eight palettes, one summary line per palette |
+| `explainer qa --static <slug> --every-frame` | The frame checks on every frame at the render frame rate, without screenshots or encoding: catches problems that last a fraction of a second (minutes for a long cut; `make` runs it too) |
+| `explainer palettes --list` | The eight palettes, with the colour ramp each role takes |
 | `explainer make <slug> --palette-16x9 <a> --palette-9x16 <b>` | Renders, mixes, encodes and runs the full QA |
+| `explainer sheet out/<date>-<slug> --cut long` | Remakes the contact sheet of a made cut |
 | `explainer deliver out/<date>-<slug>` | Copies a QA-green run's files out |
-| `explainer selftest --quick` | Tests the kit against every example |
+| `explainer sync` | Series mode: brings in the ledger and topics of earlier days from every git branch |
+| `explainer selftest --quick` | Type-checks the kit, then checks the paperwork and runs the static QA of every example and every unpublished topic in `topics/` (about 1.5-2.5 minutes) |
 
 `explainer` is `node bin/explainer.mjs` (or `npx explainer` inside the folder).
 

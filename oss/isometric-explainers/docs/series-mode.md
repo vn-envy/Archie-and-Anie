@@ -3,6 +3,10 @@
 The kit grew out of a daily series made by an agent on a schedule: 28 explainers in 31 days, each researched from that
 week's news, built, checked and delivered before 9 am. Series mode is the memory that makes a series work.
 
+Mark each day's topic as a series day: `"kind": "daily"` in its `topic.json`. The paperwork check (`tools/rules.mjs`)
+then also requires the `trend` block (`what`, `where`, `seen`), a `script.md` that is no longer the scaffold, and no
+episode `number` in `world.ts`. Other topics may leave the trend out.
+
 ## The ledger
 
 `ledger.json` records every published day: date, slug, topic, palettes, durations, sources and the QA version.

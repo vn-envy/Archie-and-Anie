@@ -70,7 +70,7 @@ export type View = {
   ws?: any;
   /** overlay svg (labels, chips, arcs, dimension lines); hidden while a dive or surface runs */
   over?: string;
-  /** overlay drawn even during dives (bubbles) */
+  /** a second overlay, drawn after over (a magnifier bubble); like over, hidden while a dive or surface runs */
   overTop?: string;
   /** the hand-off path (screen points at the current camera); the kit draws the payload on it */
   pay?: Pay | null;

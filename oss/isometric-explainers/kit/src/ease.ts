@@ -7,7 +7,7 @@ export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a |
 export const frac = (t: number, a: number, d: number) => clamp((t - a) / (d || 1e-9));
 /** a + (b - a) * s */
 export const lerp = (a: number, b: number, s: number) => a + (b - a) * s;
-/** cubic ease in and out on 0..1 */
+/** cubic ease in and out on 0..1 (not clamped: ease(x) clamps x first) */
 export const inOut = (x: number) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 export const ease = (x: number) => inOut(clamp(x));
 export const out3 = (x: number) => 1 - Math.pow(1 - x, 3);
