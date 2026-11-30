@@ -9,7 +9,7 @@ and stops before rendering if one of the first two fails (`--force` renders anyw
 
 ```
 explainer qa --static <slug>                     # 1 static QA: sampled frames, seconds
-explainer qa --static <slug> --every-frame       # 2 adds every frame at 30 fps: about 15-40 s a long cut
+explainer qa --static <slug> --every-frame       # 2 adds every frame at 30 fps: about 10-45 s a long cut
 explainer make <slug> ...                        # 3 renders, then the full QA on the frames and the MP4s
 ```
 
@@ -20,15 +20,20 @@ colour-light --times 2:53`. `docs/troubleshooting.md` maps each failure to its u
 **Static QA** (`explainer qa --static <slug>`). By default: colour-light, the long and the short cut, and the X
 trim when the short cut has `xDrop` beats. It checks:
 
-- **Paperwork** (one `paperwork` line, `tools/rules.mjs`): at least 3 sources, each with its publisher and title and a
-  real URL (no placeholder, no example.com, .org or .net, no localhost, no IP address); a series topic's trend; the
-  post copy; every caption cell in `script.md` holds the caption itself (not empty, not "...", not "(see world.ts)");
-  none of the scaffold's text left in `world.ts`, `script.md` or `topic.json`; imports from the kit only.
+- **Paperwork** (two lines, `tools/rules.mjs`). `paperwork`: at least 3 sources, each with its publisher and title
+  and a real URL; a series topic's trend; the post copy (title, hook, lines, hashtags; no URL, web address or handle);
+  imports from the kit only. `paperwork-placeholders`: no source title or URL that says placeholder, and no source on
+  example.com, .org or .net, localhost or an IP address; no placeholder in the post copy or in on-screen text (TODO,
+  TBD, TBC, FIXME or PLACEHOLDER alone or before a colon, a bracket or a dash; PLACEHOLDER, TODO or FIXME in capitals
+  anywhere; lorem ipsum); none of the scaffold's captions, its `THE PART` label, its `16 m` size label or its `1 → 2`
+  hand-off in `world.ts`; none of the scaffold's placeholders in `script.md` (the why-now line, `...` cells, the
+  `[S1] ...` line, the short cut's "The beats it keeps ..." line); every caption cell in `script.md` holds the caption
+  itself (not empty, not "...", not only a pointer such as "see above", "same as the long cut" or "(see world.ts)").
 - **Pace**, on the timeline: each cut inside its length window; chapters (YouTube: first at 0:00, at least 3, each at
   least 10 s); every caption held long enough after it has finished typing; each beat's reading load; labels one at a
   time and at least 0.6 s apart; the camera at rest whenever text appears; big moves slow; the long cut at least 1.15x
   slower than the short; no URL, web address or handle on screen; every glyph in the fonts.
-- **Layout and legibility**, on about 150-200 frames a cut, sampled around every text, camera move and hold: safe areas;
+- **Layout and legibility**, on about 120-260 frames a cut, sampled around every text, camera move and hold: safe areas;
   no overlapping texts; captions off moving parts; no leader through another text; every leader reaching its own text
   and at least 30 px long; no labelled part or caption anchor in the 9:16 platform UI zones; no text over a force
   arrow's head; no label arriving during a beat's action; text contrast (WCAG AA 4.5:1); phenomenon contrast (3:1) for
@@ -52,7 +57,9 @@ static QA again, the frame checks on every rendered frame, then what only the en
 - **Sound:** loudness -14 LUFS and true peak under -1 dBTP; a music bed with no drone below 120 Hz and some movement.
 - **Narrated cuts:** each caption appears with its voice, the clips are whole, the subtitles match, the narration is
   approved.
-- **Copy:** `post.md` has no URL, web address or handle (`make` says NOT READY if it does).
+
+`make` also checks the `post.md` it writes (no URL, web address or handle) and says NOT READY if it fails. The same
+rule already runs on `topic.json`'s post block in the `paperwork` line, before rendering.
 
 Options of `explainer qa --static <slug>`:
 
@@ -61,6 +68,10 @@ Options of `explainer qa --static <slug>`:
   eight (`palettes.json`). With more than one, each report prints only its first line and what failed, and the run
   ends with one summary line per palette, for example `mono-dark      1 FAILED: long contrast (long, short; 31 s)`.
 - `--every-frame`: the every-frame checks above, for each cut and palette asked for.
+
+In series mode, a topic already published is held to the QA version it shipped with: a check added since prints as
+`HELD`, not `FAIL` (`--current` holds it to today's rules). QA v3 added `paperwork-placeholders` and
+`frozen-stretches-approx`. A new render (`make`) always meets the current version.
 
 ## 2 · Look
 

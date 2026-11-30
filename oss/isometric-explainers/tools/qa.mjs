@@ -1,6 +1,7 @@
 // node tools/qa.mjs <run dir>                 full QA of a made run (both cuts): timelines, every rendered frame, the MP4s
 // node tools/qa.mjs --static <slug> [--cut long|short|x] [--palette <name>|<a,b,...>|all] [--every-frame] [--current]
-//      static QA: no rendering needed (selftest, writing). By default: the topic's paperwork (rules.mjs), then each cut
+//      static QA: no rendering needed (selftest, writing). By default: the topic's paperwork (rules.mjs: the lines
+//      paperwork and paperwork-placeholders), then each cut
 //      (long, short, and the X trim when the short has xDrop beats) in colour-light: the timeline checks and the layout
 //      checks on sampled frames. --palette all (or a comma list) runs it in each palette and ends with one summary line
 //      per palette. --every-frame adds, per cut, the full QA's frame checks on EVERY frame at the render frame rate,
@@ -37,7 +38,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor, glyphCount, fileBase, FFMPEG, isMain, checkPalette, sceneDir } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { topicProblems } from './rules.mjs';
+import { topicProblems, placeholderProblems } from './rules.mjs';
 import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from './mix.mjs';
 import { indicFonts, scriptOf } from './fonts.mjs';
 import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
@@ -94,13 +95,14 @@ const okGlyph = (c, mono) => { const u = c.codePointAt(0); return u <= 0xff || u
 
 /** THE QA version. Bump it, and say what it added in QA_HISTORY and QA_SINCE, whenever a check is added or made
  *  stricter in a way an earlier, published day could fail */
-export const QA_VERSION = 2;
+export const QA_VERSION = 3;
 export const QA_HISTORY = {
   1: 'the rules the first published day (2026-10-16, upside-down-car) shipped with: pacing, layout, contrast, files, leader-crosses-text, port-clear, label-on-mark, item-during-action',
   2: 'leaders that reach their plates (leader-reaches-text), real leaders (leader-length: no stub under 30 px, no anchor hidden under its own plate), no 9:16 caption anchor or labelled part under the platform UI (subject-in-ui)',
+  3: 'no placeholder or pointer left in the paperwork (paperwork-placeholders, rules.mjs placeholderProblems: placeholder or example-domain sources, placeholder words in the post copy and on-screen text, the scaffold\'s captions, labels and script.md lines, script.md caption cells that are empty or point elsewhere); the pre-render frozen-stretches-approx (qa.mjs --static --every-frame, and make before rendering)',
 };
 /** the version that added each check; a check not listed has been there since v1 */
-export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2 };
+export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2, 'paperwork-placeholders': 3, 'frozen-stretches-approx': 3 };
 /** the published day of a topic (ledger.json), or null; its qaVersion (v1 when the day predates versions) */
 export function publishedDay(slug, ledger = readLedger()) {
   const d = (ledger.days || []).find(x => x.slug === slug);
@@ -367,10 +369,11 @@ export const FROZEN_SECS = 6;
  *  hold, the end card), give or take 0.5 s; nothing else is exempt (the title and the chapter cards are not). The rule
  *  the encoded check and the approximation share */
 export const inHold = (a, b, holds = []) => holds.some(([h0, h1]) => a >= h0 - .5 && b <= h1 + .5);
-/** the header's progress line (kit/src/cards.ts header(): a track and a fill, `height="4" rx="2"`): it grows a fifth of
- *  a pixel a frame, far under what freezedetect sees, so its widths are left out of a frame's key; selftest checks that
- *  a story frame still has exactly these two rects */
-export const PROGRESS_RE = /width="[\d.]+" height="4" rx="2"/g;
+/** the header's progress line (kit/src/cards.ts header(): a track, then a fill at the same x and y, both `height="4"
+ *  rx="2"`): it grows a fifth of a pixel a frame, far under what freezedetect sees, so the fill's width is left out of a
+ *  frame's key (replace a match with '$1$4'). Only that pair matches: a bar the world draws (a gauge, a level) that
+ *  changes only its width still counts as a change. Selftest checks that a story frame has exactly one such pair */
+export const PROGRESS_RE = /(<rect x="([\d.-]+)" y="([\d.-]+)" width="[\d.]+" height="4" rx="2" fill="[^"]*" opacity="[\d.]+"\/><rect x="\2" y="\3" width=")[\d.]+(" height="4" rx="2")/g;
 /** the stretches of a cut where the drawn frame repeats exactly for FROZEN_SECS or more, outside the holds: keys holds
  *  one key per frame from frame t0 x fps on; each stretch runs from its first frame to the first frame that differs (as
  *  freezedetect reports one), or to the end of the cut */
@@ -384,14 +387,14 @@ export function frozenRuns(keys, fps, info, t0 = 0) {
   return out;
 }
 /** in the page, once: keep the SVG that window.render(t) writes into the stage (the page still draws it as before) and
- *  key it with a 53-bit hash (cyrb53), the progress line's widths left out (PROGRESS_RE, passed as its source) */
+ *  key it with a 53-bit hash (cyrb53), the progress line's fill width left out (PROGRESS_RE, passed as its source) */
 function frameHook(progress) {
   if (window.__qaKey) return;
   const st = document.getElementById('stage'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), re = new RegExp(progress, 'g');
   let last = '';
   Object.defineProperty(st, 'innerHTML', { configurable: true, get() { return d.get.call(this); }, set(v) { last = v; d.set.call(this, v); } });
   window.__qaKey = () => {
-    const s = last.replace(re, 'height="4" rx="2"');
+    const s = last.replace(re, '$1$4');
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
@@ -417,11 +420,12 @@ export async function everyFrameQA(page, info, cut, o = {}) {
   const from = Math.max(0, Math.round(Number(o.from || 0) * fps)), to = Math.min(N, o.to != null ? Math.round(Number(o.to) * fps) : N);
   await page.evaluate(frameHook, PROGRESS_RE.source);
   const acc = {}, keys = [], M = textRuns(info, fps), batch = a => page.evaluate(frameBatch, [a, Math.min(B, to - a), fps]);
-  // the page renders the next batch while this side checks the last one
+  // the page renders the next batch while this side checks the last one. Each frame gets the data frames.json keeps for
+  // the full QA (frames.mjs: the size to 0.1 px), so the two agree; the text stays in only for the Indic size floor
   let next = from < to ? batch(from) : null;
   for (let a = from; a < to; a += B) {
     const rs = await next; next = a + B < to ? batch(a + B) : null;
-    rs.forEach(([tx, mv, mk, ld, kp, key, cam], k) => { frameChecks(tx, mv, info, acc, (a + k) / fps, mk, ld, kp); M.add(a + k, cam, tx); keys.push(key); });
+    rs.forEach(([tx, mv, mk, ld, kp, key, cam], k) => { tx.forEach(x => { x.size = +x.size.toFixed(1); }); frameChecks(tx, mv, info, acc, (a + k) / fps, mk, ld, kp); M.add(a + k, cam, tx); keys.push(key); });
   }
   const secs = (Date.now() - t0) / 1000, n = to - from;
   const R = new Report(`${info.slug}${info.lang ? ' ' + info.lang : ''} ${cut} (${info.aspect}, ${info.palette}) every frame (${n} at ${fps} fps${n < N ? `, ${fmt(from / fps)}-${fmt(to / fps)}` : ''}, ${secs.toFixed(1)} s)`);
@@ -434,34 +438,38 @@ export async function everyFrameQA(page, info, cut, o = {}) {
     : `no stretch of ${FROZEN_SECS} s or more where the drawn frame repeats unchanged, outside the final hold and the end card (pre-render approximation: it sees only an exact repeat; frozen-stretches, on the MP4 after make, is the exact check)`);
   return R;
 }
-/** the topic's paperwork as one check line (rules.mjs topicProblems: sources, the trend of a series topic, the post copy,
- *  kit-only imports, no placeholder left in topic.json, script.md or world.ts) */
-export function paperworkQA(slug) {
-  const R = new Report(`${slug} topic`), P = topicProblems(sceneDir(slug));
-  R.check('paperwork', !P.length, P.length ? `${P.length} problem(s): ${P.join('; ')}` : 'sources, post copy, script.md captions and imports are ready (rules.mjs)');
+/** the topic's paperwork (rules.mjs topicProblems) as two check lines: `paperwork` (sources, the trend of a series topic,
+ *  the post copy, kit-only imports) and `paperwork-placeholders` (QA v3, rules.mjs placeholderProblems: no placeholder
+ *  or pointer left in topic.json, script.md or world.ts), so a published day held to v2 sees the second as HELD */
+export function paperworkQA(slug, dir = sceneDir(slug)) {
+  const R = new Report(`${slug} topic`), P = topicProblems(dir, { placeholders: false }), Q = placeholderProblems(dir);
+  R.check('paperwork', !P.length, P.length ? `${P.length} problem(s): ${P.join('; ')}` : 'sources, trend, post copy and imports are ready (rules.mjs)');
+  R.check('paperwork-placeholders', !Q.length, Q.length ? `${Q.length} problem(s): ${Q.join('; ')}` : 'no placeholder, scaffold text or pointer left in topic.json, script.md or world.ts (rules.mjs)');
   return R;
 }
 
 /** the measured pace checks over a cut's frames, fed in order (add: frame number, camera speed, its texts; null for a
  *  frame missing from frames.json): how long each text stayed up, the gaps between appearances, the camera at each
  *  appearance. check(R, to, from): the three checks, a text still up at frame `to` (the end) never counted short, and
- *  with `from` (a window that starts mid-cut) a text already up on its first frame not counted as an appearance */
+ *  with `from` (a window that starts mid-cut) a text already up on its first frame not counted as an appearance. It
+ *  reads only each text's id (frames.json keeps no words), so the full QA and the every-frame QA measure alike */
 function textRuns(info, fps) {
   const runs = new Map(), open = new Map(), evById = new Map(); let prev = 0;
   info.events.forEach(e => (evById.get(e.id) || evById.set(e.id, []).get(e.id)).push(e));
-  // an id can recur (every beat's claim chip is 'chip'): a run is held to ITS event, the one with its text that was
-  // scheduled when it appeared, never to the last event of that id
+  // an id can recur (every beat's claim chip is 'chip'): a run is held to the event of that id scheduled when it
+  // appeared, never to the last event of that id. A text with no event (drawn by the world, not scheduled by the
+  // timeline) has no reading time to keep here; the timeline checks hold every scheduled text to its own
   const P = info.pace || FLOOR, need = r => {
-    const t = r.a / fps, es = evById.get(r.id) || [], same = es.filter(e => e.text === r.text), pool = same.length ? same : es;
-    const e = pool.find(x => t >= x.at - .5 && t <= x.until + .5) || pool[0];
-    return e ? needOf(e, info) : readTime(r.text, P);
+    const t = r.a / fps, es = evById.get(r.id) || [];
+    const e = es.find(x => t >= x.at - .5 && t <= x.until + .5) || es[0];
+    return e ? needOf(e, info) : 0;
   };
   const end = (r, b) => { r.b = b; (runs.get(r.id) || runs.set(r.id, []).get(r.id)).push(r); };
   return {
     add(i, cam, texts) {
       if (i === null) { prev = 0; return; }
       const ids = new Set(texts.map(x => x.id));
-      ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, prev), text: texts.find(x => x.id === id).text }); });
+      ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, prev) }); });
       [...open.keys()].forEach(id => { if (!ids.has(id)) { end(open.get(id), i); open.delete(id); } });
       prev = cam;
     },

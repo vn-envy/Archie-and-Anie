@@ -10,7 +10,7 @@
 //   1 build       the topic + kit -> one page
 //   2 static QA   both timelines (pacing, safe areas, contrast, camera settle) - stops here on failure unless --force
 //     every frame then the full QA's frame checks on every frame of each cut, in its palette, straight from the page
-//                 (qa.mjs everyFrameQA: no screenshots; about half a minute a cut) - stops here on failure unless --force
+//                 (qa.mjs everyFrameQA: no screenshots; about 10-45 s a long cut) - stops here on failure unless --force
 //   3 frames      the long cut (16:9) and the short cut (9:16), then the X trim if the short cut is over 2:20
 //   4 mix         synthesized cues + music bed per cut, -14 LUFS
 //   5 encode      the platform MP4s: <slug>-youtube-16x9.mp4, <slug>-vertical-9x16.mp4 (+ <slug>-x-9x16.mp4)
@@ -54,9 +54,10 @@ export async function make(slug, o) {
   // a new render is held to today's QA (QA_VERSION), a published topic's too: its published files stand as they shipped
   const pub = publishedDay(slug);
   if (pub && !lang) log(`[make] ! ${slug} was published on ${pub.date} (QA v${pub.qaVersion}); this is a NEW render, held to QA v${QA_VERSION}, and never replaces the published files or the ledger day`);
-  // the paperwork first (sources, trend, post copy, imports): a video without its sources is not deliverable
+  // the paperwork first (sources, trend, post copy, imports, and no placeholder left: every rule of the current QA
+  // version, a published topic's re-render too): a video without its sources is not deliverable
   const paper = topicProblems(sceneDir(slug));
-  if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
+  if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md / world.ts not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
   const step = async (name, fn) => { const s = Date.now(); log(`[make] ${name}`); const r = await fn(); T[name] = +((Date.now() - s) / 1000).toFixed(1); return r; };
   const built = await step('build', () => buildScene(slug));
   const page = crypto.createHash('sha1').update(fs.readFileSync(built.html)).digest('hex');
