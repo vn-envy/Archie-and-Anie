@@ -1,5 +1,10 @@
 // node tools/qa.mjs <run dir>                 full QA of a made run (both cuts): timelines, every rendered frame, the MP4s
-// node tools/qa.mjs --static <slug> [--palette p] [--cut long|short|x] [--current]   static QA: no frames needed (selftest, writing)
+// node tools/qa.mjs --static <slug> [--cut long|short|x] [--palette <name>|<a,b,...>|all] [--every-frame] [--current]
+//      static QA: no rendering needed (selftest, writing). By default: the topic's paperwork (rules.mjs), then each cut
+//      (long, short, and the X trim when the short has xDrop beats) in colour-light: the timeline checks and the layout
+//      checks on sampled frames. --palette all (or a comma list) runs it in each palette and ends with one summary line
+//      per palette. --every-frame adds, per cut, the full QA's frame checks on EVERY frame at the render frame rate,
+//      straight from the page (no screenshots, no encoding), and frozen-stretches-approx (everyFrameQA).
 // Exits 1 if any check fails. Writes qa.json and qa.txt into the run dir (full mode).
 //
 // Fails on: text outside the platform safe area; text overlapping text; a caption over a declared moving part; caption
@@ -30,8 +35,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor, glyphCount, fileBase, FFMPEG, isMain } from './lib.mjs';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor, glyphCount, fileBase, FFMPEG, isMain, checkPalette, sceneDir } from './lib.mjs';
 import { buildScene } from './build.mjs';
+import { topicProblems } from './rules.mjs';
 import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from './mix.mjs';
 import { indicFonts, scriptOf } from './fonts.mjs';
 import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
@@ -120,9 +126,10 @@ export class Report {
   }
   get failures() { return this.checks.filter(c => !c.ok && !c.held); }
   get held() { return this.checks.filter(c => c.held); }
-  text() {
+  /** the report; brief: only its first line and the checks that failed or are HELD (several palettes in one run) */
+  text(brief = false) {
     const h = this.held.length ? `, ${this.held.length} HELD (newer than QA v${this.version}${this.why ? ': ' + this.why : ''})` : '';
-    return [`${this.name}: ${this.failures.length ? this.failures.length + ' FAILED' : 'all passed'} (${this.checks.length} checks${h})`, ...this.checks.map(c => `  ${c.held ? 'HELD' : c.ok ? 'ok  ' : 'FAIL'} ${c.id}${c.held ? ` (a QA v${c.held} check)` : ''}${c.detail ? ': ' + c.detail : ''}`)].join('\n');
+    return [`${this.name}: ${this.failures.length ? this.failures.length + ' FAILED' : 'all passed'} (${this.checks.length} checks${h})`, ...this.checks.filter(c => !brief || !c.ok).map(c => `  ${c.held ? 'HELD' : c.ok ? 'ok  ' : 'FAIL'} ${c.id}${c.held ? ` (a QA v${c.held} check)` : ''}${c.detail ? ': ' + c.detail : ''}`)].join('\n');
   }
 }
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -352,11 +359,95 @@ export async function layoutQA(page, info, times, name, into) {
   return R;
 }
 
-/** measured QA of a rendered cut: every frame's text registry and camera speed (frames.json) */
-export function framesQA(dir, info, cut) {
-  const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
-  const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {};
-  const runs = new Map(), open = new Map(), evById = new Map();
+/* ---------- every frame, before rendering ---------- */
+/** the frozen threshold (s): the encoded check runs ffmpeg freezedetect with d=FROZEN_SECS on the MP4 (fileQA), and the
+ *  pre-render approximation (frozenRuns) uses the same */
+export const FROZEN_SECS = 6;
+/** a still stretch [a, b] (s) is deliberate when it lies inside one of the cut's holds (info.holds: the captionless final
+ *  hold, the end card), give or take 0.5 s; nothing else is exempt (the title and the chapter cards are not). The rule
+ *  the encoded check and the approximation share */
+export const inHold = (a, b, holds = []) => holds.some(([h0, h1]) => a >= h0 - .5 && b <= h1 + .5);
+/** the header's progress line (kit/src/cards.ts header(): a track and a fill, `height="4" rx="2"`): it grows a fifth of
+ *  a pixel a frame, far under what freezedetect sees, so its widths are left out of a frame's key; selftest checks that
+ *  a story frame still has exactly these two rects */
+export const PROGRESS_RE = /width="[\d.]+" height="4" rx="2"/g;
+/** the stretches of a cut where the drawn frame repeats exactly for FROZEN_SECS or more, outside the holds: keys holds
+ *  one key per frame from frame t0 x fps on; each stretch runs from its first frame to the first frame that differs (as
+ *  freezedetect reports one), or to the end of the cut */
+export function frozenRuns(keys, fps, info, t0 = 0) {
+  const out = [];
+  for (let i = 0; i < keys.length;) {
+    let j = i; while (j + 1 < keys.length && keys[j + 1] === keys[i]) j++;
+    if ((j - i) / fps >= FROZEN_SECS - 1e-9) { const a = t0 + i / fps, b = j + 1 < keys.length ? t0 + (j + 1) / fps : Math.min(info.duration, t0 + keys.length / fps); if (!inHold(a, b, info.holds)) out.push([a, b]); }
+    i = j + 1;
+  }
+  return out;
+}
+/** in the page, once: keep the SVG that window.render(t) writes into the stage (the page still draws it as before) and
+ *  key it with a 53-bit hash (cyrb53), the progress line's widths left out (PROGRESS_RE, passed as its source) */
+function frameHook(progress) {
+  if (window.__qaKey) return;
+  const st = document.getElementById('stage'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), re = new RegExp(progress, 'g');
+  let last = '';
+  Object.defineProperty(st, 'innerHTML', { configurable: true, get() { return d.get.call(this); }, set(v) { last = v; d.set.call(this, v); } });
+  window.__qaKey = () => {
+    const s = last.replace(re, 'height="4" rx="2"');
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  };
+}
+/** in the page: frames a .. a+n-1 at fps, each its registry (as frameChecks takes it) and its key */
+async function frameBatch([a, n, fps]) {
+  const out = [];
+  for (let i = a; i < a + n; i++) { const r = await window.render(i / fps); out.push([r.texts, r.moving, r.marks || [], r.leaders || [], r.keep || [], window.__qaKey(), r.cam]); }
+  return out;
+}
+/** the frame checks the full QA applies to a rendered run (frameChecks, and the measured reading time, text gaps and
+ *  camera at each appearance), on EVERY frame of a cut at the render frame rate (frames.mjs: t = i / fps), straight
+ *  from the page: window.render(t) and its registry, no screenshots, no encoding; so a problem that lasts a fraction of
+ *  a second shows before rendering. Plus frozen-stretches-approx, the pre-render approximation of the encoded frozen
+ *  check: it sees only a frame that repeats EXACTLY (the SVG render(t) draws, the progress line aside), not a picture
+ *  that changes too little to see; the exact check runs on the MP4. o.fps (default 30), o.from / o.to (s, default the
+ *  whole cut). The report's name carries the frame count and the time it took */
+export async function everyFrameQA(page, info, cut, o = {}) {
+  const fps = Number(o.fps || 30), t0 = Date.now(), B = 150, N = Math.round(info.duration * fps);
+  const from = Math.max(0, Math.round(Number(o.from || 0) * fps)), to = Math.min(N, o.to != null ? Math.round(Number(o.to) * fps) : N);
+  await page.evaluate(frameHook, PROGRESS_RE.source);
+  const acc = {}, keys = [], M = textRuns(info, fps), batch = a => page.evaluate(frameBatch, [a, Math.min(B, to - a), fps]);
+  // the page renders the next batch while this side checks the last one
+  let next = from < to ? batch(from) : null;
+  for (let a = from; a < to; a += B) {
+    const rs = await next; next = a + B < to ? batch(a + B) : null;
+    rs.forEach(([tx, mv, mk, ld, kp, key, cam], k) => { frameChecks(tx, mv, info, acc, (a + k) / fps, mk, ld, kp); M.add(a + k, cam, tx); keys.push(key); });
+  }
+  const secs = (Date.now() - t0) / 1000, n = to - from;
+  const R = new Report(`${info.slug}${info.lang ? ' ' + info.lang : ''} ${cut} (${info.aspect}, ${info.palette}) every frame (${n} at ${fps} fps${n < N ? `, ${fmt(from / fps)}-${fmt(to / fps)}` : ''}, ${secs.toFixed(1)} s)`);
+  R.frames = n; R.seconds = secs;
+  flush(acc, R, 'frames');
+  M.check(R, to, from > 0 ? from : null);
+  const fz = frozenRuns(keys, fps, info, from / fps);
+  R.check('frozen-stretches-approx', !fz.length, fz.length
+    ? `pre-render approximation: the drawn frame repeats unchanged for ${FROZEN_SECS} s or more at ${fz.map(([a, b]) => `${fmt(a)}-${fmt(b)} (${(b - a).toFixed(1)} s)`).join(', ')}; the MP4's frozen-stretches check will fail there: keep something moving`
+    : `no stretch of ${FROZEN_SECS} s or more where the drawn frame repeats unchanged, outside the final hold and the end card (pre-render approximation: it sees only an exact repeat; frozen-stretches, on the MP4 after make, is the exact check)`);
+  return R;
+}
+/** the topic's paperwork as one check line (rules.mjs topicProblems: sources, the trend of a series topic, the post copy,
+ *  kit-only imports, no placeholder left in topic.json, script.md or world.ts) */
+export function paperworkQA(slug) {
+  const R = new Report(`${slug} topic`), P = topicProblems(sceneDir(slug));
+  R.check('paperwork', !P.length, P.length ? `${P.length} problem(s): ${P.join('; ')}` : 'sources, post copy, script.md captions and imports are ready (rules.mjs)');
+  return R;
+}
+
+/** the measured pace checks over a cut's frames, fed in order (add: frame number, camera speed, its texts; null for a
+ *  frame missing from frames.json): how long each text stayed up, the gaps between appearances, the camera at each
+ *  appearance. check(R, to, from): the three checks, a text still up at frame `to` (the end) never counted short, and
+ *  with `from` (a window that starts mid-cut) a text already up on its first frame not counted as an appearance */
+function textRuns(info, fps) {
+  const runs = new Map(), open = new Map(), evById = new Map(); let prev = 0;
   info.events.forEach(e => (evById.get(e.id) || evById.set(e.id, []).get(e.id)).push(e));
   // an id can recur (every beat's claim chip is 'chip'): a run is held to ITS event, the one with its text that was
   // scheduled when it appeared, never to the last event of that id
@@ -365,27 +456,43 @@ export function framesQA(dir, info, cut) {
     const e = pool.find(x => t >= x.at - .5 && t <= x.until + .5) || pool[0];
     return e ? needOf(e, info) : readTime(r.text, P);
   };
+  const end = (r, b) => { r.b = b; (runs.get(r.id) || runs.set(r.id, []).get(r.id)).push(r); };
+  return {
+    add(i, cam, texts) {
+      if (i === null) { prev = 0; return; }
+      const ids = new Set(texts.map(x => x.id));
+      ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, prev), text: texts.find(x => x.id === id).text }); });
+      [...open.keys()].forEach(id => { if (!ids.has(id)) { end(open.get(id), i); open.delete(id); } });
+      prev = cam;
+    },
+    check(R, to, from = null) {
+      open.forEach(r => end(r, to)); open.clear();
+      const all = [...runs.values()].flat().filter(r => from === null || r.a > from).sort((a, b) => a.a - b.a);
+      const shortRuns = all.filter(r => r.b < to && (r.b - r.a) / fps < need(r) - 2 / fps);
+      R.check('reading-time-measured', !shortRuns.length, shortRuns.length ? shortRuns.slice(0, 5).map(r => `${r.id} up ${((r.b - r.a) / fps).toFixed(2)} s at ${fmt(r.a / fps)} < ${need(r).toFixed(2)} s`).join('; ') : `${all.length} text appearances, each up for its typing + reading time (${P.name} pace)`);
+      const close = []; for (let k = 1; k < all.length; k++) if ((all[k].a - all[k - 1].a) / fps < P.textGap - 1 / fps) close.push(`${all[k - 1].id} / ${all[k].id} at ${fmt(all[k].a / fps)}`);
+      R.check('text-gap-measured', !close.length, close.slice(0, 5).join('; ') || `no two texts appeared within ${P.textGap} s`);
+      const mov = all.filter(r => r.cam > info.pace.speedEps);
+      R.check('camera-settled-measured', !mov.length, mov.slice(0, 5).map(r => `${r.id} at ${fmt(r.a / fps)} (${r.cam >= 9999 ? 'dive' : r.cam.toFixed(1) + ' px/s'})`).join('; ') || 'camera at rest whenever text appeared');
+    },
+  };
+}
+/** measured QA of a rendered cut: every frame's text registry and camera speed (frames.json) */
+export function framesQA(dir, info, cut) {
+  const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
+  const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {}, M = textRuns(info, fps);
   let missing = 0;
-  F.frames.forEach((fr, k) => {
-    if (!fr) { missing++; return; }
+  F.frames.forEach(fr => {
+    if (!fr) { missing++; M.add(null); return; }
     const [i, cam, tx, mv, mk, ld, kp] = fr, t = i / fps;
     const texts = tx.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], w: a[4], h: a[5], size: a[6], fg: a[7], bg: a[8], op: a[9] }));
     frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4], action: !!m[5] })), info, acc, t, (mk || []).map(m => ({ id: m[0], fg: m[1], bg: m[2], op: m[3] })),
       (ld || []).map(l => ({ id: l[0], x0: l[1], y0: l[2], x1: l[3], y1: l[4], part: l[5] ? 1 : 0 })), (kp || []).map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })));
-    const ids = new Set(texts.map(x => x.id));
-    ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, k ? (F.frames[k - 1]?.[1] ?? 0) : 0), text: texts.find(x => x.id === id).text }); });
-    [...open.keys()].forEach(id => { if (!ids.has(id)) { const r = open.get(id); r.b = i; (runs.get(id) || runs.set(id, []).get(id)).push(r); open.delete(id); } });
+    M.add(i, cam, texts);
   });
-  open.forEach((r, id) => { r.b = F.to; (runs.get(id) || runs.set(id, []).get(id)).push(r); });
   R.check('frames-complete', !missing && F.frames.length === F.to - F.from, `${F.frames.length} frames${missing ? ', ' + missing + ' missing' : ''}`);
   flush(acc, R, 'frames');
-  const all = [...runs.values()].flat().sort((a, b) => a.a - b.a);
-  const shortRuns = all.filter(r => r.b < F.to && (r.b - r.a) / fps < need(r) - 2 / fps);
-  R.check('reading-time-measured', !shortRuns.length, shortRuns.length ? shortRuns.slice(0, 5).map(r => `${r.id} up ${((r.b - r.a) / fps).toFixed(2)} s at ${fmt(r.a / fps)} < ${need(r).toFixed(2)} s`).join('; ') : `${all.length} text appearances, each up for its typing + reading time (${P.name} pace)`);
-  const close = []; for (let k = 1; k < all.length; k++) if ((all[k].a - all[k - 1].a) / fps < P.textGap - 1 / fps) close.push(`${all[k - 1].id} / ${all[k].id} at ${fmt(all[k].a / fps)}`);
-  R.check('text-gap-measured', !close.length, close.slice(0, 5).join('; ') || `no two texts appeared within ${P.textGap} s`);
-  const mov = all.filter(r => r.cam > info.pace.speedEps);
-  R.check('camera-settled-measured', !mov.length, mov.slice(0, 5).map(r => `${r.id} at ${fmt(r.a / fps)} (${r.cam >= 9999 ? 'dive' : r.cam.toFixed(1) + ' px/s'})`).join('; ') || 'camera at rest whenever text appeared');
+  M.check(R, F.to);
   return R;
 }
 
@@ -414,10 +521,9 @@ export function fileQA(file, info, cut) {
   R.check('black-frames', st.length > 0 && !black.length, st.length ? (black.length ? `${black.length} black, first at ${fmt(black[0].t)}` : `${st.length} frames, none black`) : 'no frame statistics read');
   R.check('empty-frames', st.length > 0 && !empty.length, empty.length ? `${empty.length} empty (one flat colour), first at ${fmt(empty[0].t)}` : 'no frame is a single flat colour');
   // frozen stretches: nothing changing for > 6 s, outside the deliberate holds
-  const fz = ffmpeg(['-nostats', '-i', file, '-vf', 'freezedetect=n=0.0008:d=6', '-an', '-f', 'null', '-'], { allowFail: true });
+  const fz = ffmpeg(['-nostats', '-i', file, '-vf', `freezedetect=n=0.0008:d=${FROZEN_SECS}`, '-an', '-f', 'null', '-'], { allowFail: true });
   const starts = [...fz.matchAll(/freeze_start: ([\d.]+)/g)].map(m => +m[1]), ends = [...fz.matchAll(/freeze_end: ([\d.]+)/g)].map(m => +m[1]);
-  const holds = info.holds || [];
-  const frozen = starts.map((a, i) => [a, ends[i] ?? pr.duration]).filter(([a, b]) => !holds.some(([h0, h1]) => a >= h0 - .5 && b <= h1 + .5));
+  const frozen = starts.map((a, i) => [a, ends[i] ?? pr.duration]).filter(([a, b]) => !inHold(a, b, info.holds || []));
   R.check('frozen-stretches', !frozen.length, frozen.length ? frozen.map(([a, b]) => `${fmt(a)}-${fmt(b)}`).join(', ') : 'something moves at least every 6 s');
   return R;
 }
@@ -553,15 +659,44 @@ export async function runQA(run) {
 
 if (isMain(import.meta.url)) {
   const a = args();
+  // flags that take no value: `--static --every-frame <slug>` must not read the slug as the flag's value
+  for (const k of ['every-frame', 'current']) if (typeof a[k] === 'string') { a._.unshift(a[k]); a[k] = true; }
   if (a.static) {
-    const slug = a.static === true ? a._[0] : a.static, cuts = a.cut ? [a.cut] : ['long', 'short'];
+    const slug = a.static === true ? a._[0] : a.static, every = !!a['every-frame'], T0 = Date.now();
+    if (!slug) { console.error('usage: node tools/qa.mjs --static <slug> [--cut long|short|x] [--palette <name>|<a,b,...>|all] [--every-frame] [--current]'); process.exit(2); }
+    if (a.cut && !CUTS[a.cut]) { console.error(`--cut: long, short or x (got ${a.cut})`); process.exit(2); }
+    const pals = !a.palette || a.palette === true ? ['colour-light'] : a.palette === 'all' ? Object.keys(PAL.palettes) : String(a.palette).split(',').map(s => s.trim()).filter(Boolean);
+    try { pals.forEach(checkPalette); } catch (e) { console.error(e.message); process.exit(2); }
     await buildScene(slug);
     // a published topic is held to the QA version its day shipped with (--current: hold it to today's rules)
     const pub = a.current ? null : publishedDay(slug), hold = R => (pub && pub.qaVersion < QA_VERSION ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
     if (pub && pub.qaVersion < QA_VERSION) log(`${slug} was published on ${pub.date} under QA v${pub.qaVersion}: checks added since are run and printed as HELD, not failed (--current fails them)`);
-    const b = await chromium(); let fails = 0; const infos = {};
-    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); infos[cut] = info; const R = hold(await staticQA(p, info, cut)); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
-    if (infos.long && infos.short) { const R = hold(crossQA(infos.long, infos.short)); log(R.text()); fails += R.failures.length; }
+    // several palettes: each report prints its first line and what failed, then one summary line per palette
+    const brief = pals.length > 1, summary = [];
+    const paper = hold(paperworkQA(slug)); log(paper.text()); let fails = paper.failures.length;
+    const b = await chromium();
+    try {
+      for (const pal of pals) {
+        const t0 = Date.now(), infos = {}, bad = [], ran = [];
+        const one = async cut => {
+          // the X trim is the short cut minus its xDrop beats: with none, there is no X trim to check
+          if (cut === 'x' && !a.cut && infos.short && !infos.short.xDrop.length) return;
+          const [p, info] = await openPage(b, slug, cut, pal); infos[cut] = info;
+          ran.push(cut);
+          const Rs = [hold(await staticQA(p, info, cut))];
+          if (every) Rs.push(hold(await everyFrameQA(p, info, cut)));
+          if (p._errors.length) Rs[0].check('page-errors', false, p._errors.slice(0, 3).join(' | '));
+          Rs.forEach(R => { log((brief ? '' : '\n') + R.text(brief)); R.failures.forEach(f => bad.push(`${cut} ${f.id}`)); });
+          await p.close();
+        };
+        for (const cut of a.cut ? [a.cut] : ['long', 'short', 'x']) await one(cut);
+        if (infos.long && infos.short) { const R = hold(crossQA(infos.long, infos.short)); log((brief ? '' : '\n') + R.text(brief)); R.failures.forEach(f => bad.push(f.id)); }
+        fails += bad.length;
+        summary.push(`  ${pal.padEnd(14)} ${bad.length ? bad.length + ' FAILED: ' + bad.join(', ') : 'all passed'} (${ran.join(', ')}${every ? ', every frame' : ''}; ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+      }
+    } finally { await b.close(); }
+    if (brief) log(`\n${slug} static QA in ${pals.length} palettes${paper.failures.length ? ' (the paperwork FAILED, above)' : ''}:\n${summary.join('\n')}`);
+    log(`\n${slug} static QA${every ? ' with every frame' : ''}: ${fails ? fails + ' check(s) FAILED' : 'all passed'} in ${((Date.now() - T0) / 1000).toFixed(0)} s`);
     process.exit(fails ? 1 : 0);
   }
   if (!a._[0]) { console.error('usage: node tools/qa.mjs <run dir> | --static <slug>'); process.exit(2); }

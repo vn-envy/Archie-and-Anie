@@ -11,16 +11,21 @@
 //     blank (a real render through Chromium, so a palette that breaks drawing fails here);
 //   - the X trim (cut x, the short minus its xDrop beats): the full static QA;
 //   - the long cut clearly slower than the short (seconds per character >= 1.15x);
+// then the pre-render gate's own parts: the every-frame QA (qa.mjs everyFrameQA) on four seconds of the first example
+// (its report, the progress line it leaves out of a frame's key), the frozen-stretch rule on made-up frame keys, and the
+// paperwork rules on a copy of an example's topic.json and script.md with placeholders, example-domain URLs and caption
+// cells that point elsewhere put in;
 // a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion, tools/qa.mjs): a
 // check added since is printed as HELD, not failed;
 // plus the palette picker over 60 simulated days against its rules and the ledger. --voice runs only the narration step
 // against the local MOCK Sarvam server (tools/voice-selftest.mjs; it needs the voice test topic in topics/).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, windowsFor } from './lib.mjs';
+import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, writeJSON, log, today, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, layoutQA, crossQA, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
+import { staticQA, layoutQA, crossQA, everyFrameQA, frozenRuns, PROGRESS_RE, FROZEN_SECS, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
 import { topicProblems } from './rules.mjs';
 import { readStamp } from './sync.mjs';
@@ -100,6 +105,50 @@ for (const tp of topics) {
   } finally { await browser.close(); }
   if (heldN) log(`WARN ${tp.slug}: ${heldN} check(s) newer than its QA v${pub.qaVersion} HELD (published ${pub.date}; a new render of it must pass them)`);
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
+}
+
+// the every-frame QA (the pre-render gate make runs on whole cuts): four seconds of the first example's long cut, every
+// frame; its key leaves out the header's progress line, which must still be the two rects PROGRESS_RE finds
+const ex = topics.find(t => t.kind === 'examples');
+if (ex) {
+  const browser = await chromium();
+  try {
+    const [p, info] = await openPage(browser, ex.slug, 'long', 'colour-light'), mid = Math.round(info.duration * 15) / 30;
+    const R = await everyFrameQA(p, info, 'long', { from: mid, to: mid + 4 }), ids = R.checks.map(c => c.id);
+    const want = ['safe-area', 'overlap', 'contrast', 'mark-contrast', 'leader-crosses-text', 'item-during-action', 'reading-time-measured', 'frozen-stretches-approx'];
+    ok(R.frames === 120 && want.every(k => ids.includes(k)) && !p._errors.length, `every-frame QA: ${ex.slug} long ${mid.toFixed(2)}-${(mid + 4).toFixed(2)} s, ${R.frames} frames in ${R.seconds.toFixed(1)} s, ${R.checks.length} checks (${R.failures.map(f => f.id).join(', ') || 'none failed'})${p._errors.length ? '; page errors ' + p._errors.join(' | ') : ''}`);
+    const svg = await p.evaluate(t => window.frameSVG(t), mid), bars = svg.match(PROGRESS_RE) || [];
+    ok(bars.length === 2, `every-frame QA: a story frame has the header's progress line where PROGRESS_RE looks for it (${bars.length} of 2 rects; if the kit's header changed, update PROGRESS_RE in tools/qa.mjs)`);
+    await p.close();
+  } finally { await browser.close(); }
+}
+// the frozen-stretch rule: a frame repeated for FROZEN_SECS or more is flagged, from its first frame to the first that
+// differs; a frame short of it is not; inside a hold (+- 0.5 s) it is deliberate
+{
+  const fz = (keys, holds = []) => frozenRuns(keys, 30, { duration: keys.length / 30, holds }), moving = (n, p) => Array.from({ length: n }, (_, i) => p + i);
+  const six = [...moving(30, 'a'), ...Array(FROZEN_SECS * 30 + 1).fill('still'), ...moving(30, 'b')], under = [...moving(30, 'a'), ...Array(FROZEN_SECS * 30).fill('still'), ...moving(30, 'b')];
+  const r6 = fz(six), ru = fz(under), rh = fz(six, [[.6, 7.6]]);
+  ok(r6.length === 1 && Math.abs(r6[0][0] - 1) < 1e-9 && Math.abs(r6[0][1] - (1 + (FROZEN_SECS * 30 + 1) / 30)) < 1e-9 && !ru.length && !rh.length, `frozen-stretches-approx: a frame repeated ${FROZEN_SECS} s is flagged (${JSON.stringify(r6.map(x => x.map(v => +v.toFixed(2))))}), ${(FROZEN_SECS - 1 / 30).toFixed(2)} s is not (${ru.length}), and inside a hold it is deliberate (${rh.length})`);
+}
+// the paperwork rules: a real topic passes; placeholders, example-domain and local URLs, and caption cells that point
+// elsewhere are caught (a copy of the first example's topic.json and script.md; no .ts, so its imports are not read)
+if (ex) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'explainer-rules-'));
+  try {
+    const T0 = readJSON(path.join(ex.dir, 'topic.json')), md0 = fs.readFileSync(path.join(ex.dir, 'script.md'), 'utf8');
+    const probs = (T, md = md0) => { writeJSON(path.join(tmp, 'topic.json'), T); fs.writeFileSync(path.join(tmp, 'script.md'), md); return topicProblems(tmp); };
+    const base = probs(T0);
+    ok(!base.length, `paperwork rules: ${ex.slug}'s topic.json and script.md pass${base.length ? ': ' + base.join('; ') : ''}`);
+    const src = (k, v) => { const T = structuredClone(T0); T.sources[0][k] = v; return probs(T); };
+    const cases = [['title', 'PlaceHolder: the main source'], ['url', 'https://www.nasa.gov/placeholder-page'], ['url', 'https://example.com/report'], ['url', 'https://data.example.org/x'],
+      ['url', 'https://example.net'], ['url', 'http://dev.localhost/notes'], ['url', 'http://localhost:8080/notes'], ['url', 'http://192.168.1.20/paper.pdf'], ['url', 'http://[::1]/x']];
+    const missed = cases.filter(([k, v]) => !src(k, v).some(p => /^source 1: (the (title|url) (is a placeholder|points at no real source)|its url is not a real)/.test(p))).map(([k, v]) => `${k} ${v}`);
+    ok(!missed.length, `paperwork rules: ${cases.length} placeholder or no-real-source source entries caught${missed.length ? '; missed: ' + missed.join(', ') : ''}`);
+    const table = '\n| Beat | Caption | On screen | Sources |\n|---|---|---|---|\n| `t1` | (see world.ts) | x | [S1] |\n| `t2` |  | x | [S1] |\n| `t3` | as above | x | [S1] |\n| `t4` | ... | x | [S1] |\n' +
+      '| `t5` | Seen from the Sun, the bend swings it the way the planet moves. | x | [S1] |\n| `hold` | (none) | x | |\n| `t6` | (no caption: the camera holds) | x | |\n';
+    const cap = probs(T0, md0 + table).filter(p => /the caption cell/.test(p)), got = cap.map(p => /\(`(\w+)`\)/.exec(p)?.[1]);
+    ok(JSON.stringify(got) === JSON.stringify(['t1', 't2', 't3', 't4']), `paperwork rules: caption cells that are empty or point elsewhere are caught, real and exempt ones pass (flagged: ${got.join(', ') || 'none'}; want t1-t4)`);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 
