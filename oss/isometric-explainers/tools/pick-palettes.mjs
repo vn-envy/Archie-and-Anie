@@ -1,5 +1,8 @@
 // node tools/pick-palettes.mjs [<slug>] [--date YYYY-MM-DD] [--ledger file] [--json]
 // node tools/pick-palettes.mjs --check [--ledger file]          verify the ledger's history keeps the rules
+// node tools/pick-palettes.mjs --list                            the eight palettes and the colour ramp each role takes
+//   (a scene names a role: structure, ground, water, air, power, signal; roles on one ramp look alike in that palette,
+//   e.g. in colour-light and colour-dark structure, water and air are all blue: tell them apart by form or a label)
 // Chooses today's two palettes (one for the 16:9 long cut, one for the 9:16 short cut) from palettes.json and the
 // ledger of published days:
 //   1. the two cuts use different palettes;
@@ -80,8 +83,31 @@ export function checkHistory(ledger) {
   return bad;
 }
 
+/** --list: each palette with the ramp each role takes (palettes.json), then which roles share a ramp */
+export function listPalettes() {
+  const roles = PALETTES.roles, P = PALETTES.palettes, rows = [['palette', 'kind', 'mode', ...roles, 'accent', 'label']];
+  for (const n of NAMES) rows.push([n, P[n].kind, P[n].mode, ...roles.map(r => P[n].roles[r]), P[n].accent || '-', P[n].label]);
+  const w = rows[0].map((_, i) => Math.max(...rows.map(r => r[i].length)));
+  const L = [`The ${NAMES.length} palettes (palettes.json). A scene names a role; each palette maps the role to a colour ramp.`, ''];
+  rows.forEach((r, j) => { L.push(r.map((c, i) => i === r.length - 1 ? c : c.padEnd(w[i])).join('  ')); if (!j) L.push(w.map(x => '-'.repeat(x)).join('  ')); });
+  // which roles share a ramp, palettes with the same answer on one line
+  const say = n => {
+    const by = {}; roles.forEach(r => (by[P[n].roles[r]] ||= []).push(r));
+    const shared = Object.entries(by).filter(([, rs]) => rs.length > 1);
+    const s = shared.map(([ramp, rs]) => rs.length === roles.length ? `every role is ${ramp}${ramp === 'mono' ? ' (greys)' : ''}` : `${rs.slice(0, -1).join(', ')} and ${rs.at(-1)} share ${ramp}`).join('; ') || 'no two roles share a ramp';
+    return s + (P[n].accent ? `; ${P[n].accent} takes the lit part, live phenomena, caption and plate rims, hot and go` : '');
+  };
+  const groups = new Map(); NAMES.forEach(n => { const s = say(n); groups.set(s, [...(groups.get(s) || []), n]); });
+  L.push('', 'Roles on one ramp look alike in that palette: tell them apart by form (shape, dashes, rings), a label or the lit state.');
+  for (const [s, ns] of groups) L.push(`  ${ns.join(', ')}: ${s}`);
+  L.push('', 'Pick the two for a day: explainer palettes [<slug>]. See a cut in one: explainer stills <slug> --cut long --palette <name>');
+  return L.join('\n');
+}
+
 if (isMain(import.meta.url)) {
-  const a = args(), L = readLedger(a.ledger);
+  const a = args();
+  if (a.list) { log(listPalettes()); process.exit(0); }
+  const L = readLedger(a.ledger);
   if (a.check) { const bad = checkHistory(L); log(bad.length ? bad.join('\n') : `ledger ok: ${L.days.length} day(s)`); process.exit(bad.length ? 1 : 0); }
   const slug = a._[0] || a.topic, needs = slug ? paletteNeeds(slug) : { needsColour: false };
   const r = pick(L, a.date || today(), { needsColour: needs.needsColour });
