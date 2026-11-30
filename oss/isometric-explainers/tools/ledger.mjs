@@ -1,7 +1,7 @@
 // node tools/ledger.mjs add --run out/<date>-<slug>      record a published day from its run (run.json)
 // node tools/ledger.mjs list                             the published days
 // node tools/ledger.mjs seen "<topic words>"             has a topic like this been done? (the ledger and the examples)
-// The ledger (ledger.json) is the memory of the daily session: date, slug, topic, the palette of
+// The ledger (ledger.json) is the memory of a series: date, slug, topic, the palette of
 // each cut, the sources and the QA version the day shipped with (qaVersion: tools/qa.mjs holds a published topic to it).
 // The palette picker reads it; the topic must never repeat.
 import fs from 'node:fs';

@@ -58,7 +58,7 @@ if (isMain(import.meta.url)) {
   if (!a.to || a.to === true) a.to = path.join(OUT, 'deliver', path.basename(path.resolve(a._[0])));
   try {
     const r = deliver(path.resolve(a._[0]), a.to, { cut: a.cut });
-    log(`deliver: ${r.files.length} files for ${r.meta.slug} ${r.meta.date} in ${r.dest} (send every one with SendUserFile):`);
+    log(`deliver: ${r.files.length} files for ${r.meta.slug} ${r.meta.date} in ${r.dest} (hand every one to the user):`);
     r.files.forEach(f => console.log(f));
   } catch (e) { console.error('deliver FAILED: ' + e.message); process.exit(1); }
 }
