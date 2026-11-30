@@ -8,7 +8,7 @@ import { Cam, place } from './cam';
 import { ramp, Role, State, Tokens } from './palette';
 import { clamp } from './ease';
 
-/** the base stroke width in px (outlines are SW, hairlines thinner) */
+/** the stroke multiplier (1.3): em() multiplies every isogen stroke width by it, so multiply your own raw-SVG widths by it too (2.2 * SW) to match */
 export const SW = 1.3;
 export const DASH = `${(5 * SW).toFixed(1)} ${(4 * SW).toFixed(1)}`;      // 6.5 5.2: ghosts, fields, envelopes, rays
 /** a number rounded to one decimal, as a string, for SVG attributes */
@@ -16,10 +16,10 @@ export const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 export const pt = (p: number[]) => `${f1(p[0])} ${f1(p[1])}`;
 /** an SVG path 'd' through screen points (close to end with Z) */
 export const pth = (pts: number[][], close = false) => pts.length ? 'M' + pts.map(pt).join('L') + (close ? 'Z' : '') : '';
-/** an opacity attribute, empty when op is 1 */
+/** an SVG opacity attribute with its leading space (op clamped to 0..1), or '' when op is undefined or at least .999 */
 export const opAttr = (op?: number) => (op !== undefined && op < .999 ? ` opacity="${clamp(op).toFixed(3)}"` : '');
 
-/** emit world shapes for a role in a state at a camera. o.op group opacity; o.tok token overrides. */
+/** emit isogen shapes (built from world numbers or projected points) for a role in a state at a camera, as an SVG string, painted in array order. o.op group opacity; o.tok token overrides. */
 export function em(shapes: Shape[], c: Cam, role: Role | string = 'structure', state: State | string = 'normal', o: { op?: number; tok?: Tokens } = {}): string {
   if (!shapes.length || (o.op !== undefined && o.op <= .003)) return '';
   let p = ramp(role, state);
@@ -36,7 +36,7 @@ export function path(pts: number[][], stroke: string, w: number, o: PathOpt = {}
   if (pts.length < 2 || (o.op !== undefined && o.op <= .003)) return '';
   return `<path d="${pth(pts, o.close)}" fill="${o.fill || 'none'}"${o.fop !== undefined ? ` fill-opacity="${o.fop.toFixed(3)}"` : ''} stroke="${stroke}" stroke-width="${f1(w)}" stroke-linecap="${o.cap || 'round'}" stroke-linejoin="${o.join || 'round'}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.off !== undefined ? ` stroke-dashoffset="${f1(o.off)}"` : ''}${opAttr(o.op)}/>`;
 }
-/** a screen circle at c, radius r */
+/** a screen circle (an SVG string): centre c and radius r in px, fill a colour; o.stroke, o.w, o.op, o.dash */
 export function circle(c: number[], r: number, fill: string, o: { stroke?: string; w?: number; op?: number; dash?: string } = {}) {
   if (o.op !== undefined && o.op <= .003) return '';
   return `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" fill="${fill}"${o.stroke ? ` stroke="${o.stroke}" stroke-width="${f1(o.w ?? 2)}"` : ''}${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${opAttr(o.op)}/>`;

@@ -1,16 +1,25 @@
-// node tools/new-topic.mjs <slug> "How a heat pump moves *heat*"
+// node tools/new-topic.mjs <slug> "How a heat pump moves *heat*"          (or: explainer new ...)
 // Scaffolds topics/<slug>/ with a working skeleton: world.ts (a stage tile and a placeholder hero, three beats and the
-// hold), long.ts, short.ts, topic.json and a script.md template. It builds and renders at once
-// (node tools/stills.mjs <slug> --cut long --beats); then replace the hero, the beats and the words. The skeleton's
-// cuts are far too short on purpose: tools/timeline.mjs shows how much story is still missing.
+// hold), long.ts, short.ts, topic.json and a script.md template. The slug takes a-z, 0-9 and -; the title has one
+// *payoff* word. The skeleton builds and renders at once; then replace the hero, the beats and the words. It prints
+// the next commands:
+//   explainer timeline <slug>                                           lengths and beat timings: the skeleton's cuts
+//                                                                       are far too short on purpose (the story is missing)
+//   explainer stills <slug> --cut long --palette colour-light --beats   PNGs of every beat: look at them
+//   explainer qa --static <slug>                                        pacing, layout and paperwork, green before make
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, TOPICS, log } from './lib.mjs';
+import { args, TOPICS, KIT, log } from './lib.mjs';
 
 const a = args(), slug = a._[0], title = a._[1];
-if (!slug || !title || !/^[a-z0-9-]+$/.test(slug)) { console.error('usage: node tools/new-topic.mjs <slug: a-z 0-9 -> "<Headline with one *payoff* word>"'); process.exit(2); }
+// a usage error exits 2; through `explainer new` (EXPLAINER_CLI=new; a tool that starts this one hands on its own
+// command's name) bin/explainer.mjs prints the full usage
+const bad = m => { console.error(m + (process.env.EXPLAINER_CLI === 'new' ? '' : '\nusage: node tools/new-topic.mjs <slug> "How a <thing> <verb>s *word*"')); process.exit(2); };
+if (!slug || !title) bad(`new: give a slug and a title in quotes, e.g. explainer new heat-pump "How a heat pump moves *heat*"`);
+if (!/^[a-z0-9-]+$/.test(slug)) bad(`new: slug "${slug}": use a-z, 0-9 and - only (it names the folder and the video files)`);
+if (a._.length > 2) bad(`new: ${a._.length} words where two are expected: put the title in quotes`);
 const dir = path.join(TOPICS, slug);
-if (fs.existsSync(dir)) { console.error(`${dir} exists`); process.exit(1); }
+if (fs.existsSync(dir)) { console.error(`${dir} exists: pick another slug, or delete that folder to start over`); process.exit(1); }
 fs.mkdirSync(dir, { recursive: true });
 const w = (f, s) => fs.writeFileSync(path.join(dir, f), s);
 w('world.ts', `/* ${title.replace(/\*/g, '')}: ONE world, opened in place, and its beat library.
@@ -131,4 +140,8 @@ The beats it keeps, in order, with their \`short\` captions.
 
 - **[S1]** ...
 `);
-log(`created ${dir}\n  next: node tools/timeline.mjs ${slug}   and   node tools/stills.mjs ${slug} --cut long --beats`);
+const next = [[`explainer timeline ${slug}`, 'lengths and beat timings (far too short until the story is written)'],
+  [`explainer stills ${slug} --cut long --palette colour-light --beats`, 'PNGs of every beat: look at them'],
+  [`explainer qa --static ${slug}`, 'pacing, layout and paperwork: green before explainer make']];
+const w0 = Math.max(...next.map(n => n[0].length));
+log(`created ${dir} (world.ts, long.ts, short.ts, topic.json, script.md)\nnext (explainer is node bin/explainer.mjs, run in ${KIT}):\n` + next.map(([c, d]) => `  ${c.padEnd(w0)}   ${d}`).join('\n'));

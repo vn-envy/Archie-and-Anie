@@ -14,8 +14,9 @@ node bin/explainer.mjs doctor
 
 ```
 npx tsc -p . --noEmit                       # the kit and every example type-check
-node bin/explainer.mjs selftest --quick     # type-check, paperwork and static QA of every example, about 90 s
-node tools/apidoc.mjs                       # if you changed the kit's exports: regenerates docs/api.md
+node bin/explainer.mjs selftest --quick     # type-check, paperwork and static QA of every example and every
+                                            # unpublished topic in topics/, about 1.5-2.5 minutes
+node tools/apidoc.mjs                       # if you changed the kit's exports or doc comments: rewrites docs/api.md
 ```
 
 `node bin/explainer.mjs selftest` (without `--quick`) also checks the layout in all eight palettes. When you change
@@ -32,6 +33,7 @@ rendering, sound or encoding, also make one example end to end: `node bin/explai
 - **New example topics** follow `SKILL.md` in full: three sources, a script with a source per claim, both cuts QA
   green. Keep them free of brands, real people and disputed claims.
 - **Keep docs in step.** If you change a command or a rule, update `SKILL.md`, the relevant page in `docs/`, and
-  `AGENTS.md` if it is affected.
+  `AGENTS.md` if it is affected. A doc comment in `kit/src` becomes a line of `docs/api.md` (its first sentence): check
+  it against the code, then run `node tools/apidoc.mjs`.
 
 By contributing you agree that your contribution is licensed under the MIT licence of this repository.

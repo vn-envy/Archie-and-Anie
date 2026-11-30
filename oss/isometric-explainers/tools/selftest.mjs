@@ -11,18 +11,25 @@
 //     blank (a real render through Chromium, so a palette that breaks drawing fails here);
 //   - the X trim (cut x, the short minus its xDrop beats): the full static QA;
 //   - the long cut clearly slower than the short (seconds per character >= 1.15x);
+// then the pre-render gate's own parts: the every-frame QA (qa.mjs everyFrameQA) on four seconds of the first example
+// (its report, the progress line it leaves out of a frame's key); a fresh `explainer new` scaffold in a scratch home
+// (the paperwork rules name every piece of its text; a chip its world draws with no scheduled event is measured as the
+// full QA measures it); the frozen-stretch rule on made-up frame keys; and the paperwork rules on a copy of an
+// example's topic.json and script.md with placeholders, example-domain URLs and caption cells that point elsewhere put
+// in, and real captions that only start like a pointer, which must pass (the v3 rules HELD for a day published under v2);
 // a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion, tools/qa.mjs): a
 // check added since is printed as HELD, not failed;
 // plus the palette picker over 60 simulated days against its rules and the ledger. --voice runs only the narration step
 // against the local MOCK Sarvam server (tools/voice-selftest.mjs; it needs the voice test topic in topics/).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, windowsFor } from './lib.mjs';
+import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, writeJSON, log, today, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, layoutQA, crossQA, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
+import { staticQA, layoutQA, crossQA, everyFrameQA, paperworkQA, frozenRuns, PROGRESS_RE, FROZEN_SECS, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
-import { topicProblems } from './rules.mjs';
+import { topicProblems, placeholderProblems } from './rules.mjs';
 import { readStamp } from './sync.mjs';
 import { voiceSelftest } from './voice-selftest.mjs';
 
@@ -55,15 +62,16 @@ for (const tp of topics) {
   const b0 = Date.now();
   const r = await buildScene(tp.slug).then(x => x, e => ({ error: e.message }));
   if (!ok(!r.error, `${tp.slug}: builds (${r.kb || 0} KB)${r.error ? ' ' + r.error : ''}`)) continue;
-  // the paperwork: >= 3 real sources, the trend (daily topics), real post copy, imports from the kit only
-  const paper = topicProblems(tp.dir);
-  ok(!paper.length, `${tp.slug}: topic paperwork (sources, trend, post copy, kit-only imports)${paper.length ? ': ' + paper.join('; ') : ''}`);
   // a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion): checks added
   // since run and are printed as HELD, never failed; its published MP4s are not re-rendered to pass them
   const pub = publishedDay(tp.slug, ledger), old = pub && pub.qaVersion < QA_VERSION;
   const hold = R => (old ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
   if (old) log(`     ${tp.slug}: published ${pub.date} under QA v${pub.qaVersion} (current v${QA_VERSION}): newer checks are HELD, not failed`);
-  let heldN = 0;
+  // the paperwork: >= 3 real sources, the trend (daily topics), real post copy, imports from the kit only, and (QA v3)
+  // no placeholder or pointer left in topic.json, script.md or world.ts
+  const paper = hold(paperworkQA(tp.slug, tp.dir));
+  let heldN = paper.held.length;
+  ok(!paper.failures.length, `${tp.slug}: topic paperwork (sources, trend, post copy, kit-only imports, no placeholder left)${paper.failures.length ? ': ' + paper.failures.map(f => f.detail).join('; ') : ''}`);
   const browser = await chromium(), cutInfo = {};
   try {
     for (const cut of ['long', 'short']) {
@@ -100,6 +108,98 @@ for (const tp of topics) {
   } finally { await browser.close(); }
   if (heldN) log(`WARN ${tp.slug}: ${heldN} check(s) newer than its QA v${pub.qaVersion} HELD (published ${pub.date}; a new render of it must pass them)`);
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
+}
+
+// the every-frame QA (the pre-render gate make runs on whole cuts): four seconds of the first example's long cut, every
+// frame; its key leaves out the fill width of the header's progress line, which must still be the one track-and-fill
+// pair PROGRESS_RE finds (a 4 px bar the world draws is not taken for it)
+const ex = topics.find(t => t.kind === 'examples');
+if (ex) {
+  const browser = await chromium();
+  try {
+    const [p, info] = await openPage(browser, ex.slug, 'long', 'colour-light'), mid = Math.round(info.duration * 15) / 30;
+    const R = await everyFrameQA(p, info, 'long', { from: mid, to: mid + 4 }), ids = R.checks.map(c => c.id);
+    const want = ['safe-area', 'overlap', 'contrast', 'mark-contrast', 'leader-crosses-text', 'item-during-action', 'reading-time-measured', 'frozen-stretches-approx'];
+    ok(R.frames === 120 && want.every(k => ids.includes(k)) && !p._errors.length, `every-frame QA: ${ex.slug} long ${mid.toFixed(2)}-${(mid + 4).toFixed(2)} s, ${R.frames} frames in ${R.seconds.toFixed(1)} s, ${R.checks.length} checks (${R.failures.map(f => f.id).join(', ') || 'none failed'})${p._errors.length ? '; page errors ' + p._errors.join(' | ') : ''}`);
+    const svg = await p.evaluate(t => window.frameSVG(t), mid), bars = svg.match(PROGRESS_RE) || [];
+    const gauge = '<rect x="40" y="60" width="12" height="4" rx="2" fill="#336699" opacity="1"/><rect x="40" y="70" width="30" height="4" rx="2" fill="#336699"/>', gb = gauge.match(PROGRESS_RE) || [];
+    ok(bars.length === 1 && !gb.length, `every-frame QA: a story frame has the header's progress line where PROGRESS_RE looks for it (${bars.length} of 1 track-and-fill pair; if the kit's header changed, update PROGRESS_RE in tools/qa.mjs), and a 4 px bar the world draws is not taken for it (${gb.length})`);
+    await p.close();
+  } finally { await browser.close(); }
+}
+// a topic as `explainer new` scaffolds it, in a scratch EXPLAINER_HOME: the paperwork rules name every piece of the
+// scaffold's text (so SCAFFOLD_CAPTIONS, SCAFFOLD_LABELS and scriptScaffold in rules.mjs keep step with new-topic.mjs);
+// then, with a chip the world draws for one second (a text with no scheduled event), the every-frame QA measures it as
+// the full QA does (frames.json keeps no words): its 8 px text is caught, and no reading time is asked of it
+{
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'explainer-new-')), slug = 'selftest-scaffold', env = { ...process.env, EXPLAINER_HOME: home };
+  try {
+    const nt = spawnSync(process.execPath, [path.join(KIT, 'tools', 'new-topic.mjs'), slug, 'How a test rig *turns*'], { encoding: 'utf8', env });
+    const dir = path.join(home, 'topics', slug), Q = nt.status === 0 ? placeholderProblems(dir) : [];
+    const w = Q.find(p => /^world\.ts still has the scaffold's/.test(p)) || '', s = Q.find(p => /^script\.md still has the scaffold's/.test(p)) || '';
+    const miss = [[/\b3 captions\b/.test(w), 'its 3 captions'], ...['"THE PART"', '"16 m"', '"1 → 2"'].map(x => [w.includes(x), x]), ...['what is trending', '"..." table cells', '[S1] ...', 'The beats it keeps'].map(x => [s.includes(x), x])].filter(([y]) => !y).map(([, x]) => x);
+    ok(nt.status === 0 && !miss.length, `paperwork rules: a fresh \`explainer new\` scaffold has every piece of its text named${nt.status ? ': new-topic.mjs failed: ' + (nt.stderr || nt.stdout).slice(0, 300) : miss.length ? '; not named (match SCAFFOLD_CAPTIONS, SCAFFOLD_LABELS and scriptScaffold in tools/rules.mjs to tools/new-topic.mjs): ' + miss.join(', ') : ''}`);
+    const wf = path.join(dir, 'world.ts'), ws = nt.status === 0 ? fs.readFileSync(wf, 'utf8') : '', i = ws.indexOf('  return s;\n}');
+    if (ok(i > 0, 'every-frame QA: the scaffold\'s draw() takes a chip the world draws')) {
+      fs.writeFileSync(wf, ws.slice(0, i) + "  if (t > 15 && t < 16) s += K.chip(300, 850, 'MOTOR ON', K.accent('structure'), { id: 'blip', kind: 'chip', size: 8 });\n" + ws.slice(i));
+      const q = spawnSync(process.execPath, [path.join(KIT, 'tools', 'qa.mjs'), '--static', slug, '--cut', 'long', '--every-frame'], { encoding: 'utf8', env }), out = q.stdout || '';
+      const ef = out.indexOf('every frame (') >= 0 ? out.slice(out.indexOf('every frame (')) : '', line = id => (new RegExp(`^\\s*(ok  |FAIL) ${id}: .*$`, 'm').exec(ef) || [''])[0].trim();
+      const rt = line('reading-time-measured'), ms = line('min-size');
+      ok(/^ok/.test(rt) && /^FAIL.*\bblip\b/.test(ms), `every-frame QA: a text with no scheduled event (a chip the world draws for 1 s, its text 8 px) is seen (${ms.slice(0, 80) || 'no min-size line'}) and measured as the full QA measures it, with no reading time asked (${rt || 'no every-frame report: ' + (q.stderr || out).slice(-300)})`);
+    }
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+}
+// the frozen-stretch rule: a frame repeated for FROZEN_SECS or more is flagged, from its first frame to the first that
+// differs; a frame short of it is not; inside a hold (+- 0.5 s) it is deliberate
+{
+  const fz = (keys, holds = []) => frozenRuns(keys, 30, { duration: keys.length / 30, holds }), moving = (n, p) => Array.from({ length: n }, (_, i) => p + i);
+  const six = [...moving(30, 'a'), ...Array(FROZEN_SECS * 30 + 1).fill('still'), ...moving(30, 'b')], under = [...moving(30, 'a'), ...Array(FROZEN_SECS * 30).fill('still'), ...moving(30, 'b')];
+  const r6 = fz(six), ru = fz(under), rh = fz(six, [[.6, 7.6]]);
+  ok(r6.length === 1 && Math.abs(r6[0][0] - 1) < 1e-9 && Math.abs(r6[0][1] - (1 + (FROZEN_SECS * 30 + 1) / 30)) < 1e-9 && !ru.length && !rh.length, `frozen-stretches-approx: a frame repeated ${FROZEN_SECS} s is flagged (${JSON.stringify(r6.map(x => x.map(v => +v.toFixed(2))))}), ${(FROZEN_SECS - 1 / 30).toFixed(2)} s is not (${ru.length}), and inside a hold it is deliberate (${rh.length})`);
+}
+// the paperwork rules: a real topic passes; placeholders, example-domain and local URLs, and caption cells that point
+// elsewhere are caught, and ordinary captions that only start like a pointer are not (a copy of the first example's
+// topic.json and script.md; a world.ts only where a case writes one, with no imports)
+if (ex) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'explainer-rules-'));
+  try {
+    const T0 = readJSON(path.join(ex.dir, 'topic.json')), md0 = fs.readFileSync(path.join(ex.dir, 'script.md'), 'utf8');
+    const probs = (T, md = md0, ws = null) => {
+      writeJSON(path.join(tmp, 'topic.json'), T); fs.writeFileSync(path.join(tmp, 'script.md'), md);
+      if (ws === null) fs.rmSync(path.join(tmp, 'world.ts'), { force: true }); else fs.writeFileSync(path.join(tmp, 'world.ts'), ws);
+      return topicProblems(tmp);
+    };
+    const base = probs(T0);
+    ok(!base.length, `paperwork rules: ${ex.slug}'s topic.json and script.md pass${base.length ? ': ' + base.join('; ') : ''}`);
+    const src = (k, v) => { const T = structuredClone(T0); T.sources[0][k] = v; return probs(T); };
+    const cases = [['title', 'PlaceHolder: the main source'], ['url', 'https://www.nasa.gov/placeholder-page'], ['url', 'https://example.com/report'], ['url', 'https://data.example.org/x'],
+      ['url', 'https://example.net'], ['url', 'http://dev.localhost/notes'], ['url', 'http://localhost:8080/notes'], ['url', 'http://192.168.1.20/paper.pdf'], ['url', 'http://[::1]/x']];
+    const missed = cases.filter(([k, v]) => !src(k, v).some(p => /^source 1: (the (title|url) (is a placeholder|points at no real source)|its url is not a real)/.test(p))).map(([k, v]) => `${k} ${v}`);
+    ok(!missed.length, `paperwork rules: ${cases.length} placeholder or no-real-source source entries caught${missed.length ? '; missed: ' + missed.join(', ') : ''}`);
+    // caption cells: flagged when empty, a placeholder or only a pointer, in every Caption column, with or without outer
+    // pipes; must pass: real captions that start like a pointer, a wrapped sentence, the hold row, a captionless row;
+    // a "..." cell is named once, with the scaffold's placeholders (and its line)
+    const flag = ['(see world.ts)', '', 'as above', 'see `site`', '(tbc)', 'TODO: write it', 'Same as the long cut.'];
+    const pass = ['Seen from the Sun, the bend swings it the way the planet moves.', 'See the lid trap the smog.', 'See how the blades turn.', 'Unchanged for a billion years.', 'As on Earth, so on Mars.', 'Same as before: the wheel turns.',
+      'Idem: the pump repeats the cycle.', 'Cf. the heart: two pumps in one.', '(The rotor turns once every four seconds.)', 'A todo list for the robot arm.', 'The placeholder bit holds the slot until data arrives.'];
+    const table = '\n| Beat | Caption | On screen | Sources |\n|---|---|---|---|\n' + flag.map((c, i) => `| \`f${i}\` | ${c} | x | [S1] |\n`).join('') + pass.map((c, i) => `| \`p${i}\` | ${c} | x | [S1] |\n`).join('') +
+      '| `hold` | (none) | x | |\n| `c0` | (no caption: the camera holds) | x | |\n| `d0` | ... | x | [S1] |\n' +
+      '\n| Beat | Caption (long) | Caption (short) |\n|---|---|---|\n| `f7` | The wheel turns once a second. | (see world.ts) |\n\nBeat | Caption | Sources\n---|---|---\n`f8` | as below | [S1]\n';
+    const P2 = probs(T0, md0 + table), got = P2.filter(p => /the caption cell/.test(p)).map(p => /\(`([\w-]+)`\)/.exec(p)?.[1]), want = [...flag.map((_, i) => 'f' + i), 'f7', 'f8'];
+    const dots = P2.some(p => /scaffold's placeholders \("\.\.\." table cells \(line \d+\)\)/.test(p));
+    ok(JSON.stringify(got) === JSON.stringify(want) && dots, `paperwork rules: caption cells that are empty, a placeholder or only a pointer are caught (every Caption column, tables with or without outer pipes); ${pass.length} real captions that start like a pointer, the hold row and a captionless row pass; a "..." cell is named once (flagged: ${got.join(', ') || 'none'}; want ${want.join(', ')}${dots ? '' : '; the "..." cell was not named with the scaffold\'s placeholders'})`);
+    // on-screen text and the post copy: a placeholder and the scaffold's size label are caught; the word in a real
+    // sentence and a topic's own "16 m" label pass
+    const T1 = structuredClone(T0), T2 = structuredClone(T0); T1.post.lines = ['A todo list for the robot arm.']; T2.post.hook = 'TODO: the hook';
+    const P3 = probs(T1, md0, "const a = { text: 'A todo list for the robot arm.' }, b = { short: 'The placeholder bit holds the slot.' }, c = { text: 'TBD' }, d = { id: 'len', text: '16 m' }, e = { id: 'size', text: '16 m' };\n"), P4 = probs(T2);
+    const okW = P3.some(p => /^world\.ts: 1 on-screen text\(s\) still a placeholder \("TBD"\)/.test(p)) && P3.some(p => /scaffold's on-screen text \(the size label "16 m"\)/.test(p)) && !P3.some(p => /post block/.test(p)) && P4.some(p => /post block still has a placeholder \("TODO: the hook"\)/.test(p));
+    ok(okW, `paperwork rules: a placeholder on screen ("TBD") or in the post copy ("TODO: the hook") and the scaffold's "16 m" size label are caught; "a todo list" in a real line and a topic's own "16 m" label pass${okW ? '' : ': ' + [...P3, ...P4].join('; ')}`);
+    // QA versions: a day published under v2 is held to the v1 paperwork (two sources fail) but not to the v3 rules
+    // (a pointer caption cell is HELD)
+    const T3 = structuredClone(T0); T3.sources = T3.sources.slice(0, 2); probs(T3, md0 + '\n| Beat | Caption |\n|---|---|\n| `x` | (see world.ts) |\n');
+    const HP = paperworkQA(ex.slug, tmp).holdTo(2, 'test'), hf = HP.failures.map(f => f.id).join(), hh = HP.held.map(f => f.id).join();
+    ok(hf === 'paperwork' && hh === 'paperwork-placeholders', `QA versions: the paperwork of a day published under v2 fails a v1 rule (failed: ${hf || 'none'}) and holds the v3 ones (held: ${hh || 'none'})`);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 

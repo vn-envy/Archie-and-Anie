@@ -11,7 +11,8 @@ lands upright, how a warm layer of air traps smog, how a monarch butterfly navig
 Reddit (r/all top this week, r/science, r/space, r/explainlikeimfive), X and TikTok trends, Google Trends. Note what is
 discussed, where and when. The coverage you cite must be dated within the 7 days before you publish; a story that
 started earlier counts only if it is still being covered. Then turn the story into the mechanism behind it. Record the
-trend in `topic.json`:
+trend in `topic.json`. The block is required only for a day of a series (`"kind": "daily"`): the paperwork check then
+wants `what` (a sentence), at least one `where` and `seen`. For any other topic it is optional.
 
 ```json
 "trend": {
@@ -65,12 +66,18 @@ Then the long cut as a table, chapter by chapter, beat by beat:
 - **Numbers:** round honestly ("about 30 km/s"); show the arithmetic of any derived number in a "Numbers" section.
 - **Also write:** what the video corrects (common misconceptions), what it simplifies on purpose (not to scale, a flat
   path, a generic machine), what it leaves out on purpose, and the sources with their quotes.
-- **The short cut** is a selection: the hook and the 4-6 most important ideas, each with an optional tighter `short:`
-  caption. No new claims in the short.
+- **The short cut** is a selection: the hook and the most important beats, 8-10 in all, each with an optional tighter
+  `short:` caption. No new claims in the short.
+- **No placeholders left.** `explainer new` writes a `script.md` with placeholders (the `Why now: (what is trending`
+  line, `...` table cells, the `**[S1]** ...` source line). The paperwork line of `explainer qa --static <slug>` fails
+  until you replace them, for every topic. A topic with no trend may delete the why-now line instead.
 
-Budget the words: the long cut holds about 10-12 story beats (a beat of 15-25 words with two or three labels takes 17-25
-seconds), 5-7 chapter cards of about 5 seconds, and a recap of 3-4 lines. A short of 2:00-2:50 is about 8 beats. If a cut
-runs long, drop a beat or tighten its words: the kit never speeds a cut up.
+Budget the words: the long cut needs about **10-12 story beats** in 4-6 chapters, a chapter card of about 5 seconds
+between chapters, and a recap of 3-4 lines to reach 4:40 (a beat of 15-25 words with two or three labels takes about
+15-20 seconds, more with a reveal or a hand-off). A short of 2:00-2:50 needs about **8-10 beats**. Fewer fail the
+`duration` check: under its floor the kit pads each beat by at most 2 s. If a cut runs long, drop a beat or tighten
+its words: the kit never speeds a cut up. A topic whose length the person you work for has decided differently
+records it in `topic.json` `windows`, with who decided, when and why (`docs/building-a-world.md`).
 
 ## Fact-checking before you render
 

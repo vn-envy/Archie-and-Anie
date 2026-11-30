@@ -30,11 +30,15 @@ deliver again. If you edit `post.md` by hand instead, it is never overwritten: `
 }
 ```
 
-Rules the tool checks: a YouTube title under 70 characters; a Shorts title of at most 100; 3-5 hashtags; at least 3
-chapters, the first at 0:00, each at least 10 s; the X post within 280 characters; the brand's sign-off (`brand.json`
-`signOff`) on every channel when one is set; nothing that looks like a URL, a domain or an @handle anywhere. Optional
-fields: `disclaimer` and `disclaimerShort` (a not-affiliated line for a topic that names a brand), `pinned` (a suggested
-pinned comment), `notes` (for the person posting), `youtubeTitleAlt`.
+The scaffold (`explainer new`) writes `youtubeTitle`, `hook`, `lines`, `hashtags` and `tags`; replace its placeholder
+hook and lines. `tags` fill the YouTube tags line; `shortsTitle` defaults to the topic's name; `hashtagsX` (one or
+two) replace the hashtags in the X post; `sourcesLine` names the sources by publisher in place of every source title.
+
+Rules the tool checks: a YouTube title under 70 characters; a Shorts title of at most 100; a real hook and 1-3 real
+lines (not the scaffold's); 3-5 hashtags; at least 3 chapters, the first at 0:00, each at least 10 s; the X post within
+280 characters; the brand's sign-off (`brand.json` `signOff`) on every channel when one is set; nothing that looks like
+a URL, a domain or an @handle anywhere. Optional fields: `disclaimer` and `disclaimerShort` (a not-affiliated line for
+a topic that names a brand), `pinned` (a suggested pinned comment), `notes` (for the person posting), `youtubeTitleAlt`.
 
 `post-copy.md` ends with a line **"Notes for the poster: NEVER PASTE anything below this line"**: which file goes on X,
 and your notes. Copy only the channel sections above it.

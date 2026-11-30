@@ -9,6 +9,8 @@
 // Makes a day's two videos end to end, into out/<date>-<slug>/ (gitignored):
 //   1 build       the topic + kit -> one page
 //   2 static QA   both timelines (pacing, safe areas, contrast, camera settle) - stops here on failure unless --force
+//     every frame then the full QA's frame checks on every frame of each cut, in its palette, straight from the page
+//                 (qa.mjs everyFrameQA: no screenshots; about 10-45 s a long cut) - stops here on failure unless --force
 //   3 frames      the long cut (16:9) and the short cut (9:16), then the X trim if the short cut is over 2:20
 //   4 mix         synthesized cues + music bed per cut, -14 LUFS
 //   5 encode      the platform MP4s: <slug>-youtube-16x9.mp4, <slug>-vertical-9x16.mp4 (+ <slug>-x-9x16.mp4)
@@ -23,7 +25,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, KIT, windowsFor, paletteNeeds, COLOUR_PALETTES, isMain, preflight } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, runQA, crossQA, QA_VERSION, publishedDay } from './qa.mjs';
+import { staticQA, everyFrameQA, runQA, crossQA, QA_VERSION, publishedDay } from './qa.mjs';
 import { renderCut } from './frames.mjs';
 import { mixCut } from './mix.mjs';
 import { encodeCut } from './encode.mjs';
@@ -52,9 +54,10 @@ export async function make(slug, o) {
   // a new render is held to today's QA (QA_VERSION), a published topic's too: its published files stand as they shipped
   const pub = publishedDay(slug);
   if (pub && !lang) log(`[make] ! ${slug} was published on ${pub.date} (QA v${pub.qaVersion}); this is a NEW render, held to QA v${QA_VERSION}, and never replaces the published files or the ledger day`);
-  // the paperwork first (sources, trend, post copy, imports): a video without its sources is not deliverable
+  // the paperwork first (sources, trend, post copy, imports, and no placeholder left: every rule of the current QA
+  // version, a published topic's re-render too): a video without its sources is not deliverable
   const paper = topicProblems(sceneDir(slug));
-  if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
+  if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md / world.ts not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
   const step = async (name, fn) => { const s = Date.now(); log(`[make] ${name}`); const r = await fn(); T[name] = +((Date.now() - s) / 1000).toFixed(1); return r; };
   const built = await step('build', () => buildScene(slug));
   const page = crypto.createHash('sha1').update(fs.readFileSync(built.html)).digest('hex');
@@ -88,6 +91,21 @@ export async function make(slug, o) {
       }
     } finally { await b.close(); }
     if (fails.length && !o.force) throw new Error(`static QA failed (${fails.join(', ')}): fix the topic, or pass --force to render anyway`);
+  });
+  // every frame, before rendering: the frame checks the full QA runs on the rendered frames, here on every frame of each
+  // cut that will be rendered, in its palette, straight from the page: a problem that lasts a fraction of a second (a
+  // leader across a label, a mark under 3:1) stops the run now, not after the render
+  await step('every-frame-qa', async () => {
+    const b = await chromium(), s0 = Date.now(); let fails = []; const took = [];
+    try {
+      for (const cut of Object.keys(infos)) {
+        const [p, info] = await openPage(b, slug, cut, cut === 'long' ? pal.long : pal.short, vo(cut));
+        const R = await everyFrameQA(p, info, cut); log(R.text()); took.push(`${cut} ${R.frames} frames in ${R.seconds.toFixed(0)} s`);
+        fails = fails.concat(R.failures.map(f => `${cut}: ${f.id}`)); await p.close();
+      }
+    } finally { await b.close(); }
+    log(`[make] every-frame QA: ${took.join(', ')}; ${((Date.now() - s0) / 1000).toFixed(0)} s in all`);
+    if (fails.length && !o.force) throw new Error(`every-frame QA failed (${fails.join(', ')}): fix the topic (explainer stills at the times above shows each), or pass --force to render anyway`);
   });
   const all = Object.keys(infos), files = {}, durations = {}, loud = {};
   // --reuse: keep a cut's rendered picture when the page (kit + topic) and its timeline (times, texts, palette) are exactly

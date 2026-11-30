@@ -1,7 +1,11 @@
 /* Isometric geometry. The generator (vendor/isogen.js, loaded unmodified before this bundle) gives the projection
  * P(u,v,w) = ((u-v)cos30, (u+v)/2 - w), the shape constructors and emit(). This file binds those globals and adds the
  * primitives P1-P9 and N1-N4 (oriented boxes, cylinders on any axis, frustums, ghosts, lofted blades). Every point is authored in world (u, v, w);
- * nothing is ever rotated in screen space. Depth for painter's order is u + v + w (the eye looks along -(1,1,1)). */
+ * nothing is ever rotated in screen space. Depth for painter's order is u + v + w (the eye looks along -(1,1,1)).
+ * Two kinds of input: box, cyl, prism, onU/onV/onW, plateU/plateW and the primitives below (cylAxis, extrude, lathe,
+ * boxQ, frustum, plate3, tube, loft, stage) take world numbers; the raw isogen shapes poly, line, dot, circ and ring
+ * take points ALREADY PROJECTED with P or proj (the isometric plane, still in world units, not pixels):
+ * poly(pts.map(proj), ...). em() (svg.ts) maps both to screen pixels at a camera. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type V3 = [number, number, number];
 export type V2 = [number, number];
@@ -10,18 +14,22 @@ export type Tones = { top?: string; left?: string; right?: string };
 
 const g: any = globalThis as any;
 if (typeof g.P !== 'function') throw new Error('isogen.js must load before the explainer bundle');
+/** the isometric projection of world (u, v, w): [(u - v) cos 30, (u + v) / 2 - w] (+u goes right and down on screen, +v left and down, +w up) */
 export const P: (u: number, v: number, w?: number) => V2 = g.P;
-/** a flat polygon through world points (u, v, w) */
+/** a filled polygon through points already projected with P / proj (pts.map(K.proj)), not world points; fill and stroke are token names (default 'face' and 'stroke', stroke null for none), w the width before SW (default 1.7) */
 export const poly: (pts: number[][], fill?: string, stroke?: string | null, w?: number, o?: any) => Shape = g.poly;
-/** a world polyline */
+/** a polyline through points already projected with P / proj, not world points; stroke is a token name (default 'detail'), w the width before SW (default 2.2) */
 export const line: (pts: number[][], stroke?: string, w?: number, o?: any) => Shape = g.line;
+/** a filled circle at a projected point p, radius r in world units (scaled by the camera's k) */
 export const dot: (p: number[], r: number, fill?: string, o?: any) => Shape = g.dot;
+/** a circle at a projected point p, radius r in world units (fill default 'none', stroke default 'detail') */
 export const circ: (p: number[], r: number, fill?: string, stroke?: string, w?: number, o?: any) => Shape = g.circ;
+/** a flat horizontal ring (w = const) of radius r in world units around a projected centre p, drawn as an ellipse */
 export const ring: (p: number[], r: number, stroke?: string, w?: number, o?: any) => Shape = g.ring;
 export const G: (cls: string, ch: Shape[], o?: any) => Shape = g.G;
-/** an upright cylinder: base centre (u, v, w0), radius r, height h */
+/** an upright cylinder (axis along +w) in world numbers: base centre (u, v, w0), radius r, height h; side tone 'mid', top 'face' (o.side, o.face override) */
 export const cyl: (u: number, v: number, w0: number, r: number, h: number, o?: any) => Shape = g.cyl;
-/** an axis-aligned box: corner (u0, v0, w0), size du x dv x dw (o: tones, stroke) */
+/** an axis-aligned box in world numbers: low corner (u0, v0, w0), positive size du x dv x dw; returns its three visible faces, the +v side ('mid', o.left), the +u side ('shade', o.right) and the top ('face', o.top); o.stroke, o.w */
 export const box: (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, o?: any) => Shape[] = g.box;
 export const boxT: (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, tf: any, o?: any) => Shape[] = g.boxT;
 export const clipBox: (...a: any[]) => Shape[] = g.clipBox;
@@ -52,8 +60,10 @@ export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[
 export const len3 = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: V3): V3 => { const m = len3(a) || 1; return [a[0] / m, a[1] / m, a[2] / m]; };
 export const lerp3 = (a: V3, b: V3, s: number): V3 => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
+/** P for a world point [u, v, w]: the projected point poly, line, dot, circ and ring take (for a screen pixel use scr) */
 export const proj = (q: V3): V2 => P(q[0], q[1], q[2]);
 export const mean = (ps: V3[]): V3 => mul(ps.reduce(add, [0, 0, 0] as V3), 1 / ps.length);
+/** painter's depth u + v + w: a larger value is nearer the eye, so draw the smallest first */
 export const depth = (q: V3) => q[0] + q[1] + q[2];
 /** rotate v about unit axis a by ang (rad), Rodrigues */
 export function rotAxis(v: V3, a: V3, ang: number): V3 {
@@ -63,6 +73,7 @@ export function rotAxis(v: V3, a: V3, ang: number): V3 {
 export const U: V3 = [1, 0, 0], Vv: V3 = [0, 1, 0], Wz: V3 = [0, 0, 1];
 
 /* ---------- P1 tone quantiser: +w face, +v mid, +u shade ---------- */
+/** the tone token of a visible face from its outward normal n: mostly +w is 'face' (t.top), mostly +v 'mid' (t.left), mostly +u 'shade' (t.right) */
 export function tone(n: V3, t: Tones = {}) {
   const [u, v, w] = n;
   if (w >= u - 1e-6 && w >= v - 1e-6) return t.top || 'face';
@@ -84,7 +95,7 @@ export function basis(axis: V3): [V3, V3] {
 }
 /* curves are sampled by screen length (about 9 px a segment at the current camera scale), never fewer than 36 */
 let LODK = 1;
-/** set the curve detail to the camera zoom (call setLOD(c.k) before building curved shapes at camera c) */
+/** set the curve detail to the camera zoom: ringPts and visibleArc (and cylAxis, frustum, ellipseW, built on them) then sample about 9 px a segment; call setLOD(c.k) in draw() before building curved shapes at camera c */
 export const setLOD = (k: number) => { LODK = k; };
 export const nFor = (r: number) => Math.max(36, Math.min(220, Math.ceil(2 * Math.PI * Math.abs(r) * LODK / 9)));
 export const ringPts = (c: V3, axis: V3, r: number, n?: number): V3[] => {

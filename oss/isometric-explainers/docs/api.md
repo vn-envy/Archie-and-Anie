@@ -10,18 +10,18 @@ The functions a world uses most, by job. Each links to its module table below.
 
 **Camera and placing**
 
-- [`cam`](#cam) a camera: zoom k (screen px per world unit), world focus f, drawn at screen point (sx, sy)
+- [`cam`](#cam) a camera: zoom k (screen px per world unit) and the world point f that it draws at screen point (sx, sy)
 - [`camAt`](#cam) a camera whose focus sits at a fraction of the frame: camAt(k, focus, .4, .55)
 - [`camLerp`](#cam) glide: zoom interpolates in log space, the focus glides in world space, the screen anchor in screen space
 - [`scr`](#cam) the screen point of world point q seen by camera c (label anchors, leaders, caption anchors)
 - [`A`](#frame) pick a value by aspect: A(horizontal, vertical)
-- [`FR`](#frame) the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16)
-- [`setLOD`](#iso) set the curve detail to the camera zoom (call setLOD(c.k) before building curved shapes at camera c)
+- [`FR`](#frame) the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16); setAspect changes it when a cut loads, so read it at draw time
+- [`setLOD`](#iso) set the curve detail to the camera zoom: ringPts and visibleArc (and cylAxis, frustum, ellipseW, built on them) then sample about 9 px a segment; call setLOD(c.k) in draw() before building curved shapes at camera c
 
 **Shapes in the world (metres or schematic units)**
 
-- [`box`](#iso) an axis-aligned box: corner (u0, v0, w0), size du x dv x dw (o: tones, stroke)
-- [`cyl`](#iso) an upright cylinder: base centre (u, v, w0), radius r, height h
+- [`box`](#iso) an axis-aligned box in world numbers: low corner (u0, v0, w0), positive size du x dv x dw; returns its three visible faces, the +v side ('mid', o.left), the +u side ('shade', o.right) and the top ('face', o.top); o.stroke, o.w
+- [`cyl`](#iso) an upright cylinder (axis along +w) in world numbers: base centre (u, v, w0), radius r, height h; side tone 'mid', top 'face' (o.side, o.face override)
 - [`cylAxis`](#iso) P2 cylinder along any axis: side = hull of both end rings, the cap facing the eye on top
 - [`frustum`](#iso) N2 frustum / stepped tower: convex hull of horizontal rings [[h, r], ...] plus the top cap
 - [`plate3`](#iso) P7 thin plate in any plane: back copy offset along the hidden side in `back`, front in `fill`
@@ -29,15 +29,15 @@ The functions a world uses most, by job. Each links to its module table below.
 - [`loft`](#iso) N4 lofted, twisted thin plate (blades, vanes, wings).
 - [`stage`](#iso) the stage tile: a terrain slab S x S x T whose two visible sides are section faces, with up to 3 strata lines
 - [`ghost`](#iso) N3 ghost state: fill none, shade stroke, dashed.
-- [`poly`](#iso) a flat polygon through world points (u, v, w)
-- [`line`](#iso) a world polyline
+- [`poly`](#iso) a filled polygon through points already projected with P / proj (pts.map(K.proj)), not world points; fill and stroke are token names (default 'face' and 'stroke', stroke null for none), w the width before SW (default 1.7)
+- [`line`](#iso) a polyline through points already projected with P / proj, not world points; stroke is a token name (default 'detail'), w the width before SW (default 2.2)
 
 **Drawing at a camera**
 
-- [`em`](#svg) emit world shapes for a role in a state at a camera.
-- [`place`](#cam) project world shapes through camera c (em() calls this; use it for shapes you draw yourself)
+- [`em`](#svg) emit isogen shapes (built from world numbers or projected points) for a role in a state at a camera, as an SVG string, painted in array order.
+- [`place`](#cam) move isogen shapes (their points already projected: box, cyl, poly of proj points ...) to screen pixels at camera c, in place, scaling radii by k; em() calls it, so call it yourself only for shapes you emit another way (for one world point use scr)
 - [`path`](#svg) a screen polyline
-- [`circle`](#svg) a screen circle at c, radius r
+- [`circle`](#svg) a screen circle (an SVG string): centre c and radius r in px, fill a colour; o.stroke, o.w, o.op, o.dash
 - [`arrowHead`](#svg) a filled arrow head at p1 coming from p0
 - [`monoText`](#text) mono text at (x, baseline y).
 
@@ -76,7 +76,7 @@ The functions a world uses most, by job. Each links to its module table below.
 - [`seg`](#ease) 0..1 progress of t through [a, b]
 - [`clamp`](#ease) x limited to [a, b] (default 0..1)
 - [`lerp`](#ease) a + (b - a) * s
-- [`inOut`](#ease) cubic ease in and out on 0..1
+- [`inOut`](#ease) cubic ease in and out on 0..1 (not clamped: ease(x) clamps x first)
 - [`trap`](#ease) a trapezoid speed profile (accelerate, cruise, decelerate) integrated to 0..1
 - [`integrator`](#ease) a running integral of rate(t) on a fixed grid, for anything whose speed changes over time (rotors, flows): returns phase(t) = integral of rate from 0 to t, exact for the same t on every frame
 
@@ -90,15 +90,15 @@ Isometric geometry.
 | `V2` | type | `type V2 = [number, number];` |  |
 | `Shape` | type | `type Shape = any;` |  |
 | `Tones` | type | `type Tones = { top?: string; left?: string; right?: string };` |  |
-| `P` | const | `P: (u: number, v: number, w?: number) => V2` |  |
-| `poly` | const | `poly: (pts: number[][], fill?: string, stroke?: string \| null, w?: number, o?: any) => Shape` | a flat polygon through world points (u, v, w) |
-| `line` | const | `line: (pts: number[][], stroke?: string, w?: number, o?: any) => Shape` | a world polyline |
-| `dot` | const | `dot: (p: number[], r: number, fill?: string, o?: any) => Shape` |  |
-| `circ` | const | `circ: (p: number[], r: number, fill?: string, stroke?: string, w?: number, o?: any) => Shape` |  |
-| `ring` | const | `ring: (p: number[], r: number, stroke?: string, w?: number, o?: any) => Shape` |  |
+| `P` | const | `P: (u: number, v: number, w?: number) => V2` | the isometric projection of world (u, v, w): [(u - v) cos 30, (u + v) / 2 - w] (+u goes right and down on screen, +v left and down, +w up) |
+| `poly` | const | `poly: (pts: number[][], fill?: string, stroke?: string \| null, w?: number, o?: any) => Shape` | a filled polygon through points already projected with P / proj (pts.map(K.proj)), not world points; fill and stroke are token names (default 'face' and 'stroke', stroke null for none), w the width before SW (default 1.7) |
+| `line` | const | `line: (pts: number[][], stroke?: string, w?: number, o?: any) => Shape` | a polyline through points already projected with P / proj, not world points; stroke is a token name (default 'detail'), w the width before SW (default 2.2) |
+| `dot` | const | `dot: (p: number[], r: number, fill?: string, o?: any) => Shape` | a filled circle at a projected point p, radius r in world units (scaled by the camera's k) |
+| `circ` | const | `circ: (p: number[], r: number, fill?: string, stroke?: string, w?: number, o?: any) => Shape` | a circle at a projected point p, radius r in world units (fill default 'none', stroke default 'detail') |
+| `ring` | const | `ring: (p: number[], r: number, stroke?: string, w?: number, o?: any) => Shape` | a flat horizontal ring (w = const) of radius r in world units around a projected centre p, drawn as an ellipse |
 | `G` | const | `G: (cls: string, ch: Shape[], o?: any) => Shape` |  |
-| `cyl` | const | `cyl: (u: number, v: number, w0: number, r: number, h: number, o?: any) => Shape` | an upright cylinder: base centre (u, v, w0), radius r, height h |
-| `box` | const | `box: (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, o?: any) => Shape[]` | an axis-aligned box: corner (u0, v0, w0), size du x dv x dw (o: tones, stroke) |
+| `cyl` | const | `cyl: (u: number, v: number, w0: number, r: number, h: number, o?: any) => Shape` | an upright cylinder (axis along +w) in world numbers: base centre (u, v, w0), radius r, height h; side tone 'mid', top 'face' (o.side, o.face override) |
+| `box` | const | `box: (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, o?: any) => Shape[]` | an axis-aligned box in world numbers: low corner (u0, v0, w0), positive size du x dv x dw; returns its three visible faces, the +v side ('mid', o.left), the +u side ('shade', o.right) and the top ('face', o.top); o.stroke, o.w |
 | `boxT` | const | `boxT: (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, tf: any, o?: any) => Shape[]` |  |
 | `clipBox` | const | `clipBox: (...a: any[]) => Shape[]` |  |
 | `onU` | const | `onU: (pr: number[][], u: number, fill?: string, stroke?: string \| null, w?: number) => Shape` |  |
@@ -126,18 +126,18 @@ Isometric geometry.
 | `len3` | const | `len3: (a: V3)` |  |
 | `unit` | const | `unit: (a: V3): V3` |  |
 | `lerp3` | const | `lerp3: (a: V3, b: V3, s: number): V3` |  |
-| `proj` | const | `proj: (q: V3): V2` |  |
+| `proj` | const | `proj: (q: V3): V2` | P for a world point [u, v, w]: the projected point poly, line, dot, circ and ring take (for a screen pixel use scr) |
 | `mean` | const | `mean: (ps: V3[]): V3` |  |
-| `depth` | const | `depth: (q: V3)` |  |
+| `depth` | const | `depth: (q: V3)` | painter's depth u + v + w: a larger value is nearer the eye, so draw the smallest first |
 | `rotAxis` | function | `rotAxis(v: V3, a: V3, ang: number): V3` | rotate v about unit axis a by ang (rad), Rodrigues |
 | `U` | const | `U: V3` |  |
 | `Vv` | const | `Vv: V3` |  |
 | `Wz` | const | `Wz: V3` |  |
-| `tone` | function | `tone(n: V3, t: Tones = {})` |  |
+| `tone` | function | `tone(n: V3, t: Tones = {})` | the tone token of a visible face from its outward normal n: mostly +w is 'face' (t.top), mostly +v 'mid' (t.left), mostly +u 'shade' (t.right) |
 | `ONE` | const | `ONE: (c: string): Tones` |  |
 | `hull` | function | `hull(pts: V2[]): V2[]` |  |
 | `basis` | function | `basis(axis: V3): [V3, V3]` |  |
-| `setLOD` | const | `setLOD: (k: number)` | set the curve detail to the camera zoom (call setLOD(c.k) before building curved shapes at camera c) |
+| `setLOD` | const | `setLOD: (k: number)` | set the curve detail to the camera zoom: ringPts and visibleArc (and cylAxis, frustum, ellipseW, built on them) then sample about 9 px a segment; call setLOD(c.k) in draw() before building curved shapes at camera c |
 | `nFor` | const | `nFor: (r: number)` |  |
 | `ringPts` | const | `ringPts: (c: V3, axis: V3, r: number, n?: number): V3[]` |  |
 | `ringFrame` | const | `ringFrame: (c: V3, e1: V3, e2: V3, r: number, n = 36, a0 = 0, a1 = Math.PI * 2): V3[]` | ring with an explicit in-plane frame (so marks on it turn with a part); a0..a1 radians |
@@ -177,7 +177,7 @@ x limited to [a, b] (default 0..1)
 | `seg` | const | `seg: (t: number, a: number, b: number)` | 0..1 progress of t through [a, b] |
 | `frac` | const | `frac: (t: number, a: number, d: number)` | 0..1 progress of t through [a, a + d] |
 | `lerp` | const | `lerp: (a: number, b: number, s: number)` | a + (b - a) * s |
-| `inOut` | const | `inOut: (x: number)` | cubic ease in and out on 0..1 |
+| `inOut` | const | `inOut: (x: number)` | cubic ease in and out on 0..1 (not clamped: ease(x) clamps x first) |
 | `ease` | const | `ease: (x: number)` |  |
 | `out3` | const | `out3: (x: number)` |  |
 | `smooth` | const | `smooth: (x: number)` |  |
@@ -196,7 +196,7 @@ The frame.
 | `Aspect` | type | `type Aspect = '16x9' \| '9x16';` |  |
 | `Rect` | type | `type Rect = { x0: number; y0: number; x1: number; y1: number };` |  |
 | `ASPECTS` | const | `ASPECTS: Record<Aspect, Spec>` |  |
-| `FR` | const | `FR` | the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16) |
+| `FR` | const | `FR` | the current frame: aspect, W x H, safe area, text scale, vertical (true in 9:16); setAspect changes it when a cut loads, so read it at draw time |
 | `setAspect` | function | `setAspect(a: Aspect)` |  |
 | `A` | const | `A: (h: T, v: T): T` | pick a value by aspect: A(horizontal, vertical) |
 | `at` | const | `at: (fx: number, fy: number): [number, number]` | a point given as fractions of the frame |
@@ -239,10 +239,10 @@ The camera is a world->screen affine applied when shapes are emitted (k px per w
 | Name | Kind | Signature | What it does |
 |---|---|---|---|
 | `Cam` | type | `type Cam = { k: number; f: V3; sx: number; sy: number };` |  |
-| `cam` | const | `cam: (k: number, f: V3, sx: number, sy: number): Cam` | a camera: zoom k (screen px per world unit), world focus f, drawn at screen point (sx, sy) |
+| `cam` | const | `cam: (k: number, f: V3, sx: number, sy: number): Cam` | a camera: zoom k (screen px per world unit) and the world point f that it draws at screen point (sx, sy) |
 | `camAt` | const | `camAt: (k: number, f: V3, fx: number, fy: number): Cam` | a camera whose focus sits at a fraction of the frame: camAt(k, focus, .4, .55) |
 | `scr` | function | `scr(c: Cam, q: V3): [number, number]` | the screen point of world point q seen by camera c (label anchors, leaders, caption anchors) |
-| `place` | function | `place(shapes: Shape[], c: Cam)` | project world shapes through camera c (em() calls this; use it for shapes you draw yourself) |
+| `place` | function | `place(shapes: Shape[], c: Cam)` | move isogen shapes (their points already projected: box, cyl, poly of proj points ...) to screen pixels at camera c, in place, scaling radii by k; em() calls it, so call it yourself only for shapes you emit another way (for one world point use scr) |
 | `camLerp` | function | `camLerp(a: Cam, b: Cam, s: number): Cam` | glide: zoom interpolates in log space, the focus glides in world space, the screen anchor in screen space |
 | `camPush` | function | `camPush(c: Cam, q: V3, z: number): Cam` | micro push: zoom by (1 + z) about the world point q (keeps q fixed on screen) |
 | `fit` | function | `fit(pts: V3[], r: Rect \| [number, number, number, number], o: { pad?: number; kMax?: number; kMin?: number; ax?: number; ay?: number } = {}): Cam` | the camera that frames world points `pts` inside screen rect `r` (fractions of the frame if <= 1.5) with padding; kMax caps the zoom. |
@@ -257,15 +257,15 @@ Raw SVG helpers and the house emitter.
 
 | Name | Kind | Signature | What it does |
 |---|---|---|---|
-| `SW` | const | `SW` | the base stroke width in px (outlines are SW, hairlines thinner) |
+| `SW` | const | `SW` | the stroke multiplier (1.3): em() multiplies every isogen stroke width by it, so multiply your own raw-SVG widths by it too (2.2 * SW) to match |
 | `DASH` | const | `DASH` | 6.5 5.2: ghosts, fields, envelopes, rays |
 | `f1` | const | `f1: (n: number)` | a number rounded to one decimal, as a string, for SVG attributes |
 | `pt` | const | `pt: (p: number[])` |  |
 | `pth` | const | `pth: (pts: number[][], close = false)` | an SVG path 'd' through screen points (close to end with Z) |
-| `opAttr` | const | `opAttr: (op?: number)` | an opacity attribute, empty when op is 1 |
-| `em` | function | `em(shapes: Shape[], c: Cam, role: Role \| string = 'structure', state: State \| string = 'normal', o: { op?: number; tok?: Tokens } = {}): string` | emit world shapes for a role in a state at a camera. |
+| `opAttr` | const | `opAttr: (op?: number)` | an SVG opacity attribute with its leading space (op clamped to 0..1), or '' when op is undefined or at least .999 |
+| `em` | function | `em(shapes: Shape[], c: Cam, role: Role \| string = 'structure', state: State \| string = 'normal', o: { op?: number; tok?: Tokens } = {}): string` | emit isogen shapes (built from world numbers or projected points) for a role in a state at a camera, as an SVG string, painted in array order. |
 | `path` | function | `path(pts: number[][], stroke: string, w: number, o: PathOpt = {})` | a screen polyline |
-| `circle` | function | `circle(c: number[], r: number, fill: string, o: { stroke?: string; w?: number; op?: number; dash?: string } = {})` | a screen circle at c, radius r |
+| `circle` | function | `circle(c: number[], r: number, fill: string, o: { stroke?: string; w?: number; op?: number; dash?: string } = {})` | a screen circle (an SVG string): centre c and radius r in px, fill a colour; o.stroke, o.w, o.op, o.dash |
 | `plen` | const | `plen: (pts: number[][])` |  |
 | `subPath` | function | `subPath(pts: number[][], a: number, b: number): number[][]` | the sub-polyline from fraction a to b of its length |
 | `pointAt` | function | `pointAt(pts: number[][], f: number): [number, number, number]` | point and heading at fraction f of a screen polyline: [x, y, angle] |
