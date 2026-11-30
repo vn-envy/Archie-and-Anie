@@ -57,10 +57,11 @@ eyebrow text itself comes from `brand.json` `eyebrow`.
   `K.page()` (`bg ink muted surface track`). The same build renders in all eight palettes of `palettes.json`; mono
   palettes keep every distinction by form (dashed vs solid, arcs vs lines).
 - **Coordinates**: `P(u, v, w)` puts +u to the screen's lower right, +v to its lower left and +w straight up; the eye
-  looks along -(1, 1, 1). `box`, `cyl`, `prism`, `onU/onV/onW` and the primitives below take world numbers, but isogen's
-  `poly`, `line`, `dot`, `circ` and `ring` take points already projected: `K.poly(pts.map(K.proj), 'mid')`. `em()`
-  paints in call order and nothing sorts: draw the ground first, then parts far to near (`K.depth` = u + v + w,
-  smallest first). `docs/building-a-world.md` has the details and the face tones.
+  looks along -(1, 1, 1). `box`, `cyl`, `prism`, `onU/onV/onW` and the explainer primitives below (`cylAxis`,
+  `extrude`, `lathe`, `boxQ`, `frustum`, `tube`, `plate3`, `loft`, `stage`) take world numbers, but isogen's `poly`,
+  `line`, `dot`, `circ` and `ring` take points already projected: `K.poly(pts.map(K.proj), 'mid')`. `em()` paints in
+  call order and nothing sorts: draw the ground first, then parts far to near (`K.depth` = u + v + w, smallest first).
+  `docs/building-a-world.md` has the details and the face tones.
 - **Primitives** (`kit/src/iso.ts`): isogen `box cyl poly line ring prism plateW onU/onV/onW`, plus `cylAxis` (any
   axis), `extrude`, `lathe`, `union`/`puff` (clouds), `convex`/`ellipsoidPts` (smooth solids), `visibleArc` (front
   half of a band), `tube`, `plate3` (thin plate in any plane), `boxQ` (oriented box), `frustum` (towers), `ghost`,

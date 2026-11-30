@@ -1,9 +1,10 @@
 # Troubleshooting: QA failures and their usual fixes
 
-Every fix below came from a real failure while making 28 daily explainers. Run `explainer qa --static <slug>` after
-each change (seconds), and `explainer stills` to look (`--grid` draws pixel coordinates, the safe area and the 9:16 UI
-zones on the stills). Before `make`, run `explainer qa --static <slug> --palette all` and `explainer qa --static <slug>
---every-frame`. A line in `qa.txt` names the check, the time and the item.
+Most fixes below came from real failures while making 28 daily explainers; the rest from agents' first topics. Run
+`explainer qa --static <slug>` after each change (seconds), and `explainer stills` to look (`--grid` draws pixel
+coordinates, the safe area and the 9:16 UI zones on the stills). Before `make`, run `explainer qa --static <slug>
+--palette all`, then `explainer qa --static <slug> --every-frame --palette <a>,<b>` with the two palettes you will give
+`make`. A line in `qa.txt` names the check, the time and the item.
 
 ## Setup
 
@@ -37,7 +38,7 @@ zones on the stills). Before `make`, run `explainer qa --static <slug> --palette
 | `label-on-mark` / `covers <mark>-head` | A plate covers a marked drawing (an arrowhead, a particle stream). | Move the plate; register arrowheads with `K.keepClear` so the placement can avoid them. |
 | `mark-contrast` (3:1) | A drawing is too faint on what it crosses. | Draw it with `K.markOn(role, onColour, 3)` and pass the darkest colour it crosses. |
 | `item-during-action` | A label arrives while the beat's action runs. | Declare the action with `K.action`, and let labels come at least 1.2 s before it starts. |
-| A layout check fails only in `make` or with `--every-frame`, while the default `qa --static` passes | The default static QA looks at a few sampled moments per text; the problem lasts a fraction of a second between them (a plate crossing an arrowhead during a glide, a label sliding through a leader for a few frames). | The failure line gives the check, the time and the item. Render stills around that time (`explainer stills <slug> --cut <cut> --palette <p> --every 0.1 --from <t - 1> --to <t + 1>`), fix it as for the same check above, and run `--every-frame` again before `make`. |
+| A layout or contrast check fails only in `make` or with `--every-frame`, while the default `qa --static` passes | Two causes. The palette: the default static QA and `--every-frame` without `--palette` use `colour-light`, while `make` checks each cut in the palette you gave it (a `mark-contrast` failure in `mono-dark` may not show in `colour-light`). Or the timing: the default static QA looks at a few sampled moments per text, and the problem lasts a fraction of a second between them (a plate crossing an arrowhead during a glide, a label sliding through a leader for a few frames). | The report's first line names the cut and the palette; each failure line gives the check, the time and the item. Render stills around that time in that palette (`explainer stills <slug> --cut <cut> --palette <p> --every 0.1 --from <t - 1> --to <t + 1>`), fix it as for the same check above, and check that cut again in that palette: `explainer qa --static <slug> --cut <cut> --palette <p> --every-frame`. Before the next `make`, run `--every-frame --palette <a>,<b>` with both of `make`'s palettes. |
 
 ## Drawing
 

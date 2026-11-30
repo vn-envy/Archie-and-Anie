@@ -71,7 +71,7 @@ explainer stills <slug> --cut long --palette colour-light --beats      # PNGs of
 explainer stills <slug> --cut short --palette mono-dark --beats --grid # with a pixel grid, the safe area, the UI zones
 explainer qa --static <slug>                            # pacing, layout and paperwork QA of both cuts, in seconds
 explainer qa --static <slug> --palette all              # the same in all eight palettes, one line each
-explainer qa --static <slug> --every-frame              # before make: every frame, not samples (minutes)
+explainer qa --static <slug> --every-frame --palette <a>,<b> # before make, in make's two palettes: every frame
 ```
 
 Fill `topic.json` first (sources with real URLs, the `post` block, and the `trend` for a series day) and write
@@ -80,17 +80,21 @@ beside the subject; 9:16 caption band, subject clear of the platform UI) are in 
 
 - **Length first.** Run `explainer timeline <slug>` as soon as the beats exist. The long cut needs about 10-12 story
   beats plus chapters and a recap to reach 4:40, the short about 8-10 beats to reach 2:00. A line `! added ... s of
-  reading room` means the kit padded the cut; a line `! duration ... is outside the target` means it could not, and
-  QA will fail: add a beat. If the person you work for decides that this topic needs another length, record it in
-  `topic.json` `windows` with who decided, when and why (`docs/building-a-world.md`).
+  reading room` means the kit padded the cut (by at most 2 s a beat). A line `! duration ... is outside the target`
+  means the cut is still outside its window, and QA will fail; the line ends with the fix. Too short even after the
+  padding: `add a beat or chapter`. Too long: `drop a beat or tighten captions` (the kit never speeds a cut up). If the
+  person you work for decides that this topic needs another length, record it in `topic.json` `windows` with who
+  decided, when and why (`docs/building-a-world.md`).
 - **Look, with a grid.** While you place labels and captions, add `--grid` to `stills`: a 100 px grid with pixel
   coordinates, the safe area and, in 9:16, the platform UI zones shaded. Each `stills` run replaces the older stills
   of that cut and palette (`--keep` keeps them).
 - **Every palette.** `qa --static <slug>` checks `colour-light`; `--palette all` runs it in all eight palettes, so mono
   and dark problems show before you render.
 - **Every frame, before `make`.** The default static QA samples a few moments per text; `--every-frame` runs the same
-  frame checks on every frame at the render frame rate, and catches problems that last a fraction of a second. `make`
-  runs it too before rendering.
+  frame checks on every frame at the render frame rate, and catches problems that last a fraction of a second. Run it
+  in the two palettes you will give `make` (step 4): `--palette <a>,<b>` checks every cut in both. Without `--palette`
+  it checks `colour-light` only, so a contrast problem in `make`'s palettes would first show in `make`. `make` runs it
+  too before rendering, each cut in its own palette, and stops on a failure unless `--force`.
 
 Iterate stills -> fix -> static QA until it is green in every palette and the stills read well in BOTH aspects and in a
 mono palette. `docs/troubleshooting.md` maps every QA failure to its usual fix.
@@ -138,8 +142,8 @@ Publishing rules: `docs/publishing.md`.
 ## 8 · Series mode (optional)
 
 For a recurring series (a daily explainer), set `"kind": "daily"` in each day's `topic.json` (the paperwork then
-requires the `trend` block and a filled `script.md`), and record each published day so topics never repeat and
-palettes rotate:
+also requires the `trend` block and no episode `number` in `world.ts`), and record each published day so topics never
+repeat and palettes rotate:
 `explainer ledger add --run out/<date>-<slug>`, `explainer ledger seen "<topic words>"` before choosing a topic, and
 `explainer palettes <slug>`. Scheduling, git workflow and sync across branches: `docs/series-mode.md`.
 

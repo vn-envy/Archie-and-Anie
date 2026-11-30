@@ -178,6 +178,15 @@ falls: {
   - `cap`: where the caption goes: `K.capH(anchor, side, { gap | x | y })` beside a still anchor in 16:9, or
     `K.capV(anchor, 'top' | 'bottom')` as a band in 9:16; pick with `K.A`.
 
+**A beat in a cut** (`BeatRef`). In `long.ts` and `short.ts` a beat is its id (`'cube'`) or an object that changes
+the beat for that cut only: `{ id, text?, extra?, hand?, items?, push?, reveal?, move? }`.
+
+- `text`: replaces the caption in this cut (in place of `text`, and of `short` in a `shortText` cut).
+- `hand: false`: no hand-off after this beat in this cut (the wind-turbine long cut drops three, as in
+  `{ id: 'site', hand: false }`). A `{ text, travel? }` replaces the hand-off instead.
+- `items: ['dg']`: only the listed items in this cut; `items: false`: none of them.
+- `extra`, `push`, `reveal`, `move`: replace the beat's own values. A reference's `extra` counts in either cut.
+
 **Item fields** (`ItemDef`):
 
 - `id`: a stable name. The drawing helpers below find the item's words and times by it.
@@ -253,7 +262,8 @@ colour ramp (`explainer palettes --list` prints the mapping):
 ## The loop
 
 1. `explainer timeline <slug>`: are both cuts inside their windows (long 4:40-5:20, short 2:00-2:50)? A line starting
-   `!` says the kit added reading room, or that a cut is outside its window.
+   `!` says the kit added reading room, or that a cut is outside its window and what to do: `add a beat or chapter`
+   when it is too short, `drop a beat or tighten captions` when it is too long.
 2. `explainer stills <slug> --cut long --palette colour-light --beats` and the same for `--cut short --palette mono-dark`:
    open the PNGs (in `out/stills/<slug>/`). Is the subject clear? Is every label on the right thing? Does the mono
    palette keep every distinction? While you place labels and captions, add `--grid`: the stills get a 100 px grid
@@ -264,11 +274,15 @@ colour ramp (`explainer palettes --list` prints the mapping):
    in `colour-light` (and the X trim when the short has `xDrop` beats), plus a `paperwork` line (sources, the trend for
    a series topic, post copy, kit-only imports, placeholders left in).
 4. `explainer qa --static <slug> --palette all`: the same QA in each of the eight palettes, one summary line per
-   palette. This is where mono and dark problems show.
-5. Before `make`: `explainer qa --static <slug> --every-frame`. It runs the frame checks on every frame at the render
-   frame rate, without screenshots or encoding, and reports an approximate frozen-stretches check (the picture unchanged
-   for 6 s or more). It catches problems that last a fraction of a second, which the sampled QA can miss. It takes
-   minutes for a long cut; `make` runs it too, before rendering, and stops on a failure unless `--force`.
+   palette. This is where mono and dark problems show. A comma list runs only those palettes
+   (`--palette mono-dark,colour-dark`), and `--cut long`, `--cut short` or `--cut x` (the X trim) checks one cut.
+5. Before `make`: `explainer qa --static <slug> --every-frame --palette <a>,<b>`, with the two palettes you will give
+   `make`. It runs the frame checks on every frame at the render frame rate, without screenshots or encoding, and
+   reports an approximate frozen-stretches check (the picture unchanged for 6 s or more). It catches problems that last
+   a fraction of a second, which the sampled QA can miss. Without `--palette` it checks `colour-light` only, while
+   `make` checks each cut in its own palette, so a contrast problem in those palettes would first show in `make`. To
+   check one cut at a time: `--cut long --palette <a>`, then `--cut short --palette <b>`. It takes minutes for a long
+   cut; `make` runs it too, before rendering, and stops on a failure unless `--force`.
 6. Repeat until green and the stills read well. Then `explainer make`.
 
 For a moving moment, render several stills close together:

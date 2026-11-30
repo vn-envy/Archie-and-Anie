@@ -68,6 +68,9 @@ Then the long cut as a table, chapter by chapter, beat by beat:
   path, a generic machine), what it leaves out on purpose, and the sources with their quotes.
 - **The short cut** is a selection: the hook and the most important beats, 8-10 in all, each with an optional tighter
   `short:` caption. No new claims in the short.
+- **No placeholders left.** `explainer new` writes a `script.md` with placeholders (the `Why now: (what is trending`
+  line, `...` table cells, the `**[S1]** ...` source line). The paperwork line of `explainer qa --static <slug>` fails
+  until you replace them, for every topic. A topic with no trend may delete the why-now line instead.
 
 Budget the words: the long cut needs about **10-12 story beats** in 4-6 chapters, a chapter card of about 5 seconds
 between chapters, and a recap of 3-4 lines to reach 4:40 (a beat of 15-25 words with two or three labels takes about

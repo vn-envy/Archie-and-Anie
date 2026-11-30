@@ -4,8 +4,8 @@ The kit grew out of a daily series made by an agent on a schedule: 28 explainers
 week's news, built, checked and delivered before 9 am. Series mode is the memory that makes a series work.
 
 Mark each day's topic as a series day: `"kind": "daily"` in its `topic.json`. The paperwork check (`tools/rules.mjs`)
-then also requires the `trend` block (`what`, `where`, `seen`), a `script.md` that is no longer the scaffold, and no
-episode `number` in `world.ts`. Other topics may leave the trend out.
+then also requires the `trend` block (`what`, `where`, `seen`) and no episode `number` in `world.ts`. Other topics may
+leave the trend out. Every topic, series or not, needs a `script.md` with none of the scaffold's placeholders left in.
 
 ## The ledger
 
