@@ -23,10 +23,11 @@ export const USAGE = 'node tools/stills.mjs <slug> --cut long|short|x --palette 
 
 /** the files a run of this cut and palette writes: <cut>-<palette>-t<time>.png and its --grid twin, nothing else */
 const ours = (cut, palette) => new RegExp(`^${[cut, palette].map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('-')}-t\\d+(\\.\\d+)?(-grid)?\\.png$`);
-/** delete the older stills of one cut and palette in a folder (never a sub-folder, never another name); returns how many */
-export function clearStills(out, cut, palette) {
+/** delete the older stills of one cut and palette in a folder (never a sub-folder, never another name); returns how many
+ *  are gone for good: a name in `again` (a file this run writes anew) is deleted but not counted */
+export function clearStills(out, cut, palette, again = new Set()) {
   const re = ours(cut, palette); let n = 0;
-  for (const e of fs.existsSync(out) ? fs.readdirSync(out, { withFileTypes: true }) : []) if (e.isFile() && re.test(e.name)) { fs.unlinkSync(path.join(out, e.name)); n++; }
+  for (const e of fs.existsSync(out) ? fs.readdirSync(out, { withFileTypes: true }) : []) if (e.isFile() && re.test(e.name)) { fs.unlinkSync(path.join(out, e.name)); if (!again.has(e.name)) n++; }
   return n;
 }
 
@@ -75,14 +76,15 @@ export async function stills(slug, cut, palette, times, o = {}) {
   try {
     const [p, info] = await openPage(b, slug, cut, palette);
     const T = (typeof times === 'function' ? times(info) : times).filter(t => t >= 0 && t <= info.duration);
+    const name = t => `${cut}-${palette}-t${t.toFixed(2)}${o.grid ? '-grid' : ''}.png`;
     // only now, with something to write, the older stills of this cut and palette go (a run that fails keeps them)
-    if (T.length && !o.keep) removed = clearStills(out, cut, palette);
+    if (T.length && !o.keep) removed = clearStills(out, cut, palette, new Set(T.map(name)));
     // the guide is a layer of its own beside #stage, added to this page only: render(t) never sees it, so frames.mjs
     // and qa.mjs (their own pages) are untouched, and the texts each still reports are the clean frame's
     if (o.grid) await p.evaluate(svg => { const d = document.createElement('div'); d.id = 'stills-grid'; d.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9'; d.innerHTML = svg; document.body.appendChild(d); }, gridSVG(info));
     for (const t of T) {
       const r = await p.evaluate(t2 => window.render(t2), t);
-      const f = path.join(out, `${cut}-${palette}-t${t.toFixed(2)}${o.grid ? '-grid' : ''}.png`);
+      const f = path.join(out, name(t));
       await p.screenshot({ path: f });
       files.push({ t, file: f, texts: r.texts, cam: r.cam });
     }
@@ -95,13 +97,18 @@ export const secs = v => { const s = String(v).trim(), m = /^(\d+):(\d{1,2}(?:\.
 export const beatMoments = info => info.beats.flatMap(b => b.text ? [b.textAt + .6, (b.textAt + b.readEnd) / 2, b.readEnd - .15] : [b.a + 1.5]);
 
 if (isMain(import.meta.url)) {
-  // a usage error exits 2; through the explainer command (EXPLAINER_CLI set) bin/explainer.mjs prints the full usage
-  const a = args(), bad = m => { console.error(m + (process.env.EXPLAINER_CLI ? '' : '\nusage: ' + USAGE)); process.exit(2); };
+  // a usage error exits 2; through `explainer stills` (EXPLAINER_CLI=stills; a tool that starts this one hands on its
+  // own command's name) bin/explainer.mjs prints the full usage
+  const bad = m => { console.error(m + (process.env.EXPLAINER_CLI === 'stills' ? '' : '\nusage: ' + USAGE)); process.exit(2); };
+  // --grid, --keep and --beats are on/off: the word after one is never its value (`--grid wind-turbine` keeps the slug)
+  const FLAGS = ['--grid', '--keep', '--beats'], argv = process.argv.slice(2), a = args(argv.filter(x => !FLAGS.includes(x)));
+  for (const f of FLAGS) if (argv.includes(f)) a[f.slice(2)] = true;
   const known = new Set(['_', 'cut', 'palette', 'times', 'at', 'beats', 'every', 'from', 'to', 'grid', 'keep', 'out']);
   const unknown = Object.keys(a).filter(k => !known.has(k));
   if (unknown.length) bad(`stills: unknown option ${unknown.map(k => '--' + k).join(', ')}`);
   for (const k of ['cut', 'palette', 'times', 'at', 'every', 'from', 'to', 'out']) if (a[k] === true) bad(`stills: --${k} needs a value`);
   if (!a._[0]) bad('stills: which topic? give its slug first');
+  if (a._.length > 1) bad(`stills: one slug, then options (got ${a._.join(' ')}); --grid, --keep and --beats take no value`);
   if (!CUTS[a.cut]) bad(a.cut === undefined ? 'stills: which cut? --cut long, short or x' : `stills: --cut ${a.cut}: use long, short or x`);
   const palette = a.palette === undefined ? 'colour-light' : a.palette;
   if (!PALETTES.palettes[palette]) bad(`stills: --palette ${palette}: use one of ${Object.keys(PALETTES.palettes).join(', ')} (explainer palettes --list)`);
@@ -119,7 +126,8 @@ if (isMain(import.meta.url)) {
     if (!(s > 0) || Number.isNaN(from) || Number.isNaN(to ?? 0)) bad('stills: --every needs seconds; --from / --to take seconds or m:ss (e.g. 1:59)');
     times = info => { const out = []; for (let t = from; t <= (to ?? info.duration) + 1e-9; t += s) out.push(+t.toFixed(2)); return out; };
   } else times = beatMoments;
-  const r = await stills(a._[0], a.cut, palette, times, { out: a.out, grid: !!a.grid, keep: !!a.keep });
+  // a wrong slug, a build error in world.ts or a page error: the message says what and where, no stack trace
+  const r = await stills(a._[0], a.cut, palette, times, { out: a.out, grid: !!a.grid, keep: !!a.keep }).catch(e => { console.error('stills: ' + e.message); process.exit(1); });
   if (!r.files.length) { console.error(`no stills: the times asked for are outside the cut (0-${r.info.duration.toFixed(1)} s); nothing was deleted`); process.exit(1); }
   if (r.removed) log(`removed ${r.removed} older still(s) of ${a.cut} ${palette} in ${r.out} (--keep keeps them)`);
   r.files.forEach(f => log(f.file, `cam ${f.cam.toFixed(1)} px/s`, f.texts.map(x => x.id).join(' | ')));

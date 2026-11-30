@@ -12,8 +12,9 @@ import path from 'node:path';
 import { args, TOPICS, KIT, log } from './lib.mjs';
 
 const a = args(), slug = a._[0], title = a._[1];
-// a usage error exits 2; through the explainer command (EXPLAINER_CLI set) bin/explainer.mjs prints the full usage
-const bad = m => { console.error(m + (process.env.EXPLAINER_CLI ? '' : '\nusage: node tools/new-topic.mjs <slug> "How a <thing> <verb>s *word*"')); process.exit(2); };
+// a usage error exits 2; through `explainer new` (EXPLAINER_CLI=new; a tool that starts this one hands on its own
+// command's name) bin/explainer.mjs prints the full usage
+const bad = m => { console.error(m + (process.env.EXPLAINER_CLI === 'new' ? '' : '\nusage: node tools/new-topic.mjs <slug> "How a <thing> <verb>s *word*"')); process.exit(2); };
 if (!slug || !title) bad(`new: give a slug and a title in quotes, e.g. explainer new heat-pump "How a heat pump moves *heat*"`);
 if (!/^[a-z0-9-]+$/.test(slug)) bad(`new: slug "${slug}": use a-z, 0-9 and - only (it names the folder and the video files)`);
 if (a._.length > 2) bad(`new: ${a._.length} words where two are expected: put the title in quotes`);

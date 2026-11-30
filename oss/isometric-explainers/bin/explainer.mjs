@@ -3,7 +3,8 @@
 // `explainer help <command>` (or `explainer <command> --help`) for one command's notes and every option.
 // Each command runs tools/<file> with the same arguments, from the package root, and exits with its code. A tool that
 // exits 2 met a usage error: after its message this prints the command's full usage. The tool runs with
-// EXPLAINER_CLI=<command> set, so a tool can leave the usage line to this file.
+// EXPLAINER_CLI=<command> set, so a tool can leave the usage line to this file: it does so only when the variable names
+// its own command (process.env.EXPLAINER_CLI === 'stills'), since every process a tool starts inherits the variable.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -24,8 +25,8 @@ const COMMANDS = {
   preview:  ['build.mjs', ['<slug>'], 'build the topic into one HTML page to open in a browser: out/.build/<slug>/explainer.html?cut=short&palette=mono-dark&t=12'],
   palettes: ['pick-palettes.mjs', ['[<slug>] [--date YYYY-MM-DD] [--ledger file] [--json]', '--list', '--check [--ledger file]'],
     'pick the two palettes for a day (series rules; prints the make options), --list the eight with the colour ramp each role takes, or --check the ledger\'s history against the rules'],
-  make:     ['make.mjs', ['<slug> [--palette-16x9 <name>] [--palette-9x16 <name>] [--only long|short] [--date YYYY-MM-DD] [--workers 4] [--keep] [--reuse] [--force] [--lang hi|bn|te [--dry]]'],
-    'render, mix, encode and QA both cuts into out/<date>-<slug>/ (10-20 minutes). It runs the static QA first (sampled and every frame) and stops on a failure unless --force. Default palettes: colour-light (16:9), colour-dark (9:16). --keep keeps the picture-only video; --reuse (with --keep) skips re-rendering an unchanged cut'],
+  make:     ['make.mjs', ['<slug> [--palette-16x9 <name> --palette-9x16 <name>] [--only long|short] [--date YYYY-MM-DD] [--workers 4] [--keep] [--reuse] [--force] [--lang hi|bn|te [--dry]]'],
+    'render, mix, encode and QA both cuts into out/<date>-<slug>/ (10-20 minutes). It runs the static QA first (sampled and every frame) and stops on a failure unless --force. Give both palettes or neither (neither: colour-light for 16:9, colour-dark for 9:16); with --only, give that cut\'s palette or none. --keep keeps the picture-only video; --reuse (with --keep) skips re-rendering an unchanged cut'],
   post:     ['post.mjs', ['<run dir> [--check]'], 'write post.md (copy for every channel) and chapters.txt from topic.json and check them; --check checks a hand-edited post.md as it is'],
   deliver:  ['deliver.mjs', ['<run dir> [--to dir] [--cut long|short]'],
     'copy the finished files of a QA-green run (MP4s, contact sheets, post copy, chapters) into one folder (default out/deliver/<date>-<slug>); --cut: one cut only'],
@@ -73,15 +74,18 @@ function notes(k) {
   for (const l of fs.readFileSync(path.join(ROOT, 'tools', COMMANDS[k][0]), 'utf8').split('\n')) { if (!l.startsWith('//')) break; lines.push(l.replace(/^\/\/ ?/, '')); }
   let s = lines.join('\n');
   for (const [c, [f]] of Object.entries(COMMANDS)) s = s.split(`node tools/${f}`).join(`explainer ${c}`);
-  return s.replace(/[ \t]*\(or: explainer [a-z]+(?: \.\.\.)?\)/g, '');
+  // drop each `(or: explainer ...)` aside: the usage above already lists every form the command takes
+  return s.replace(/[ \t]*\(or: explainer [^)\n]*\)/g, '');
 }
 function commandHelp(k) {
   console.log(`${usage(k)}\n\n${what(k)}\n\nNotes (tools/${COMMANDS[k][0]}):\n${notes(k).replace(/^/gm, '  ')}`);
 }
 
+const HELP = ['help', '--help', '-h'];
 const [cmd, ...rest] = process.argv.slice(2);
-if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
-  const k = cmd === 'help' && rest[0];
+if (!cmd || HELP.includes(cmd)) {
+  // `explainer help stills`, `explainer --help stills` and `explainer -h stills` are the same; `help help` is the general help
+  const k = HELP.includes(rest[0]) ? undefined : rest[0];
   if (k && !COMMANDS[k]) { console.error(`explainer: unknown command "${k}": one of ${Object.keys(COMMANDS).join(', ')}`); process.exit(2); }
   k ? commandHelp(k) : help();
   process.exit(0);
