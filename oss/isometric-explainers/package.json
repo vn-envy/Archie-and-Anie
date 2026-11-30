@@ -13,6 +13,14 @@
     "svg",
     "education"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vn-envy/isometric-explainers.git"
+  },
+  "homepage": "https://github.com/vn-envy/isometric-explainers#readme",
+  "bugs": {
+    "url": "https://github.com/vn-envy/isometric-explainers/issues"
+  },
   "type": "module",
   "bin": {
     "explainer": "bin/explainer.mjs"

@@ -1,5 +1,9 @@
 # Isometric Explainers
 
+[![MIT licence](https://img.shields.io/badge/licence-MIT-3c76b9)](LICENSE)
+[![Node 20+](https://img.shields.io/badge/node-%3E%3D20-2b8588)](package.json)
+[![Agent Skill](https://img.shields.io/badge/agent%20skill-SKILL.md-7861b9)](SKILL.md)
+
 **An agent skill that turns a topic into two finished explainer videos.** Give your coding agent a mechanism (how a
 heat pump moves heat, how a booster lands upright) or ask it for something trending. It researches the topic, writes a
 sourced script, builds one animated isometric world in TypeScript, and renders a 16:9 long cut and a 9:16 short. Every
@@ -27,25 +31,40 @@ frame goes through automated QA before anything is handed over.
 
 ## Install
 
-You need **Node 20+**, **ffmpeg** with libx264, and **Chromium or Google Chrome**. If you have no browser yet,
-`npx playwright install chromium` installs one.
+### 1. Requirements
+
+- **Node.js 20** or newer
+- **ffmpeg** with libx264 (macOS `brew install ffmpeg`, Debian/Ubuntu `sudo apt-get install ffmpeg`, Windows
+  `winget install ffmpeg`)
+- **Chromium or Google Chrome**. If you have neither, `npx playwright install chromium` installs one.
+
+### 2. Put the skill where your agent looks for skills
+
+The skill is this whole folder: a `SKILL.md` with everything it needs beside it. Clone it into your agent's skills
+folder:
+
+| Agent | Command |
+|---|---|
+| Claude Code | `git clone https://github.com/vn-envy/isometric-explainers ~/.claude/skills/isometric-explainers` |
+| OpenAI Codex, Cursor, Gemini CLI | `git clone https://github.com/vn-envy/isometric-explainers ~/.agents/skills/isometric-explainers` |
+| Any other agent | Clone it anywhere, open the folder in your agent and ask it to read `AGENTS.md` |
+
+Prefer one project only? Clone it into the project's `.claude/skills/` (Claude Code) or `.agents/skills/` (Codex,
+Cursor, Gemini CLI) instead. Cursor also reads `~/.claude/skills/`; Gemini CLI also reads `~/.gemini/skills/` (run
+`/skills reload` after installing). Using more than one agent? Clone once into `~/.agents/skills/` and link it for
+Claude Code: `ln -s ~/.agents/skills/isometric-explainers ~/.claude/skills/isometric-explainers` (on Windows, clone a
+second copy instead).
+
+### 3. Install the packages and check your machine
 
 ```sh
-git clone https://github.com/vn-envy/isometric-explainers ~/.agents/skills/isometric-explainers
-cd ~/.agents/skills/isometric-explainers
+cd ~/.claude/skills/isometric-explainers     # or wherever you cloned it
 npm install
-node bin/explainer.mjs doctor      # checks everything and renders a test frame; it prints the fix for anything missing
+npx explainer doctor
 ```
 
-Then make it visible to your agent. The skill is a folder holding a `SKILL.md`, which these agents load:
-
-| Agent | Where the folder goes |
-|---|---|
-| Claude Code | `~/.claude/skills/isometric-explainers` (or `.claude/skills/` in a project). After cloning as above, link it: `ln -s ~/.agents/skills/isometric-explainers ~/.claude/skills/isometric-explainers` |
-| OpenAI Codex | `~/.agents/skills/` (all projects) or `.agents/skills/` in a repository |
-| Cursor | `~/.agents/skills/` or `~/.cursor/skills/` (it also reads `~/.claude/skills/`) |
-| Gemini CLI | `~/.agents/skills/` or `~/.gemini/skills/`; run `/skills reload` |
-| Any other agent | Open the folder and ask it to read `AGENTS.md` |
+`doctor` checks Node, the packages, the browser, ffmpeg and the fonts, and renders a test frame. If anything is
+missing it prints the fix. When it ends with `All good`, your agent can use the skill.
 
 ## Use it
 
@@ -141,8 +160,15 @@ Developed and tested on Linux. The tools also find Chrome and ffmpeg in their us
 those platforms have had less testing; `explainer doctor` tells you whether your machine is ready. Frames are
 deterministic for a given Chromium version and OS; another version may differ by a few pixels of anti-aliasing.
 
-## Contributing and licence
+## Contributing
 
-Contributions are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). The code and docs are under the
-[MIT licence](LICENSE). The bundled fonts are under the SIL Open Font License; see
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Contributions are welcome: new kit primitives, fixes to QA checks, better docs, new example topics, support for more
+platforms. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE). You may use, change and redistribute the skill, and the videos you make with it are yours.
+
+The bundled fonts (Inter, IBM Plex Mono, Instrument Serif, Noto Sans) are under the SIL Open Font License 1.1, with
+each licence beside its font in `fonts/`. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists every third-party
+component and its licence.
