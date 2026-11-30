@@ -1,0 +1,124 @@
+{
+ "slug": "map-office",
+ "topic": "How a GitHub link becomes a diagram you can check",
+ "kind": "topic",
+ "windows": {
+  "long": {
+   "range": [
+    120,
+    210
+   ],
+   "decidedBy": "the codebase-explainers exploration brief (feature explainer format: long 2:00-3:30, CONCEPT.md section 2)",
+   "date": "2026-11-30",
+   "reason": "A feature explainer is watched in docs, pull requests and onboarding on a desktop, so it runs 2 to 3.5 minutes, not the 5-minute YouTube explainer the house window is for. The review's legibility fixes (a readable journal card, a slip for every pin, the named real view) took it from 3:00 to the format's 3:30 limit."
+  },
+  "short": {
+   "range": [
+    60,
+    120
+   ],
+   "decidedBy": "the codebase-explainers exploration brief (feature explainer format)",
+   "date": "2026-11-30",
+   "reason": "The 9:16 companion of a 2 to 3.5 minute feature explainer runs under two minutes: seven beats from the long cut, no new claims."
+  }
+ },
+ "sources": [
+  {
+   "title": "Archie and Anie repository, the compact extractor: line numbering, acceptLine, the structure check and the one repair (generate-compact)",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/generate-compact.ts#L22-L296"
+  },
+  {
+   "title": "Archie and Anie repository, validateArchitecture: verbatim evidence, 2 to 15 components, regions (architecture model)",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/model.ts#L40-L94"
+  },
+  {
+   "title": "Archie and Anie repository, generateWithFallback: one fallback, only for a failure that carries usage, never after an abort or a budget stop (provider)",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/provider.ts#L10-L79"
+  },
+  {
+   "title": "Archie and Anie repository, LunaError: Luna’s failures end the generation rather than cue a fallback (Luna)",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/luna.ts#L27-L50"
+  },
+  {
+   "title": "Archie and Anie repository, the full-graph path: the Luna call outside the repair loop’s try, evidence resolved before validation",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/generate-luna.ts#L33-L66"
+  },
+  {
+   "title": "Archie and Anie repository, the full-graph verifier: a missing line is re-picked by Jev or the part dropped",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/verify.ts#L151-L191"
+  },
+  {
+   "title": "Archie and Anie repository, the generate route: only the document reaches it; EXTRACTOR picks the lead path",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/app/api/generate/route.ts#L46-L100"
+  },
+  {
+   "title": "Archie and Anie repository, the GitHub import route: raw host only, tier 0 first, then the architecture notes or README",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/app/api/github/route.ts#L11-L67"
+  },
+  {
+   "title": "Archie and Anie repository, planRepoImport: only an Archie file or Mermaid named architecture is drawn before the README (repo import)",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/import/repo.ts#L14-L63"
+  },
+  {
+   "title": "Archie and Anie repository, detectFormat: tier 0 sources need no model and no credit",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/import/detect.ts#L1-L24"
+  },
+  {
+   "title": "Archie and Anie repository, githubUrl: repository links read as meant, github only",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/import/github-url.ts#L6-L16"
+  },
+  {
+   "title": "Archie and Anie repository, architectureFromReadme: the architecture sections of a README",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/readme.ts#L3-L13"
+  },
+  {
+   "title": "Archie and Anie repository, the Claude compact model: refusals and cut-off answers go to the fallback; the repair prompt",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/claude.ts#L153-L176"
+  },
+  {
+   "title": "Archie and Anie repository, the renderer: an inferred connection is drawn dashed",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/lib/architecture/render.ts#L320"
+  },
+  {
+   "title": "Archie and Anie repository, the studio inspector: Source evidence for each component and connection",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/components/studio/diagram-studio.tsx#L253-L257"
+  },
+  {
+   "title": "Archie and Anie repository, production configuration: MODEL_PROVIDER luna",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/config/production.json#L29"
+  },
+  {
+   "title": "Archie and Anie repository, staging configuration: MODEL_PROVIDER claude",
+   "url": "https://github.com/vn-envy/Archie-and-Anie/blob/4b1105c3d9f445cbd4503621038d010e02aa41d0/config/staging.json#L20"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a GitHub link becomes a diagram you can check",
+  "shortsTitle": "How does an AI diagram avoid inventing parts?",
+  "hook": "How do you know an AI-drawn diagram did not invent a part of your system?",
+  "lines": [
+   "Every part must cite a numbered line of your architecture notes or README; on the compact path a part citing no real line is dropped.",
+   "A connection citing a bad line is kept but drawn dashed, as an inference; a failed draft gets one repair, then one fallback.",
+   "The check proves a cited line exists, not that it names the part, so every part keeps its line for you to read."
+  ],
+  "hashtags": [
+   "#softwarearchitecture",
+   "#ai",
+   "#howitworks",
+   "#explainer"
+  ],
+  "tags": [
+   "software architecture",
+   "architecture diagram",
+   "AI diagram",
+   "grounding",
+   "hallucination",
+   "evidence",
+   "code explainer",
+   "isometric animation",
+   "how it works"
+  ],
+  "sourcesLine": "The Archie and Anie repository at commit 4b1105c: generate-compact, the full-graph path and its verifier, model, provider, Luna, the generate and GitHub routes, repo import, the renderer and the studio inspector.",
+  "notes": "An internal prototype from the codebase-explainers exploration: an analogy explainer of one feature, with every caption cited to code."
+ }
+}

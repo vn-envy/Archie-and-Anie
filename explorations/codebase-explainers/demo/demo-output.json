@@ -1,0 +1,59 @@
+{
+ "A": {
+  "numberedFirstLines": [
+   "[L1] # Shop",
+   "[L2] ",
+   "[L3] Web app sends orders to the API."
+  ],
+  "streamedFirstAttempt": [
+   "title:Shop",
+   "concept:web"
+  ],
+  "repairNote": "fewer than two grounded components with a connection",
+  "repairCarriesPreviousAnswer": true,
+  "attempts": 2,
+  "softenedEdges": 1,
+  "costUsd": 0.002,
+  "warnings": [],
+  "nodes": [
+   "Web app <- \"Web app sends orders to the API.\"",
+   "API <- \"The API saves orders in Postgres.\"",
+   "Postgres <- \"The API saves orders in Postgres.\"",
+   "Queue <- \"The API puts jobs on a queue.\"",
+   "Worker <- \"A Worker takes jobs off the queue.\""
+  ],
+  "edges": [
+   "web->api",
+   "api->db",
+   "api->q",
+   "w->q (inferred, dashed)"
+  ]
+ },
+ "B": {
+  "accepted": true,
+  "evidence": "# Shop",
+  "attempts": 1,
+  "payEdge": [
+   "api->pay inferred=false"
+  ],
+  "warnings": []
+ },
+ "C": {
+  "leadSends": 1,
+  "fallbackUsed": true,
+  "fallbackPromptHasNote": false,
+  "costUsd": 0.002,
+  "primaryCostUsd": 0.001
+ },
+ "D": {
+  "leadSends": 2,
+  "fallbackSends": 1,
+  "fallbackUsed": true,
+  "primaryAttempts": 2,
+  "costUsd": 0.003
+ },
+ "E": {
+  "error": "AbortError",
+  "fallbackSends": 0
+ }
+}
