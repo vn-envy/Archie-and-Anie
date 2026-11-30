@@ -1,0 +1,57 @@
+# Troubleshooting: QA failures and their usual fixes
+
+Every fix below came from a real failure while making 28 daily explainers. Run `explainer qa --static <slug>` after
+each change (seconds), and `explainer stills` to look. A line in `qa.txt` names the check, the time and the item.
+
+## Setup
+
+| Symptom | Fix |
+|---|---|
+| `No Chromium or Chrome found` | `npx playwright install chromium`, or install Google Chrome, or set `CHROME=/path/to/chrome`. `explainer doctor` shows what it found. |
+| `No ffmpeg found` / no libx264 | Install ffmpeg (macOS `brew install ffmpeg`, Debian/Ubuntu `sudo apt-get install ffmpeg`, Windows `winget install ffmpeg`) or set `FFMPEG`. |
+| `package ... is not installed` | `npm install` in the skill folder. |
+| A render dies with a Chromium crash | Lower parallelism: `--workers 2`. Close other heavy apps. |
+| Disk fills up | Delete old runs in `out/` (each long cut is 50-130 MB plus stills). |
+
+## Pacing and length
+
+| Check | What it means | Usual fix |
+|---|---|---|
+| length window (`long 4:40-5:20`, `short 2:00-2:50`) | The words set the length. | Too short: add a beat or a recap line, or longer captions. Too long: drop a beat or tighten words. Never speed up. The kit pads a few tenths of a second per beat to reach the floor and says so. |
+| `long-slower` | The long cut must read at least 1.15x slower than the short. | Give the long cut its full captions and the short cut tighter `short:` captions. |
+| `frozen-stretches` (nothing moves for 6 s) | A static scene under a long caption, or a title card over a still scene. | Animate something (a slow drift, a plume, a moving part, a pulse), or give the pose a gentle change across the beat. |
+| `camera-settled` | Text appears while the camera is moving. | Captions and labels already wait for `b.settleEnd`; a failure usually means a pose jumps or the camera follows a moving thing. Anchor captions on still points; do not move the camera inside a beat. |
+
+## Layout
+
+| Check | What it means | Usual fix |
+|---|---|---|
+| `overlap` | Two texts (labels, plates, tags, captions) touch. | Move one plate (`[x, y]` per aspect with `K.A(h, v)`), shorten a label, or stagger the `at` times. |
+| `leader-length ... < 30 px: its plate sits on its subject` | The label's plate is on top of what it names. | Move the plate further away, or anchor the leader on another point of the subject. Remember plates are wider than you think (measure a still). |
+| `leader ... starts under its own plate` | The anchor point is inside the plate's box. | Same as above; in 9:16 a caption anchor (`capV`) must sit below the caption band, not under it. |
+| `leader-crosses-text` | A leader runs through another text. | Move either plate so the straight line clears it, or pick a different anchor on the subject. |
+| `caption-on-moving` | The caption box covers a moving thing. | Move the subject away from the caption (camera framing per aspect), or move the caption anchor. |
+| `subject-in-ui` (9:16) | A labelled part or caption anchor sits in the phone UI zones (top 12 %, bottom 22 %, right 12 %). | Reframe the 9:16 camera (`sy`, `k`) so the subject sits higher and left of x 900; let secondary things run off an edge. |
+| `label-on-mark` / `covers <mark>-head` | A plate covers a marked drawing (an arrowhead, a particle stream). | Move the plate; register arrowheads with `K.keepClear` so the placement can avoid them. |
+| `mark-contrast` (3:1) | A drawing is too faint on what it crosses. | Draw it with `K.markOn(role, onColour, 3)` and pass the darkest colour it crosses. |
+| `item-during-action` | A label arrives while the beat's action runs. | Declare the action with `K.action`, and let labels come at least 1.2 s before it starts. |
+
+## Drawing
+
+| Symptom | Usual fix |
+|---|---|
+| A subject snaps or blinks between beats | Make the last pose of a beat equal the first pose of the next (same position, angle, state). The worlds in `examples/` fade only on real discontinuities. |
+| A thing appears to fly through another (a path through a planet, a probe through a pad) | Stop the motion before the overlap, or fade the part that would overlap. Check frames at 0.5 s steps around the moment. |
+| Labels point at the wrong part (an arrow's tail instead of its head) | Compute the anchor from the same geometry that draws the part (a helper that returns the point), not from a guess. |
+| A label pops from one side to the other | Compute its plate position continuously (for example always away from a centre, with a fixed bias), never by switching anchors on a sign. |
+| A gauge or meter barely changes | Start it near two-thirds and drain it across the beat; make the subject's motion match the gauge. |
+| Something looks wrong only in mono or dark palettes | Distinctions must survive in form (dashed vs solid, size, rings), not only in colour. Check stills in `mono-dark`. |
+
+## Facts and copy
+
+| Symptom | Usual fix |
+|---|---|
+| The hook overstates what happened | The hook is a caption: no claim the sources do not support, and no implied outcome you cannot cite ("tried", not "did"). |
+| A quote in `script.md` loses its meaning when cut | Keep the antecedent, or paraphrase and cite. |
+| `post` fails on a URL, a domain or a handle | Name sources by publisher (`NASA; ESA; Nature`) in `post.sourcesLine`; write "Space dot com" for publishers whose name is a domain. |
+| A number is rounded differently in the caption and the script | Show the arithmetic in `script.md` and use the same rounding everywhere. |
