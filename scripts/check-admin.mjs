@@ -4,6 +4,7 @@ import {Miniflare} from 'miniflare';
 import {createWallet,createSession,walletCookie,month} from '../lib/commerce/ledger.ts';
 import {isAdmin,requireAdmin} from '../lib/admin/auth.ts';
 import {overview,users,user,integrations,workerAnalytics} from '../lib/admin/data.ts';
+import {waitlist,waitlistCsv,waitlistEmailsCsv} from '../lib/admin/waitlist.ts';
 import {moderation,resolveReports,resolveMany} from '../lib/admin/shares.ts';
 import {visitorFrom,recordVisit,touchAccount,deviceOf,browserOf,osOf} from '../lib/telemetry/visitor.ts';
 
@@ -38,6 +39,29 @@ try{
  await db.prepare('UPDATE wallets SET blocked=1 WHERE id=?').bind(made[0].wallet).run();
  await assert.rejects(()=>requireAdmin(db,req(made[0].session),setting),e=>e.status===404,'a held wallet loses admin');
  await db.prepare('UPDATE wallets SET blocked=0 WHERE id=?').bind(made[0].wallet).run();pass();
+
+ // --- Waitlist counts, stable pages and CSV escaping ---------------------------------------------
+ assert.equal((await waitlist(db)).people,0);
+ await db.prepare(`INSERT INTO waitlist(email,tier,interval,intent,source,created_at,updated_at) VALUES
+  ('+qa@example.com','latte','year','plan','pricing',?1,?1),
+  ('+qa@example.com','latte','','edit','studio',?1,?1),
+  ('owner@example.com','affogato','month','plan','account',?1,?1)`).bind(now).run();
+ const interest=await waitlist(db);
+ assert.deepEqual([interest.people,interest.requests,interest.more],[2,3,false]);
+ assert.deepEqual(interest.intents,[{key:'plan',count:2},{key:'edit',count:1}]);
+ await db.prepare(`INSERT INTO waitlist(email,tier,interval,intent,source,created_at,updated_at)
+  SELECT 'test-'||value||'@example.com','latte','','edit','studio',?1,?1 FROM json_each(?2)`).bind(now,JSON.stringify(Array.from({length:500},(_,i)=>i))).run();
+ const first=await waitlist(db),second=await waitlist(db,1);
+ assert.ok(first.more&&second.more);
+ assert.equal(new Set([...first.entries,...second.entries].map(r=>r.id)).size,50,'tied timestamps have a stable order');
+ const emails=(await new Response(waitlistEmailsCsv(db)).text()).trim().split('\r\n');
+ assert.equal(emails[0],'Email');
+ assert.equal(emails.length,503,'only one row per address across multiple batches');
+ assert.equal(emails.filter(line=>line==="\"'+qa@example.com\"").length,1);
+ const csv=(await new Response(waitlistCsv(db)).text()).trim().split('\r\n');
+ assert.equal(csv.length,504,'one header and all rows across multiple batches');
+ assert.equal(csv.filter(line=>line.startsWith("\"'+qa@example.com\",")).length,2,'spreadsheet formulas stay inert');
+ assert.ok(csv.some(line=>line.includes('"affogato","month","plan","account"')));pass();
 
  // --- telemetry capture -------------------------------------------------------------------------
  assert.deepEqual([deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148'),deviceOf('Mozilla/5.0 (iPad; CPU OS 17_0)'),deviceOf('Googlebot/2.1'),deviceOf('')],['mobile','tablet','bot','unknown']);
@@ -129,5 +153,5 @@ try{
  assert.deepEqual((await moderation(db,'')).reported.map(r=>r.id),[sid(2)]);pass();
  const fixture=process.argv.indexOf('--fixture');
  if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
- console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, model spend by provider and the free budgets, share moderation).`);
+ console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, waitlist and CSV, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, model spend by provider and the free budgets, share moderation).`);
 }finally{await mf.dispose();}

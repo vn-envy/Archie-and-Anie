@@ -7,7 +7,7 @@ import './legal.css';
 /** The one switch for /terms, /privacy and /refund. While it is false every page opens with "Draft — pending
  *  review". After legal review: fill in LEGAL_ENTITY and LEGAL_LAW, update LEGAL_UPDATED, set this to true. */
 export const LEGAL_REVIEWED=false;
-/** The day the text last changed, shown on every page. */
+/** Default revision date for pages without a more recent update. */
 export const LEGAL_UPDATED='15 October 2026';
 /** The legal entity that runs the service, with its registered address, and the law the Terms follow. Left
  *  empty until review: the pages then say they are being confirmed instead of guessing. */
@@ -25,10 +25,10 @@ export function Section({id,title,children}:{id:string;title:string;children:Rea
 
 /** Runs before the page is parsed, so a visitor who chose light on the homepage never sees a dark first frame. */
 const THEME_FIRST="try{var t=localStorage.getItem('aa-page-theme');if(t==='light'||t==='dark')document.documentElement.dataset.pageTheme=t}catch(e){}";
-export function LegalPage({path,title,lede,toc,children}:{path:string;title:string;lede:ReactNode;toc:[string,string][];children:ReactNode}){
+export function LegalPage({path,title,lede,toc,children,updated=LEGAL_UPDATED}:{updated?:string;path:string;title:string;lede:ReactNode;toc:[string,string][];children:ReactNode}){
  return <><script dangerouslySetInnerHTML={{__html:THEME_FIRST}}/><LegalShell links={legalLinks} current={path} contact={LEGAL_CONTACT}><article className="legal-doc">
   {!LEGAL_REVIEWED&&<p className="legal-draft" role="note"><strong>Draft — pending review.</strong> This page describes how Archie &amp; Anie works today. A lawyer has not reviewed it yet, so the wording may change before it is final. Questions are welcome at <Mail/>.</p>}
-  <p className="legal-eyebrow">Legal · Updated {LEGAL_UPDATED}</p>
+  <p className="legal-eyebrow">Legal · Updated {updated}</p>
   <h1>{title}</h1>
   <p className="legal-lede">{lede}</p>
   <nav className="legal-toc" aria-label="On this page">{toc.map(([id,label])=><a key={id} href={`#${id}`}>{label}</a>)}</nav>

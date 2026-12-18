@@ -1,8 +1,10 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
-import {Activity,ArrowDownRight,ArrowUpRight,CheckCircle2,Circle,Cloud,Coffee,Cpu,Flag,Globe2,Monitor,RefreshCw,Search,Sparkles,Users,X,XCircle,Zap,Moon,Sun} from 'lucide-react';
+import {Activity,ArrowDownRight,ArrowUpRight,CheckCircle2,Circle,Cloud,Coffee,Cpu,Download,Flag,Globe2,Monitor,RefreshCw,Search,Sparkles,Users,X,XCircle,Zap,Moon,Sun} from 'lucide-react';
 import type {overview,users as listUsers,user as oneUser,workerAnalytics,integrations} from '@/lib/admin/data';
 import type {moderation} from '@/lib/admin/shares';
+import type {waitlist} from '@/lib/admin/waitlist';
+import {intents,type Intent} from '@/lib/commerce/features';
 import {TimeChart,StackedBars,BarList,Funnel,Meter,Sparkline,type Row} from './charts';
 import './admin.css';
 
@@ -10,7 +12,8 @@ type Overview=Awaited<ReturnType<typeof overview>>&{cloudflare:Awaited<ReturnTyp
 type UserList=Awaited<ReturnType<typeof listUsers>>;
 type UserDetail=Awaited<ReturnType<typeof oneUser>>;
 type Moderation=Awaited<ReturnType<typeof moderation>>;
-type Tab='overview'|'users'|'shares'|'system';
+type Waitlist=Awaited<ReturnType<typeof waitlist>>;
+type Tab='overview'|'users'|'waitlist'|'shares'|'system';
 
 const n=(v:number)=>v.toLocaleString();
 const compact=(v:number)=>Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(v);
@@ -113,6 +116,50 @@ function UsersTab({onOpen}:{onOpen:(id:string)=>void}){
    </tr>)}{data&&!data.users.length&&<tr><td colSpan={9} className="adm-empty">No accounts found.</td></tr>}</tbody></table></div>
   <div className="adm-pager"><button className="adm-button" disabled={!page} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page+1}</span><button className="adm-button" disabled={!data?.more} onClick={()=>setPage(p=>p+1)}>Next</button></div>
  </Card>;
+}
+
+const interest=(key:string)=>key==='more-tabs'?'Five studio tabs':key==='plan'?'Plan access':intents[key as Intent]?.eyebrow||titleCase(key);
+
+function WaitlistTab(){
+ const [page,setPage]=useState(0),[data,setData]=useState<Waitlist|null>(null),[error,setError]=useState('');
+ useEffect(()=>{
+  let live=true;
+  get<Waitlist>(`/api/admin/waitlist?page=${page}`).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});
+  return()=>{live=false;};
+ },[page]);
+ if(error)return <p className="adm-error" role="alert">{error}</p>;
+ if(!data)return <div role="status" aria-label="Loading waitlist" className="adm-skeleton" style={{height:200}}/>;
+ if(!data.requests)return <Card title="Paid plans"><p className="adm-empty">When someone joins the waitlist, their email and what they’re interested in will appear here.</p></Card>;
+ const rows=(list:Waitlist['intents'],label=titleCase)=>list.map(({key,count})=>({key,label:label(key),count,hint:label(key)}));
+ const turn=(next:number)=>{setData(null);setPage(next);};
+ return <div className="adm-grid-2">
+  <Card className="adm-span-2" title={`${n(data.people)} ${data.people===1?'email address':'email addresses'} on the waitlist`}
+   sub={`${n(data.requests)} distinct ${data.requests===1?'request':'requests'} across all plans. Each address can have more than one request.`}
+   action={<a href="/api/admin/waitlist?format=csv&view=emails" className="adm-button adm-link adm-export" download><Download aria-hidden="true" size={14}/>Export unique emails</a>}>
+   <div className="adm-trio">
+    <div><h3>Requests by plan</h3><BarList rows={rows(data.tiers)}/></div>
+    <div><h3>Feature interest</h3><BarList rows={rows(data.intents,interest)}/></div>
+    <div><h3>Where people joined</h3><BarList rows={rows(data.sources)}/></div>
+   </div>
+  </Card>
+  <Card className="adm-span-2" title="Waitlist requests" sub="Most recent first"
+   action={<a href="/api/admin/waitlist?format=csv" className="adm-button adm-link adm-export" download><Download aria-hidden="true" size={14}/>Export all requests</a>}>
+   <div className="adm-table-wrap">
+    <table className="adm-table">
+     <thead><tr><th>Email</th><th>Plan</th><th>Feature</th><th>Source</th><th>Joined</th><th>Last request</th></tr></thead>
+     <tbody>{data.entries.map(r=><tr key={r.id}>
+      <td>{r.email}</td><td>{planBadge(r.tier,r.interval)}</td><td>{interest(r.intent)}</td>
+      <td>{titleCase(r.source)}</td><td>{date(r.created_at)}</td><td>{ago(r.updated_at)}</td>
+     </tr>)}</tbody>
+    </table>
+   </div>
+   {(page>0||data.more)&&<div className="adm-pager">
+    <button className="adm-button" disabled={!page} onClick={()=>turn(page-1)}>Previous</button>
+    <span>Page {page+1}</span>
+    <button className="adm-button" disabled={!data.more} onClick={()=>turn(page+1)}>Next</button>
+   </div>}
+  </Card>
+ </div>;
 }
 
 function UserDrawer({id,onClose}:{id:string;onClose:()=>void}){
@@ -234,19 +281,20 @@ export function AdminDashboard(){
   <header className="adm-top">
    {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- vinext's Link prefetch throws here; a full load home is fine */}
    <a href="/" className="adm-brand" aria-label="Archie & Anie home"><img src="/brand/favicon.svg?v=4" alt="" width="26" height="26"/><span>Archie <em>&amp;</em> Anie</span><b>Admin</b></a>
-   <nav className="adm-tabs" aria-label="Sections">{([['overview','Overview'],['users','Users'],['shares','Shares'],['system','System']] as const).map(([k,l])=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>{l}</button>)}</nav>
+   <nav className="adm-tabs" aria-label="Sections">{([['overview','Overview'],['users','Users'],['waitlist','Waitlist'],['shares','Shares'],['system','System']] as const).map(([k,l])=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>{l}</button>)}</nav>
    <div className="adm-top-actions">
-    {tab!=='users'&&tab!=='shares'&&<Segmented label="Date range" value={range} onChange={setRange} options={[{value:7,label:'7 days'},{value:30,label:'30 days'},{value:90,label:'90 days'}]}/>}
+    {(tab==='overview'||tab==='system')&&<Segmented label="Date range" value={range} onChange={setRange} options={[{value:7,label:'7 days'},{value:30,label:'30 days'},{value:90,label:'90 days'}]}/>}
     <button className="adm-icon-button" onClick={load} aria-label="Refresh" disabled={loading}><RefreshCw size={16} className={loading?'adm-spin':''}/></button>
     <button className="adm-icon-button" onClick={toggleTheme} aria-label="Switch light or dark"><Sun size={16} className="adm-when-dark"/><Moon size={16} className="adm-when-light"/></button>
    </div>
   </header>
   <div className="adm-body">
-   <div className="adm-title"><div><h1>{tab==='overview'?'Overview':tab==='users'?'Users':tab==='shares'?'Shares':'System'}</h1><p>{data?<>Signed in as {data.viewer.name||data.viewer.email} · updated {updated} · days are UTC</>:'Loading…'}</p></div></div>
+   <div className="adm-title"><div><h1>{titleCase(tab)}</h1><p>{data?<>Signed in as {data.viewer.name||data.viewer.email} · updated {updated} · days are UTC</>:'Loading…'}</p></div></div>
    {error&&<p className="adm-error" role="alert">{error.message} <button className="adm-button" onClick={load}>Try again</button></p>}
    {!data&&!error&&<div className="adm-kpis">{Array.from({length:6},(_,i)=><div key={i} className="adm-skeleton" style={{height:132}}/>)}</div>}
    {data&&tab==='overview'&&<OverviewTab o={data}/>}
    {tab==='users'&&<UsersTab onOpen={setOpen}/>}
+   {data&&tab==='waitlist'&&<WaitlistTab key={data.generatedAt}/>}
    {tab==='shares'&&<SharesTab/>}
    {data&&tab==='system'&&<SystemTab o={data}/>}
    <p className="adm-foot">Location and device come from Cloudflare request data. IP addresses are never stored; visits are daily totals, and accounts keep where they were first seen. Revenue is an estimate at US list price.</p>

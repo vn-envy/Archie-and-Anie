@@ -61,7 +61,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  draft?:Draft|null;
  register:(id:string,h:TabHandle|null)=>void;onState:(id:string,s:TabState)=>void;
  /** Generation met an empty wallet: the page opens the plans or the wallet and resumes this tab after. */
- needCredits:(id:string,how:'upgrade'|'wallet',enabled:boolean)=>void;
+ needCredits:(id:string,account:Me)=>void;
  pageTheme:'light'|'dark';onPageThemeChange:(v:'light'|'dark')=>void;me:Me|null;setMe:(m:Me)=>void;creditBalance:number;setCreditBalance:(v:number|((n:number)=>number))=>void;
  notify:(m:string)=>void;track:(e:FunnelEvent)=>void;onWallet:()=>void;canEdit:boolean;badge:boolean;onUpgrade:(i:Intent)=>void;unlock:{intent:Intent;nonce:number}|null;planChip:ReactNode;
 }){
@@ -107,9 +107,9 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);try{
   // A restored tab may still be asking how its last draw ended: that answer comes first, so one document is never paid for twice.
   let asked=false;if(recovering.current){setDrawing(true);asked=true;if(settled(await recovering.current))return;}
-  if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
+  if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
   // Signing in leaves the page: the tab is kept now and draws once they are back.
-  if(account.enabled&&!account.signedIn){drawAfterSignIn(id);keep(0);}needCredits(id,'wallet',account.enabled);return;}
+  if(account.enabled&&!account.signedIn){drawAfterSignIn(id);keep(0);}needCredits(id,account);return;}
   setBuildEvents([]);setDrawing(true);if(pendingGeneration.current&&!asked&&settled(await recover()))return;
   pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};keep(0);const cancel=new AbortController();inFlight.current=cancel;const r=await humanFetch('/api/generate',{signal:cancel.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})},'generate');const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));arrive(data.architecture);keep(0);notify('Your diagram is ready. Review connections before publishing.');track('generate');}
   // A failed draw reopens the source panel, where the reason and a retry sit under the button.
@@ -222,6 +222,6 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
     </div>
    </aside>);
  if(!shown)return null;
- const narration=!me?.narration||me.held?'off':!me.signedIn?'signin':me.plan!=='espresso'?'paid':me.checkout?'upgrade':'paused';
+ const narration=!me?.narration||me.held?'off':me.signedIn&&me.plan!=='espresso'?'paid':!me.checkout?'paused':me.signedIn?'upgrade':'signin';
  return <Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio narration={narration} architecture={architecture} incomingProject={remixProject} restore={snapshot} onTitle={onTitle} rename={renameReq} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} waiting={drawing&&!buildEvents.length} sourceRequest={sourceRequest} active={active} pageTheme={pageTheme} onPageThemeChange={onPageThemeChange} onWallet={onWallet} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={notify} canEdit={canEdit} badge={badge} onUpgrade={onUpgrade} unlock={unlock} projectRef={mine} onChange={onCanvas} guard={false} planChip={planChip}/></Suspense>;
 }

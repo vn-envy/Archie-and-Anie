@@ -71,3 +71,9 @@ export const referralCounts=sqliteTable('referral_counts',{
 export const metricsDaily=sqliteTable('metrics_daily',{
  day:integer('day').notNull(),metric:text('metric').notNull(),key:text('key').notNull(),count:integer('count').notNull(),
 },t=>[primaryKey({columns:[t.day,t.metric,t.key]})]);
+/** Explicit plan requests. An empty interval means the visitor didn't choose a billing cycle. */
+export const waitlist=sqliteTable('waitlist',{
+ email:text('email').notNull(),tier:text('tier').notNull(),interval:text('interval').notNull(),
+ intent:text('intent').notNull(),source:text('source').notNull(),
+ createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),
+},t=>[primaryKey({columns:[t.email,t.tier,t.interval,t.intent,t.source]}),index('waitlist_updated').on(t.updatedAt)]);

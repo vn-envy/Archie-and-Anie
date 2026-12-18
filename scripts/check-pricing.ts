@@ -66,7 +66,7 @@ assert.deepEqual(comingSoon.map(g=>g.when),['Next','Later','Waitlist']);
 for(const g of comingSoon)for(const item of g.items){assert.ok(strip.includes(`<dd>${item.replace(/&/g,'&amp;')}</dd>`),`coming soon is shown, one item a line: ${item}`);assert.ok(!DATE.test(item),`no date on ${item}`);assert.ok(!/\$|¢|\bper (month|year)\b/.test(item),`no price on ${item}`);}
 assert.ok(strip&&!strip.includes('<svg')&&!strip.includes('<li')&&!/\$|¢/.test(text(strip))&&!DATE.test(text(strip)),'the coming-soon strip has no ticks, prices or dates');
 assert.ok(first&&text(first)==='Coming soon'+firstOn.affogato&&!first.includes('<svg')&&!PRICE.test(text(first)),'the Affogato chip is marked coming soon, never ticked or priced');
-assert.ok(html.includes('<p class="coffee-soon-join">To join a waitlist, email <a href="mailto:foundingteam@kritxlabs.com?subject=Waitlist">'),'the waitlist says how to join');
+assert.ok(html.includes('<p class="coffee-soon-join">For the two roadmap waitlists above, email <a href="mailto:foundingteam@kritxlabs.com?subject=Waitlist">'),'the waitlist says how to join');
 assert.ok(!/code sync/i.test(text(html.replace(/<div class="coffee-soon"[\s\S]*?<\/dl>/,''))),'code sync shows only in the Waitlist row');ok();
 // The Compare tab says only what the competitors list: a missing figure is "Not listed", never a claim about them.
 const table=renderToStaticMarkup(createElement(CompareTable));assert.ok(!/Yearly only|>No</.test(table)&&table.includes('Not listed')&&!/code sync|GitHub code/i.test(text(table)),'the Compare tab makes no claim a competitor page does not');

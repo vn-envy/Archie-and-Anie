@@ -1,0 +1,120 @@
+.upg.waitlist-dialog {
+  --cup-line: var(--u-fg);
+  --cup-fill: var(--u-bg);
+  --cup-shade: var(--u-accent-soft);
+  --cup-coffee: #69412b;
+  --cup-crema: #ce9056;
+  --cup-milk: #fff0d6;
+  display: block;
+  max-width: min(446px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--u-line);
+  background: var(--u-bg);
+  border-radius: 24px;
+  box-shadow: 0 22px 85px #0004;
+  text-align: center;
+}
+.waitlist-art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 14px 0 2px;
+  background: radial-gradient(ellipse at top, var(--u-accent-soft), transparent 75%);
+}
+.waitlist-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--u-accent) .8px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: radial-gradient(ellipse, #000 15%, transparent 72%);
+  opacity: .48;
+}
+.waitlist-art .coffee-cup { position: relative; overflow: visible; }
+.waitlist-art span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: calc(50% + 12px);
+  bottom: 18px;
+  width: 34px;
+  height: 34px;
+  background: var(--u-accent);
+  color: var(--u-inverse);
+  border: 3px solid var(--u-bg);
+  border-radius: 50%;
+  transform: rotate(9deg);
+}
+.waitlist-body { padding: 0 clamp(20px, 6vw, 36px) 30px; overflow-wrap: anywhere; }
+.waitlist-kicker {
+  color: color-mix(in srgb,var(--u-accent) 82%,var(--u-fg));
+  font: 600 11px/1.4 var(--u-sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+.waitlist-kicker span { margin-inline: 4px; }
+.waitlist-body .upg-title { text-wrap: balance; outline: none; }
+.waitlist-body .upg-title em { color: var(--u-accent); }
+.waitlist-body .upg-lede { margin: 12px 0 0; text-wrap: pretty; }
+.waitlist-body form { margin-top: 22px; text-align: left; }
+.waitlist-body label { display: block; margin-bottom: 7px; font: 500 14px/1.4 var(--u-sans); }
+.waitlist-body input {
+  height: 48px;
+  padding: 0 14px;
+  width: 100%;
+  border-radius: 12px;
+  font: 400 16px var(--u-sans);
+  color: var(--u-fg);
+  background: var(--u-soft);
+  border: 1px solid var(--u-line);
+}
+.waitlist-body input:focus {
+  outline: none;
+  border-color: var(--u-accent);
+  box-shadow: 0 0 0 3px var(--u-accent-soft);
+}
+.waitlist-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px;
+  background: var(--u-fg);
+  color: var(--u-inverse);
+  border-radius: 12px;
+  font: 600 15px/1.3 var(--u-sans);
+  cursor: pointer;
+}
+.waitlist-submit:disabled { opacity: .7; cursor: progress; }
+.waitlist-body > .waitlist-submit { margin-top: 24px; }
+.waitlist-body form p { color: var(--u-2); font-size: 12px; line-height: 1.5; text-align: center; margin: 14px 0 0; }
+.waitlist-body form p[role=alert] { color: #bc3939; text-align: left; }
+.waitlist-dialog[data-theme=dark] form p[role=alert] { color: #ffac99; }
+.waitlist-signin { color: var(--u-fg); cursor: pointer; font-weight: 600; }
+.waitlist-body a, .waitlist-signin { text-decoration: underline; text-underline-offset: 3px; }
+.coffee-choose.is-waitlist, .wallet-waitlist {
+  display: inline-flex; gap: 8px; justify-content: center; align-items: center; cursor: pointer;
+}
+.wallet-soon .wallet-waitlist {
+  margin-top: 10px; padding: 10px 16px; border-radius: 99px; font: 600 14px/1.3 'IBM Plex Sans',Arial,sans-serif;
+  background: #292334; color: #fff;
+}
+.wallet-dialog .wallet-soon p { margin: 0; color: #514a63; }
+.coffee-card .coffee-choose.is-waitlist:hover { background: var(--cm-accent-text); color: var(--v3-page); border-color: transparent; }
+.waitlist-submit:hover, .wallet-waitlist:hover { background: #6744ad; color: white; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.waitlist-submit,.is-waitlist,.wallet-waitlist) svg { transition: transform .2s ease; }
+  :is(.waitlist-submit,.is-waitlist,.wallet-waitlist):hover svg { transform: translateX(3px); }
+}
+@media (max-height:610px) {
+  .waitlist-art .coffee-cup { height: 68px; }
+  .waitlist-art span { bottom: 5px; }
+  .waitlist-body { padding-bottom: 18px; }
+}

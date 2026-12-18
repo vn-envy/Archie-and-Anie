@@ -168,14 +168,23 @@ try{
    await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
    await p.locator('[data-tour="edit"]').click();const prompt=await gate(p,'edit'),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed'),note=prompt?(await p.locator('.upg').innerText()).replace(/\s+/g,' '):'';
    if(prompt){await shot(p,'paused-espresso-edit-1440');await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}
-   const count=await p.locator('.studio-tab-count').innerText();await p.getByRole('button',{name:'New diagram tab'}).click();
-   await p.waitForFunction(()=>document.querySelectorAll('.studio-tab').length>=2||/tab/.test(document.querySelector('.toast')?.textContent??''),undefined,{timeout:10000});const open=await p.locator('.studio-tab').count(),told=await p.locator('.toast').innerText().catch(()=>'');
-   if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');assert.deepEqual([count,open],['1/3',2],'Latte: 3 tabs, a second one opens');}
-   else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true','Espresso: the canvas stays view-only');assert.match(note,/New plans and upgrades are paused for now/,`the prompt says: ${note.slice(0,200)}`);
-    assert.deepEqual([count,open],['1/1',1],'Espresso: one tab, and no second one opens');assert.match(told,/1 tab is the most at once/,`the note: ${told}`);}
+   const count=await p.locator('.studio-tab-count').innerText();await p.locator('.studio-tab-new').click();
+   if(tier){
+    assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');
+    await p.locator('.studio-tab').nth(1).waitFor();
+   }else{
+    assert.equal(prompt,true,'Espresso: editing opens the waitlist');assert.notEqual(pressed,'true','Espresso: the canvas stays view-only');
+    assert.match(note,/Join the waitlist/);
+    await p.locator('.waitlist-dialog').getByRole('button',{name:'Join the waitlist'}).waitFor();
+   }
+   const open=await p.locator('.studio-tab').count();
+   assert.deepEqual([count,open],tier?['1/3',2]:['1/1',1]);
    assert.deepEqual(errors,[]);await ctx.close();
-   const home=await context(C);await cookie(home,who.token);const q=await home.newPage();last=q;await q.goto(`${C.origin}/`);const text=squash(await (await wallet(q,'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.')).innerText());
-   assert.ok(text.includes('New plans and upgrades are paused for now. Every plan and its credits carry on as usual.'),`${tier??'espresso'} account dialog: ${text.slice(0,240)}`);if(!tier)await shot(q,'paused-account-dialog-1440');await home.close();
+   const home=await context(C);await cookie(home,who.token);const q=await home.newPage();last=q;await q.goto(''+C.origin+'/');
+   const dialog=await wallet(q,'Join the waitlist');
+   assert.match(await dialog.innerText(),tier?/plan and credits continue/:/free with Espresso/);
+   assert.ok(await dialog.getByRole('button',{name:'Join the waitlist'}).isEnabled());
+   if(!tier)await shot(q,'paused-account-dialog-1440');await home.close();
    seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt (paused copy), canvas unchanged':'edit mode'}, tabs ${count} with ${open} open after New tab`);}
   return `${seen.join('; ')}; the account dialog says plans carry on`;});
  await dispose();

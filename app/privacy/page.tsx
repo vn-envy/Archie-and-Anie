@@ -5,13 +5,15 @@ const toc:[string,string][]=[['who','Who we are'],['collect','What we collect'],
 
 /** Drafted from what the code stores (db/schema.ts, lib/telemetry/visitor.ts, the cookies in lib/commerce) and
  *  who it sends data to. Keep it in step with those when they change. Pending legal review. */
-export default function PrivacyPage(){return <LegalPage path="/privacy" title="Privacy Policy" lede="What we collect when you use Archie & Anie, why, who handles it for us, how long we keep it, and how to get a copy or have it deleted." toc={toc}>
+export default function PrivacyPage(){return <LegalPage updated="18 December 2026" path="/privacy" title="Privacy Policy" lede="What we collect when you use Archie & Anie, why, who handles it for us, how long we keep it, and how to get a copy or have it deleted." toc={toc}>
  <Section id="who" title="Who we are">
   <p>Archie &amp; Anie is run by <Operator/>, who decides how your personal data is used (the controller). Write to <Mail/> about anything on this page, including privacy requests and complaints; the same address is our grievance contact for users in India.</p>
  </Section>
  <Section id="collect" title="What we collect">
   <h3>If you only visit or use instant diagrams</h3>
   <p>Instant diagrams, editing and exports run in your browser; what you paste is not sent to us. We count visits as anonymous daily totals by country, device type, browser, operating system and the Cloudflare data centre that served you, plus a few named steps such as “visited” or “remixed” and the kind of link that brought you (a share, a download or an embed). These totals hold no identifier and no per-visit record.</p>
+  <h3 id="waitlist">If you join the paid plan waitlist</h3>
+  <p>We save the email address you submit, the plan or feature that interested you, any billing preference you selected, where you joined in the app and when you signed up. You can join without an account. Joining is free and does not start a subscription.</p>
   <h3>If you sign in</h3>
   <table className="legal-table"><tbody>
    <tr><th scope="row">Account</th><td>Your name and email address, and the id of the GitHub or Google account you sign in with.</td></tr>
@@ -42,6 +44,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
  <Section id="why" title="Why we use it">
   <ul>
    <li><strong>To provide what you asked for</strong> (performing our contract with you): your account, credits, plan, AI diagrams and share links.</li>
+   <li><strong>With your consent</strong>, we use waitlist requests to understand which features people want and email you when the paid plans open.</li>
    <li><strong>To keep it safe and fair</strong> (our legitimate interests): rate limits, bot checks and limits on free credits.</li>
    <li><strong>To understand who it serves</strong> (our legitimate interests): daily totals, and the approximate location, network and device kept with accounts, so we know where the product is used and on what. You can object to this; see <a href="#rights">your rights</a>.</li>
    <li><strong>To meet legal duties</strong>: billing and tax records, which Dodo Payments keeps as merchant of record.</li>
@@ -63,6 +66,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
  <Section id="retention" title="How long we keep it">
   <ul>
    <li>Account, credits, AI job records and subscription: while your account exists.</li>
+   <li>We keep your waitlist details until we send the launch notice or you ask us to remove them, whichever comes first.</li>
    <li>Signed-in sessions: 30 days, or until you sign out.</li>
    <li>Email sign-in codes: valid for 15 minutes. A code is deleted when it is used; an unused one is deleted the next time anyone asks for a sign-in link, so that can happen later.</li>
    <li>AI results: 24 hours, then deleted.</li>
@@ -73,6 +77,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
  </Section>
  <Section id="rights" title="Your rights">
   <p>Depending on where you live (for example under the GDPR in the EU and UK, or India’s Digital Personal Data Protection Act), you can ask to see the personal data we hold about you, get a copy in a portable format, correct it, delete it, or object to or limit how we use it. You can also complain to your data protection authority.</p>
+  <p>To leave the waitlist and withdraw consent at any time, email <Mail/> from the address you used to join.</p>
   <p>There is no delete button yet. Email <Mail/> from the address on your account and say what you would like. To delete an account we cancel any subscription, then delete the account, its sessions, credits, AI job records and cached results, and confirm when it is done. We answer every request within 30 days.</p>
  </Section>
  <Section id="children" title="Children">

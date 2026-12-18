@@ -1,6 +1,6 @@
 'use client';
 import {useState,type ReactNode} from 'react';
-import {Check,Minus} from 'lucide-react';
+import {ArrowRight,Check,Minus} from 'lucide-react';
 import {tiers,launch,offer,perMonth,perDiagram,annualSaving,monthsFree,usd,rank,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {planHighlights,comingSoon,firstOn} from '@/lib/commerce/features';
 import {comparison,checked} from '@/lib/commerce/compare';
@@ -24,7 +24,7 @@ export function CoffeeMenu({narration,current,onChoose,busy,compact,founding=tru
  const [interval,setInterval]=useState<Interval>('year');
  return <div className={`coffee-menu${compact?' is-compact':''}`}>
   <div className="coffee-interval" role="group" aria-label="Billing">{(['year','month'] as Interval[]).map(i=><button type="button" key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i==='month'?'Monthly':<>Annual <em>· {monthsFree('latte')} months free</em></>}</button>)}</div>
-  <div className="coffee-cards">{(Object.keys(tiers) as TierId[]).map(id=>{const t=tiers[id],paid=id!=='espresso',isCurrent=current===id,included=!paid&&!!current&&current!=='espresso';
+  <div className="coffee-cards">{(Object.keys(tiers) as TierId[]).map(id=>{const t=tiers[id],paid=id!=='espresso',isCurrent=current===id,included=!!current&&(!paid&&current!=='espresso'||paused&&rank(current)>rank(id)),waiting=paid&&paused&&!isCurrent&&!included;
    return <article key={id} className={`coffee-card coffee-${id}${id==='latte'?' is-featured':''}`}>
     <CoffeeCup tier={id} size={compact?60:92}/>
     <p className="coffee-line"><b>{t.kind}</b> {t.line}</p><h3>{t.name}</h3>
@@ -33,9 +33,9 @@ export function CoffeeMenu({narration,current,onChoose,busy,compact,founding=tru
     {t.founding&&<p className="coffee-founding">Founding price, locked while you stay subscribed</p>}
     <ul>{paid&&narration&&<li><Check size={15}/>GPT-6.3 Astra scripts for three audiences, up to five requests a day</li>}{FEATURES[id].filter(f=>founding||!f.includes('founding')).map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
     {firstOn[id]&&<p className="coffee-first"><span>Coming soon</span>{firstOn[id]}</p>}
-    <button type="button" className="coffee-choose" disabled={busy||isCurrent||included||(paid&&paused)} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':included?'Included':id==='espresso'?'Start free':paused?'Sales paused':current&&current!=='espresso'&&rank(id)>rank(current)?`Upgrade to ${t.name}`:`Choose ${t.name}`}</button>
+    <button type="button" className={waiting?'coffee-choose is-waitlist':'coffee-choose'} disabled={busy||isCurrent||included} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':included?'Included':id==='espresso'?'Start free':paused?<>Join the waitlist <ArrowRight size={16} aria-hidden="true"/></>:current&&current!=='espresso'&&rank(id)>rank(current)?`Upgrade to ${t.name}`:`Choose ${t.name}`}</button>
    </article>;})}</div>
-  {!compact&&<div className="coffee-soon" role="group" aria-label="Coming soon"><p>Coming soon</p><dl>{comingSoon.map(g=><div key={g.when}><dt>{g.when}</dt>{g.items.map(item=><dd key={item}>{item}</dd>)}</div>)}</dl><p className="coffee-soon-join">To join a waitlist, email <a href={`mailto:${offer.contact}?subject=Waitlist`}>{offer.contact}</a>.</p></div>}
+  {!compact&&<div className="coffee-soon" role="group" aria-label="Coming soon"><p>Coming soon</p><dl>{comingSoon.map(g=><div key={g.when}><dt>{g.when}</dt>{g.items.map(item=><dd key={item}>{item}</dd>)}</div>)}</dl><p className="coffee-soon-join">For the two roadmap waitlists above, email <a href={`mailto:${offer.contact}?subject=Waitlist`}>{offer.contact}</a>.</p></div>}
   <ol className="coffee-rules">{RULES.map(r=><li key={r}>{r}</li>)}</ol>
   <p className="coffee-custom"><strong>Custom Blend.</strong> {CUSTOM_BLEND} <a href={`mailto:${offer.contact}?subject=Custom%20Blend%20request`}>Talk to us →</a></p>
   <p className="coffee-region">One price everywhere, in US dollars. Taxes such as VAT or GST are added at checkout where they apply.</p>

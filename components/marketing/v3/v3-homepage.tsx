@@ -2,7 +2,7 @@
 
 import type {Me} from '../account-dialog';
 import {CoffeeMenu,CompareTable,CUSTOM_BLEND} from '../coffee-menu';
-import {tiers,launch,perMonth,creditCap,annualSaving,offer as terms} from '@/lib/commerce/offer';
+import {type PaidTier,type Interval,tiers,launch,perMonth,creditCap,annualSaving,offer as terms} from '@/lib/commerce/offer';
 import {useEffect,useId,useMemo,useRef,useState,type CSSProperties,type PointerEvent as ReactPointerEvent} from 'react';
 import {Brand} from '../brand';
 import {EdgeAccent} from './edge-accent';
@@ -18,13 +18,14 @@ export type SourceMode='document'|'github'|'image';
 export type ExportFormat='svg'|'png'|'html';
 export type ExportOptions={theme:Theme;mono:boolean;speed:number};
 export type SignInMethods=Me['signIn'];
-type Access=Pick<Me,'enabled'|'signIn'|'signedIn'|'launch'|'plans'|'checkout'|'narration'>;
+type Access=Pick<Me,'enabled'|'signIn'|'signedIn'|'launch'|'plans'|'checkout'|'narration'> & Partial<Pick<Me,'plan'>>;
 export type HomepageOffer={accounts:number;bonus:number;bonusDays:number;free:number;latteCap:number;affogatoCap:number;latte:number;affogato:number;latteAnnual:number;affogatoAnnual:number;latteCredits:number;affogatoCredits:number;handle:string;socialUrl:string;contact:string};
 export type V3HomepageProps={
   onStudio:(source?:SourceMode)=>void;
   onExample:(personaId:string)=>void;
   onExport:(format:ExportFormat,scene:Scene,options:ExportOptions)=>void|Promise<void>;
   onWallet:()=>void;
+  onWaitlist:(tier:PaidTier,interval:Interval)=>void;
   onLibrary?:()=>void;
   initialTheme?:Theme;
   pageTheme?:Theme;
@@ -271,7 +272,7 @@ function faqContent(offer:HomepageOffer,access:Access|null,ai:boolean){
   {id:'privacy',topic:2,q:'What happens to my document?',a:!ai?'Instant import, caption editing and exports run in your browser. Your tabs are kept on this device.':'Instant imports run in your browser. For AI diagrams, your input is processed on our server by our AI providers, OpenAI and Anthropic. TypeSafe may receive component descriptions and selected source lines to repair invalid citations. We cache the result, including source excerpts and an image transcript where applicable, for retries for 24 hours. Expired entries are removed during subsequent generation requests, so deletion can occur later if there is no traffic. Editing and exports happen in your browser. If you choose public sharing, we store a copy of the visible diagram and its preview until you remove it; source evidence is excluded. Provider retention policies also apply. Your account keeps your name, email and the id of the GitHub or Google account you sign in with. While you use the site it also keeps the approximate location Cloudflare reports for your connection (country, region, city and time zone), your network provider, your device type, browser and operating system, and when you were last active. They help us run the service, stop abuse and see who it serves; your IP address is never stored with your account. Payment details stay with Dodo Payments.',more:{href:'/privacy',label:'Privacy Policy'}},
   {id:'inputs',topic:2,q:'What can I bring into the studio?',a:!ai?'Paste or upload Mermaid, docker-compose, Kubernetes, Terraform, OpenAPI, GitHub Actions, n8n, Dify or Archie IR. You can also start from one of the examples.':'Paste text or upload a Markdown or plain-text file (.md or .txt), import a public GitHub README or repository, or upload a whiteboard photo or screenshot as a PNG, JPEG or WebP. PDF and Word files can’t be uploaded; paste their text instead. Mermaid, docker-compose, Kubernetes, Terraform, OpenAPI, GitHub Actions, n8n, Dify and Archie IR draw instantly, pasted or uploaded. From a repository we draw a recognised config instantly, or else read architecture.md, then README.md; for a private one, paste the README or upload it as a .md file. Repository code is never executed.'},
 ];}
-function PricingAndFaq({access,ai,offer,onWallet,onStudio,theme,assetBase,reduced,foreground}:{access:Access|null;ai:boolean;offer:HomepageOffer;onWallet:()=>void;onStudio:(source?:SourceMode)=>void;theme:Theme;assetBase:string;reduced:boolean;foreground:boolean}){
+function PricingAndFaq({access,ai,offer,onWallet,onWaitlist,onStudio,theme,assetBase,reduced,foreground}:{access:Access|null;ai:boolean;offer:HomepageOffer;onWallet:()=>void;onWaitlist:V3HomepageProps['onWaitlist'];onStudio:(source?:SourceMode)=>void;theme:Theme;assetBase:string;reduced:boolean;foreground:boolean}){
   const [topic,setTopic]=useState(0),[opened,setOpened]=useState<string|null>('free');
   const questions=faqContent(offer,access,ai),id=useId().replace(/:/g,'');
   const showPlans=ai&&access?.plans,paused=!access?.checkout;
@@ -279,15 +280,15 @@ function PricingAndFaq({access,ai,offer,onWallet,onStudio,theme,assetBase,reduce
   return <><section className="v3-section v3-pricing" id="v3-pricing" aria-labelledby="v3-pricing-title">
     <div className="v3-pricing-heading">
       <div><p className="v3-eyebrow">The menu</p><h2 id="v3-pricing-title">{showPlans?'Pick your cup.':'Start free.'}<br/><em>{showPlans&&!paused?'Change any time.':'Keep drawing.'}</em></h2></div>
-      <p>Instant imports, caption editing and subtitle downloads are free.{showPlans&&paused?' New subscriptions and upgrades are paused. Existing subscribers keep their plans.':ai?` Sign in for ${offer.free} AI diagrams a month on Espresso.`:''}</p>
+      <p>Instant imports, caption editing and subtitle downloads are free.{showPlans&&paused?' Join the waitlist for Latte or Affogato and we’ll email you when it opens.':ai?` Sign in for ${offer.free} AI diagrams a month on Espresso.`:''}</p>
     </div>
-    {showPlans?<CoffeeMenu narration={access.narration} paused={paused} founding={access.launch.remaining>0} onChoose={tier=>tier==='espresso'?onStudio('document'):onWallet()}/>
+    {showPlans?<CoffeeMenu narration={access.narration} paused={paused} founding={access.launch.remaining>0} current={paused&&access.signedIn&&access.plan!=='espresso'?access.plan:undefined} onChoose={(tier,interval)=>tier==='espresso'?onStudio('document'):paused?onWaitlist(tier,interval):onWallet()}/>
       :<AccentedButton theme={theme} running={!reduced&&foreground} className="v3-primary" onClick={()=>onStudio('document')}>Start free</AccentedButton>}
     </section>
     <section className="v3-section v3-faq" id="v3-questions" aria-labelledby="v3-faq-title"><div className="v3-faq-intro"><p className="v3-eyebrow">A few things, up front.</p><h2 id="v3-faq-title">Good questions.<br/><em>Clear answers.</em></h2><img src={iconUrl(assetBase,'clarify',theme,!reduced)} width="144" height="144" alt="" loading="lazy"/></div><div className="v3-faq-body"><div className="v3-faq-topics" role="group" aria-label="Question topics">{topics.map((label,index)=>!showPlans&&(index===1||index===3)?null:<button type="button" key={label} aria-pressed={topic===index} onClick={()=>{setTopic(index);setOpened(questions.find(q=>q.topic===index)?.id??null);}}>{label}</button>)}</div>{topic===3?<div className="v3-faq-list" key={topic}><CompareTable/></div>:<div className="v3-faq-list" key={topic}>{questions.filter(q=>q.topic===topic).map((question,i)=>{const open=opened===question.id;return <div className="v3-faq-item" key={question.id}><h3><button type="button" aria-expanded={open} aria-controls={`${id}-${question.id}`} onClick={()=>setOpened(open?null:question.id)}><small>0{i+1}</small><span>{question.q}</span><b style={{transform:open?'rotate(45deg)':'none'}}>+</b></button></h3><div className="v3-faq-answer" id={`${id}-${question.id}`} hidden={!open}><p>{question.a.split(offer.contact).flatMap((part,i)=>i?[<a key={i} href={`mailto:${offer.contact}?subject=${encodeURIComponent(question.q)}`}>{offer.contact}</a>,part]:[part])}{question.more&&<> <a href={question.more.href} target="_blank" rel="noopener">{question.more.label} →</a></>}</p></div></div>;})}</div>}</div></section></>;
 }
 
-export default function V3Homepage({onStudio,onExample,onExport,onWallet,onLibrary,pageTheme,onThemeChange,initialTheme='dark',assetBase='/icon-library',offer:overrides,access=null}:V3HomepageProps){
+export default function V3Homepage({onStudio,onExample,onExport,onWallet,onWaitlist,onLibrary,pageTheme,onThemeChange,initialTheme='dark',assetBase='/icon-library',offer:overrides,access=null}:V3HomepageProps){
   const [localTheme,setLocalTheme]=useState<Theme>(initialTheme),[tickerPlaying,setTickerPlaying]=useState(true);const theme=pageTheme||localTheme;const setTheme=(value:Theme)=>{setLocalTheme(value);onThemeChange?.(value)};
   const {reduced,foreground}=useMotionPreference();
   const offer={...DEFAULT_OFFER,...overrides};
@@ -299,7 +300,7 @@ export default function V3Homepage({onStudio,onExample,onExport,onWallet,onLibra
     <StructureComparison theme={theme} reduced={reduced} foreground={foreground} assetBase={assetBase}/>
     <section className="v3-ticker" aria-label="The component library"><div className="v3-section v3-ticker-inner"><span>{ICONS.length} pieces · one grid</span><div className="v3-ticker-window"><div className="v3-ticker-strip" style={{animationPlayState:tickerPlaying&&!reduced&&foreground?'running':'paused'}}>{[...ticker,...ticker].map((icon,i)=><img src={iconUrl(assetBase,icon.id,theme)} key={`${icon.id}-${i}`} width="52" height="52" title={icon.label} alt="" loading="lazy"/>)}</div></div><button type="button" className="v3-ticker-pause" disabled={reduced} aria-label={tickerPlaying?'Pause icon strip':'Play icon strip'} onClick={()=>setTickerPlaying(!tickerPlaying)}>{tickerPlaying&&!reduced?'Ⅱ':'▶'}</button>{onLibrary&&<button type="button" className="v3-text-button" onClick={onLibrary}>Browse all →</button>}</div></section>
     <PersonaCarousel theme={theme} reduced={reduced} foreground={foreground} assetBase={assetBase} onExample={onExample}/>
-    <PricingAndFaq access={access} ai={ai} offer={offer} onWallet={onWallet} onStudio={onStudio} theme={theme} assetBase={assetBase} reduced={reduced} foreground={foreground}/>
+    <PricingAndFaq access={access} ai={ai} offer={offer} onWallet={onWallet} onWaitlist={onWaitlist} onStudio={onStudio} theme={theme} assetBase={assetBase} reduced={reduced} foreground={foreground}/>
     <footer className="v3-section v3-footer"><span>Archie &amp; Anie — architecture and animation, personified.</span><div>{onLibrary&&<button type="button" className="v3-text-button" onClick={onLibrary}>Icon library</button>}<button type="button" className="v3-text-button" onClick={onWallet}>Your wallet</button><AccentedButton theme={theme} running={!reduced&&foreground} className="v3-text-button" onClick={()=>onStudio()}>Studio ↗</AccentedButton></div><nav className="v3-footer-legal" aria-label="Legal">{/* A new tab, so diagrams open in the studio stay where they are. */}<a href="/terms" target="_blank" rel="noopener">Terms</a><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/refund" target="_blank" rel="noopener">Refunds &amp; cancellation</a><a href={`mailto:${offer.contact}`}>{offer.contact}</a></nav></footer>
   </main>;
 }

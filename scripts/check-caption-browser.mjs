@@ -50,7 +50,10 @@ try {
    await page.locator('.coffee-latte').waitFor();
    for(const plan of ['latte','affogato']){
     assert.match(await page.locator('.coffee-'+plan).innerText(),/GPT-6.3 Astra/);
-    assert.ok(await page.locator('.coffee-'+plan+' .coffee-choose').isDisabled());
+    const choice=page.locator('.coffee-'+plan+' .coffee-choose');
+    const canJoin=tier==='espresso'||tier==='latte'&&plan==='affogato';
+    assert.equal(await choice.isEnabled(),canJoin);
+    if(canJoin)assert.equal(await choice.innerText(),'Join the waitlist');
    }
    await page.goto(w.origin+'/#studio');
    await page.locator('.studio-tabs').waitFor();
@@ -67,6 +70,13 @@ try {
    if(tier==='espresso'){
     assert.equal(await btn('Draft script').count(),0);
     assert.equal(await btn('See plans').count(),0);
+    await box.getByRole('button',{name:'Join the waitlist'}).click();
+    const waitlist=page.locator('.waitlist-dialog');
+    await waitlist.waitFor();
+    assert.match(await waitlist.innerText(),/Write for your audience/);
+    await page.keyboard.press('Escape');
+    await waitlist.waitFor({state:'hidden'});
+    assert.equal(await lines.first().inputValue(),manual);
     assert.equal(requests.length,0);
    }else{
     const audience=page.getByLabel('Audience',{exact:true});

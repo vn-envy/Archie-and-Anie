@@ -120,8 +120,8 @@ function Editor({open, onOpenChange, project, dark, triggerRef, access, onUnlock
               </div>
               <p>Drafting sends step names, descriptions, connections, timing and audience to OpenAI. Five attempts per day, resetting at midnight UTC. No diagram credits used.</p>
             </> : <div className="caption-actions">
-              <p>Included with Latte and Affogato.{access === 'paused' ? ' New subscriptions are paused.' : ''}</p>
-              {access !== 'paused' && <button type="button" onClick={() => { onOpenChange(false); onVideoChange(false); onUnlock(); }}>
+              <p>Included with Latte and Affogato.</p>
+              {access === 'paused' ? <button type="button" onClick={onUnlock}>Join the waitlist</button> : <button type="button" onClick={() => { onOpenChange(false); onVideoChange(false); onUnlock(); }}>
                 {access === 'signin' ? 'Sign in' : 'See plans'}
               </button>}
             </div>}

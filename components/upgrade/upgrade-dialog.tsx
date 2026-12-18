@@ -5,6 +5,7 @@ import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/u
 import {tiers,rank,perMonth,perDiagram,monthsFree,usd,type Interval,type PaidTier} from '@/lib/commerce/offer';
 import {intents,planHighlights,type Intent} from '@/lib/commerce/features';
 import {money,type Me,type Quote} from '@/components/marketing/account-dialog';
+import {WaitlistDialog} from './waitlist-dialog';
 import './upgrade.css';
 import {GoogleMark} from '@/components/ui/google-mark';
 
@@ -63,6 +64,11 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
  async function checkNow(){await fetch('/api/billing/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>null);const next=await refresh().catch(()=>null);if(next&&rank(next.plan)>=rank(tier))setStage('success');else setError('No payment yet. It can take a few seconds after checkout completes.');}
  function close(v:boolean){if(!v&&poll.current&&stage!=='waiting'){clearInterval(poll.current);poll.current=null;}onOpenChange(v);}
 
+ // A sign-in can finish after checkout closes. Keep the original feature in the prompt.
+ if(open&&me&&!me.checkout&&stage==='choose'&&!me.held&&current!=='affogato'){
+  return <WaitlistDialog request={{tier:current==='latte'?'affogato':info.tier,intent,source:'studio',interval:null}}
+   initialEmail={me.account?.email} dark={dark} onClose={()=>close(false)}/>;
+ }
  const signedIn=!!me?.signedIn,ready=!!me?.checkout;
  return <Dialog open={open} onOpenChange={close}>
   <DialogContent className="upg p-0 gap-0 border-0 bg-transparent shadow-none" style={{maxWidth:`min(${stage==='success'?480:820}px, calc(100% - 2rem))`}} data-theme={dark?'dark':'light'} onOpenAutoFocus={e=>e.preventDefault()}>
@@ -97,7 +103,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
        {locked&&<span className="upg-plan-line is-note">{`${tiers.affogato.parallel} tabs need Affogato.`}</span>}
       </button>;})}</div>
       {error&&<p className="upg-error" role="alert">{error}</p>}
-      {!ready?<p className="upg-note">{me?.plans?'New plans and upgrades are paused for now. Please check back soon.':'Plans open soon. Espresso stays free.'}</p>
+      {!ready?<button className="upg-primary" onClick={onComparePlans}>View your account</button>
       :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
       :signedIn&&quoted?<><p className="upg-note">{quoted.amount?`${money(quoted.amount,quoted.currency)} is charged today to the card on your ${tiers[quoted.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[quoted.from].name} plan covers it`}{quoted.renews?`, then ${billing==='year'?`${usd(tiers[tier].usd.year)} a year`:`${usd(perMonth(tier,billing))} a month`} from ${new Date(quoted.renews).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`:''}. One subscription, one bill.</p>
        <button className="upg-primary" autoFocus disabled={stage==='opening'} onClick={()=>void checkout(true)}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Upgrading…</>:quoted.amount?`Upgrade and pay ${money(quoted.amount,quoted.currency)}`:`Upgrade to ${tiers[tier].name}`}</button>

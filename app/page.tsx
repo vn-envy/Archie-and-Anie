@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Check} from 'lucide-react';
 import {AccountDialog,type Me} from '@/components/marketing/account-dialog';
+import {WaitlistDialog,type WaitlistRequest} from '@/components/upgrade/waitlist-dialog';
 import {UpgradeDialog} from '@/components/upgrade/upgrade-dialog';
 import {PlanChip} from '@/components/upgrade/locks';
 import {intents,type Intent} from '@/lib/commerce/features';
@@ -40,12 +41,21 @@ export default function Home(){
  // Editing is gated only once plans are in force, so the studio stays fully open before launch (pausing sales keeps the gates).
  const canEdit=!me?.plans||!!me.entitlements.edit,badge=me?me.entitlements.badge:true;
  // Upgrades: one dialog for every paid feature, opened with what was being attempted.
+ const [waitlist,setWaitlist]=useState<WaitlistRequest|null>(null);
  const [upgrade,setUpgrade]=useState<{open:boolean;intent:Intent}>({open:false,intent:'plan'}),[unlock,setUnlock]=useState<{intent:Intent;nonce:number}|null>(null);
  const [resumeIntent,setResumeIntent]=useState<Intent|null>(null);
  // Read once on arrival: a kept canvas means the upgrade dialog, not the account dialog, greets them; a waiting draw just carries on.
  const [resuming]=useState(()=>typeof window!=='undefined'&&!!(peek()||pendingDraw())&&new URLSearchParams(window.location.search).has('signed_in'));
  const [arrival]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('signed_in')?pendingDraw():null);
- function openUpgrade(intent:Intent){setWalletOpen(false);setUpgrade({open:true,intent});}
+ function openUpgrade(intent:Intent,account=me){
+  if(!account){setAccountReason(null);setWalletOpen(true);return;}
+  if(!account.checkout){
+   if(account.plan==='affogato'||account.held){setAccountReason(intent==='credits'?'credits':null);setWalletOpen(true);return;}
+   setWaitlist({source:'studio',intent,tier:account.plan==='latte'?'affogato':intents[intent].tier,interval:null});
+   return;
+  }
+  setWalletOpen(false);setUpgrade({open:true,intent});
+ }
  async function refreshMe(){try{const r=await fetch('/api/me',{cache:'no-store'});const m=await r.json() as Me;if(!r.ok)return null;setMe(m);setCreditBalance(m.balance);return m;}catch{return null;}}
  function signInToUpgrade(method:'google'|'github'|'email'){
   const kept=handles.current.get(activeRef.current)?.project();if(kept)stash(kept,upgrade.intent);
@@ -62,7 +72,7 @@ export default function Home(){
  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
  },[]);
  // Whichever arrives last, the account or the kept intent, reopens the upgrade.
- useEffect(()=>{if(!resumeIntent||!me?.signedIn)return;const t=setTimeout(()=>{setResumeIntent(null);if(me.checkout&&rank(me.plan)<rank(intents[resumeIntent].tier))setUpgrade({open:true,intent:resumeIntent});},0);return()=>clearTimeout(t);},[me,resumeIntent]);
+ useEffect(()=>{if(!resumeIntent||!me?.signedIn)return;const t=setTimeout(()=>{setResumeIntent(null);if(!me.held&&rank(me.plan)<rank(intents[resumeIntent].tier))setUpgrade({open:true,intent:resumeIntent});},0);return()=>clearTimeout(t);},[me,resumeIntent]);
  const resumeAfterWallet=useRef(false),walletFunds=useRef(0);
  useEffect(()=>{if(message){const t=setTimeout(()=>setMessage(''),4500);return()=>clearTimeout(t)}},[message]);
 
@@ -104,7 +114,7 @@ export default function Home(){
  function activate(id:string){handles.current.get(activeRef.current)?.park();activeRef.current=id;setActiveTab(id);setTabStates(m=>m[id]?.unseen?{...m,[id]:{...m[id],unseen:false}}:m);}
  function selectTab(id:string){if(id!==activeRef.current)activate(id);}
  function newTab(){
-  if(tabs.length>=tabLimit){if(me?.checkout&&me.plan!=='affogato')openUpgrade(me.plan==='latte'?'more-tabs':'tabs');else setMessage(`${tabLimit} tab${tabLimit>1?'s':''} is the most at once. Close one to open another.`);return;}
+  if(tabs.length>=tabLimit){if(me?.plans&&me.plan!=='affogato')openUpgrade(me.plan==='latte'?'more-tabs':'tabs');else setMessage(`${tabLimit} tab${tabLimit>1?'s':''} is the most at once. Close one to open another.`);return;}
   openTab(true);
  }
  function openTab(fresh=false){const id=`tab-${Date.now().toString(36)}`;setTabs(t=>[...t,{id,fresh}]);activate(id);return id;}
@@ -121,21 +131,30 @@ export default function Home(){
   setTabs(rest);if(id===activeRef.current){const next=rest[Math.min(i,rest.length-1)].id;activeRef.current=next;setActiveTab(next);}
  }
  /** Generation met an empty wallet in a tab: open the plans or the wallet, then carry on in that tab. */
- function needCredits(id:string,how:'upgrade'|'wallet',enabled:boolean){resumeTab.current=id;if(how==='upgrade'){openUpgrade('credits');return;}resumeAfterWallet.current=enabled;setAccountReason('credits');setWalletOpen(true);}
+ function needCredits(id:string,account:Me){
+  resumeTab.current=id;
+  if(account.enabled&&account.signedIn&&(account.checkout||account.plans&&!account.held&&account.plan!=='affogato')){
+   openUpgrade('credits',account);return;
+  }
+  resumeAfterWallet.current=account.enabled;setAccountReason('credits');setWalletOpen(true);
+ }
  return <div data-page-theme={pageTheme} className={studioOpen?'studio focus-studio':'v3-host'}>
 
-  {!studioOpen&&<V3Homepage access={me} pageTheme={pageTheme} onThemeChange={changePageTheme} offer={{accounts:launch.accounts,bonus:launch.credits,latte:tiers.latte.usd.month,affogato:tiers.affogato.usd.month,latteAnnual:perMonth('latte','year'),affogatoAnnual:perMonth('affogato','year'),latteCredits:tiers.latte.credits,affogatoCredits:tiers.affogato.credits,handle:launch.handle,socialUrl:launch.url,contact:offer.contact}} onStudio={source=>{send(null,h=>h.openSource(source||'document'));window.location.hash='studio';}} onExample={id=>{void (async()=>{if(personaExamples[id]){const example=personaExamples[id];send(place(),h=>void h.loadExample(example));}else{const persona=PERSONAS.find(p=>p.id===id),scene=SCENES.find(s=>s.id===persona?.scene);if(!scene)return;const {sceneToArchitecture}=await import('@/lib/marketing/scene');const a=sceneToArchitecture(scene);send(place(),h=>h.loadDraft({architecture:a,filename:scene.id+'.md',text:`# ${scene.title}\n\nIllustrative workflow template. Adapt it to your own process.\n\n`+a.nodes.map(n=>`${n.label}: ${n.description}`).join('\n')+'\n\n'+a.edges.map(e=>`${a.nodes.find(n=>n.id===e.source)!.label} connects to ${a.nodes.find(n=>n.id===e.target)!.label}.`).join('\n')}));}window.location.hash='studio';})().catch(()=>setMessage('This example could not be opened. Try the studio example picker.'));}} onExport={async(format,scene,options)=>{const [{sceneToArchitecture},{exportDiagram}]=await Promise.all([import('@/lib/marketing/scene'),import('@/lib/studio/export')]);await exportDiagram(sceneToArchitecture(scene),format,{dark:options.theme==='dark',mono:options.mono,speed:options.speed});}} onWallet={()=>setWalletOpen(true)} onLibrary={()=>{window.location.href='/icon-library/index.html';}}/>}
+  {!studioOpen&&<V3Homepage access={me} onWaitlist={(tier,interval)=>setWaitlist({tier,interval,source:'pricing',intent:'plan'})} pageTheme={pageTheme} onThemeChange={changePageTheme} offer={{accounts:launch.accounts,bonus:launch.credits,latte:tiers.latte.usd.month,affogato:tiers.affogato.usd.month,latteAnnual:perMonth('latte','year'),affogatoAnnual:perMonth('affogato','year'),latteCredits:tiers.latte.credits,affogatoCredits:tiers.affogato.credits,handle:launch.handle,socialUrl:launch.url,contact:offer.contact}} onStudio={source=>{send(null,h=>h.openSource(source||'document'));window.location.hash='studio';}} onExample={id=>{void (async()=>{if(personaExamples[id]){const example=personaExamples[id];send(place(),h=>void h.loadExample(example));}else{const persona=PERSONAS.find(p=>p.id===id),scene=SCENES.find(s=>s.id===persona?.scene);if(!scene)return;const {sceneToArchitecture}=await import('@/lib/marketing/scene');const a=sceneToArchitecture(scene);send(place(),h=>h.loadDraft({architecture:a,filename:scene.id+'.md',text:`# ${scene.title}\n\nIllustrative workflow template. Adapt it to your own process.\n\n`+a.nodes.map(n=>`${n.label}: ${n.description}`).join('\n')+'\n\n'+a.edges.map(e=>`${a.nodes.find(n=>n.id===e.source)!.label} connects to ${a.nodes.find(n=>n.id===e.target)!.label}.`).join('\n')}));}window.location.hash='studio';})().catch(()=>setMessage('This example could not be opened. Try the studio example picker.'));}} onExport={async(format,scene,options)=>{const [{sceneToArchitecture},{exportDiagram}]=await Promise.all([import('@/lib/marketing/scene'),import('@/lib/studio/export')]);await exportDiagram(sceneToArchitecture(scene),format,{dark:options.theme==='dark',mono:options.mono,speed:options.speed});}} onWallet={()=>setWalletOpen(true)} onLibrary={()=>{window.location.href='/icon-library/index.html';}}/>}
   <div className="studio-shell" hidden={!studioOpen}>{studioVisited&&!restored&&<p className="studio-loading" role="status">Opening your diagrams…</p>}{studioVisited&&restored&&<>
-   <StudioTabs tabs={tabs.map(t=>{const s=tabStates[t.id];return {id:t.id,title:!s?'New diagram':s.empty?(s.drawing?'Drawing…':'New diagram'):s.title||'Untitled diagram',drawing:!!s?.drawing,unseen:!!s?.unseen,failed:!!s?.failed&&!s.drawing};})} active={activeTab} limit={tabLimit} locked={tabs.length>=tabLimit&&!!me?.checkout&&me.plan!=='affogato'} onSelect={selectTab} onClose={closeTab} onNew={newTab} onRename={(id,title)=>handles.current.get(id)?.rename(title)}/>
-   <div className="studio-tab-stage" id="studio-tab-panel" role="tabpanel" aria-labelledby={`studio-tab-${activeTab}`}>{tabs.map(t=><StudioTab key={t.id} id={t.id} shown={t.id===activeTab} active={studioOpen&&t.id===activeTab} fresh={t.fresh} draft={t.draft} commands={commands} register={register} onState={onTabState} needCredits={needCredits} pageTheme={pageTheme} onPageThemeChange={changePageTheme} me={me} setMe={setMe} creditBalance={creditBalance} setCreditBalance={setCreditBalance} notify={setMessage} track={track} onWallet={()=>{setAccountReason(null);setWalletOpen(true);}} canEdit={canEdit} badge={badge} onUpgrade={openUpgrade} unlock={t.id===activeTab?unlock:null} planChip={me?.plans?<PlanChip rail plan={me.plan} credits={creditBalance} signedIn={!!me.signedIn} onUpgrade={()=>openUpgrade('plan')} onAccount={()=>{setAccountReason(null);setWalletOpen(true);}}/>:null}/>)}</div>
+   <StudioTabs tabs={tabs.map(t=>{const s=tabStates[t.id];return {id:t.id,title:!s?'New diagram':s.empty?(s.drawing?'Drawing…':'New diagram'):s.title||'Untitled diagram',drawing:!!s?.drawing,unseen:!!s?.unseen,failed:!!s?.failed&&!s.drawing};})} active={activeTab} limit={tabLimit} locked={tabs.length>=tabLimit&&!!me?.plans&&me.plan!=='affogato'} onSelect={selectTab} onClose={closeTab} onNew={newTab} onRename={(id,title)=>handles.current.get(id)?.rename(title)}/>
+   <div className="studio-tab-stage" id="studio-tab-panel" role="tabpanel" aria-labelledby={`studio-tab-${activeTab}`}>{tabs.map(t=><StudioTab key={t.id} id={t.id} shown={t.id===activeTab} active={studioOpen&&t.id===activeTab} fresh={t.fresh} draft={t.draft} commands={commands} register={register} onState={onTabState} needCredits={needCredits} pageTheme={pageTheme} onPageThemeChange={changePageTheme} me={me} setMe={setMe} creditBalance={creditBalance} setCreditBalance={setCreditBalance} notify={setMessage} track={track} onWallet={()=>{setAccountReason(null);setWalletOpen(true);}} canEdit={canEdit} badge={badge} onUpgrade={openUpgrade} unlock={t.id===activeTab?unlock:null} planChip={me?.plans?<PlanChip rail paused={!me.checkout} plan={me.plan} credits={creditBalance} signedIn={!!me.signedIn} onUpgrade={()=>openUpgrade('plan')} onAccount={()=>{setAccountReason(null);setWalletOpen(true);}}/>:null}/>)}</div>
   </>}</div>
-  <AccountDialog quietArrival={resuming} open={walletOpen} reason={accountReason} onOpenChange={open=>{setWalletOpen(open);if(!open){setAccountReason(null);drawAfterSignIn(null);}
+  <AccountDialog onWaitlist={tier=>setWaitlist({source:'account',intent:accountReason??'plan',tier,interval:null})} quietArrival={resuming} open={walletOpen} reason={accountReason} onOpenChange={open=>{setWalletOpen(open);if(!open){setAccountReason(null);drawAfterSignIn(null);}
    // Generation opened the dialog: once there is a credit, carry on drawing instead of making the
    // visitor find the button again.
    if(!open&&resumeAfterWallet.current){resumeAfterWallet.current=false;if(walletFunds.current>0)send(resumeTab.current,h=>void h.generate());}}} onMe={m=>{setMe(m);setCreditBalance(m.balance);walletFunds.current=m.signedIn?m.balance:0;}}/>
   <UpgradeDialog open={upgrade.open} intent={upgrade.intent} me={me} dark={pageTheme==='dark'} onOpenChange={open=>setUpgrade(u=>({...u,open}))} refresh={refreshMe} onSignIn={signInToUpgrade}
    onComparePlans={()=>{setUpgrade(u=>({...u,open:false}));setAccountReason(null);setWalletOpen(true);}}
    onUnlocked={intent=>{if(intent==='credits'){send(resumeTab.current,h=>void h.generate());return;}if(intent==='tabs'||intent==='more-tabs'){window.location.hash='studio';newTab();return;}setUnlock({intent,nonce:Date.now()});if(!studioOpen)window.location.hash='studio';}}/>
+  {waitlist&&<WaitlistDialog request={waitlist} initialEmail={me?.account?.email} dark={pageTheme==='dark'}
+   onSignIn={waitlist.source==='studio'&&me?.enabled&&!me.signedIn&&Object.values(me.signIn).some(Boolean)?()=>{setWaitlist(null);setAccountReason(null);setWalletOpen(true);}:undefined}
+   onClose={()=>setWaitlist(null)}/>}
   {message&&<div className="toast" role="status"><Check size={16}/>{message}</div>}
  </div>
 }

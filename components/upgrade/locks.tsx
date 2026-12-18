@@ -11,16 +11,17 @@ export function PlanPill({tier='latte',children}:{tier?:PaidTier;children?:React
 }
 
 /** The studio header's plan and credits, with the upgrade entry point for free plans. */
-export function PlanChip({plan,credits,signedIn,onUpgrade,onAccount,rail=false}:{plan:TierId;credits:number;signedIn:boolean;onUpgrade:()=>void;onAccount:()=>void;rail?:boolean}){
+export function PlanChip({plan,credits,signedIn,onUpgrade,onAccount,rail=false,paused=false}:{paused?:boolean;plan:TierId;credits:number;signedIn:boolean;onUpgrade:()=>void;onAccount:()=>void;rail?:boolean}){
+ const label=paused?'Join the waitlist':'Upgrade';
  // In the studio's rail: plan and credits as one quick icon, and Upgrade on free plans.
  if(rail)return <>
   <ToolButton className="editor-icon" data-tour="plan" title={signedIn?`${tiers[plan].name} · ${credits} AI ${credits===1?'credit':'credits'}`:'Sign in'} aria-label={signedIn?`Plan and credits: ${tiers[plan].name}, ${credits} AI credits`:'Sign in'} onClick={onAccount}><Coffee size={18}/><span className="rail-label">{signedIn?<>{tiers[plan].name}<small>{credits} AI {credits===1?'credit':'credits'}</small></>:'Sign in'}</span></ToolButton>
-  {signedIn&&plan==='espresso'&&<ToolButton className="editor-icon editor-rail-upgrade" title="Upgrade" aria-label="Upgrade" onClick={onUpgrade}><Sparkles size={18}/><span className="rail-label">Upgrade</span></ToolButton>}
+  {signedIn&&plan==='espresso'&&<ToolButton className="editor-icon editor-rail-upgrade" title={label} aria-label={label} onClick={onUpgrade}><Sparkles size={18}/><span className="rail-label">{label}</span></ToolButton>}
  </>;
  if(!signedIn)return <button className="upg-chip" onClick={onAccount}><Coffee size={14} aria-hidden="true"/><span>Sign in</span></button>;
  return <div className="upg-chip-group">
   <button className="upg-chip" onClick={onAccount} title="Plan, credits and billing"><Coffee size={14} aria-hidden="true"/><span>{tiers[plan].name}</span><span className="upg-chip-credits">{credits} AI {credits===1?'credit':'credits'}</span></button>
-  {plan==='espresso'&&<button className="upg-chip is-upgrade" onClick={onUpgrade}><Sparkles size={13} aria-hidden="true"/>Upgrade</button>}
+  {plan==='espresso'&&<button className="upg-chip is-upgrade" onClick={onUpgrade}><Sparkles size={13} aria-hidden="true"/>{label}</button>}
  </div>;
 }
 
