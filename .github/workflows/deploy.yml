@@ -28,7 +28,19 @@ jobs:
       - run: node --import tsx scripts/check-narration.ts
       - run: node scripts/check-security.mjs
       - run: node scripts/check-payments.mjs
-      - run: node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      - name: Deploy to Cloudflare
+        run: |
+          missing=0
+          for key in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+            if [[ -z "${!key:-}" ]]; then
+              echo "::error title=Cloudflare deployment blocked::Set $key in GitHub Actions secrets and rerun the failed job."
+              missing=1
+            fi
+          done
+          if (( missing )); then exit 1; fi
+          node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify public Worker and report launch settings
+        run: node scripts/check-deployed-worker.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
