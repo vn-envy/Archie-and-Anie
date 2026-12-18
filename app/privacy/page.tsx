@@ -27,6 +27,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
   <p>Rate limits use a keyed hash of your IP address that changes every day and is deleted within about a day. When you ask for an email sign-in link, an AI diagram or a GitHub import, Cloudflare Turnstile may check that the request comes from a person.</p>
  </Section>
  <Section id="ai" title="What happens to what you draw">
+  <p>If you choose Draft script, we send your selected audience and the story’s step names, descriptions, connections and timing to OpenAI. The app keeps a daily request count for your wallet. We do not save the script on our servers. Editing and downloading captions alone happen in your browser.</p>
   <p>When you ask for an AI diagram, the text, document, image or public GitHub architecture document you chose is sent from our server to our AI providers to draw it, and some component descriptions and short source lines may go to TypeSafe to check the diagram’s citations. We keep the finished result, including source excerpts and, for an image, its transcript, for 24 hours so that retrying the same request does not charge you again. Expired results are deleted the next time someone generates a diagram, so deletion can happen a little later when the site is quiet. Our providers’ own retention rules also apply.</p>
  </Section>
  <Section id="cookies" title="Cookies and browser storage">
@@ -50,7 +51,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
  <Section id="processors" title="Who processes it">
   <table className="legal-table"><tbody>
    <tr><th scope="row">Cloudflare</th><td>Hosting, database, file storage, network security and Turnstile. Handles everything you send to the site.</td></tr>
-   <tr><th scope="row">OpenAI</th><td>Draws AI diagrams. Receives the text, image or document you asked to draw.</td></tr>
+   <tr><th scope="row">OpenAI</th><td>Draws AI diagrams from your text, image or document. Writes scripts from your story steps when requested.</td></tr>
    <tr><th scope="row">Anthropic</th><td>Draws AI diagrams where we use it. Receives the text, image or document you asked to draw.</td></tr>
    <tr><th scope="row">TypeSafe</th><td>Checks the citations in AI diagrams. Receives component descriptions and short source lines.</td></tr>
    <tr><th scope="row">Dodo Payments</th><td>Our merchant of record: checkout, billing, tax and receipts. We send your account id, name and email when you start checkout; Dodo is responsible for the payment details you give it.</td></tr>

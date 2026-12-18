@@ -7,7 +7,7 @@ import {Input} from '@/components/ui/input';
 import {tiers,launch,usd,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
-export type Me={enabled:boolean;plans:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
+export type Me={enabled:boolean;narration?:boolean;plans:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
  account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;planStatus?:string|null;paymentIssue?:string|null;held?:boolean;
  entitlements:{edit:boolean;badge:boolean;credits:number};balance:number;expires:number|null;expiring?:number|null;launch:{remaining:number;credits:number}};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
@@ -89,11 +89,12 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  // Signing out also clears the studio tabs kept in this browser (lib/studio/drafts.ts), for the next person on a shared computer.
  async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});await (await import('@/lib/studio/drafts')).clearDrafts();setNote('Signed out on this browser. Diagrams kept here were cleared.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const plan=me?tiers[me.plan]:tiers.espresso;
+ const canSignIn=me?.enabled&&Object.values(me.signIn).some(Boolean);
  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="wallet-dialog account-dialog"><DialogHeader>
-  <DialogTitle>{me?.signedIn?`Your ${plan.name}`:'Pick your cup'}</DialogTitle>
-  <DialogDescription>{reason==='edit'?'Editing in the studio comes with Latte and Affogato.':reason==='credits'?'AI diagrams need a credit. Instant imports are always free.':me?.signedIn?'Your plan, credits and billing.':`Sign in to get ${tiers.espresso.credits} AI diagrams a month${me?.launch.remaining?`, plus ${me.launch.credits} founding credits,`:''} and keep your work.`}</DialogDescription></DialogHeader>
+  <DialogTitle>{!me?.enabled?'Free studio':me.signedIn?`Your ${plan.name}`:'Pick your cup'}</DialogTitle>
+  <DialogDescription>{!me?.enabled?'Import Mermaid or a supported config, edit captions and download videos without an account.':reason==='edit'?'Editing in the studio comes with Latte and Affogato.':reason==='credits'?'AI diagrams need a credit. Instant imports are always free.':me.signedIn?'Your plan, credits and billing.':!canSignIn?'Instant imports are free without an account.':`Sign in to get ${tiers.espresso.credits} AI diagrams a month${me?.launch.remaining?`, plus ${me.launch.credits} founding credits,`:''} and keep your work.`}</DialogDescription></DialogHeader>
   {error&&<p className="error" role="alert">{error}</p>}{note&&<p className="account-note" role="status">{note}</p>}
-  {!me?<p>Loading…</p>:!me.enabled?<p>The studio is opening soon. Explore the free examples in the meantime.</p>:<>
+  {!me?<p>Loading…</p>:!me.enabled?<p>AI drawing is unavailable right now. Try a Mermaid flowchart or open a built-in example.</p>:<>
    {me.signedIn?<div className="account-summary">
     <p><strong>{me.account?.name||me.account?.email||'Signed in'}</strong>{me.account?.email&&me.account.name?<small> · {me.account.email}</small>:null}</p>
     <strong className="wallet-balance">{me.balance} AI {me.balance===1?'diagram':'diagrams'} <small>{expiryNote(me)}</small></strong>
@@ -107,10 +108,10 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
     {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={setWidget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
     {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
-    {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first {launch.accounts.toLocaleString()} founding places left.</p>}
-    <p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    {canSignIn&&me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first {launch.accounts.toLocaleString()} founding places left.</p>}
+    {canSignIn&&<p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>}
    </div>}
-   {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} founding={!me.signedIn&&me.launch.remaining>0} onChoose={choose}/>:<p className="wallet-soon">{me.plans?'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.':'Latte and Affogato open soon. Espresso is free today.'}</p>}
+   {me.checkout?(me.signedIn||canSignIn)&&<CoffeeMenu narration={me.narration} compact current={me.signedIn?me.plan:undefined} busy={busy} founding={!me.signedIn&&me.launch.remaining>0} onChoose={choose}/>:<p className="wallet-soon">{me.plans?'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.':'Latte and Affogato open soon. Espresso is free today.'}</p>}
    {upgrade&&<div className="wallet-checkout"><p>Upgrade to {tiers[upgrade.tier].name} ({upgrade.interval==='year'?'annual':'monthly'}) now? {upgrade.amount?`${money(upgrade.amount,upgrade.currency)} is charged today to the card on your ${tiers[upgrade.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[upgrade.from].name} plan covers it`}{upgrade.renews?`, and it renews on ${day(upgrade.renews)}`:''}.</p><div className="account-actions"><Button autoFocus disabled={busy} onClick={()=>void choose(upgrade.tier,upgrade.interval,true)}>{upgrade.amount?`Upgrade and pay ${money(upgrade.amount,upgrade.currency)}`:`Upgrade to ${tiers[upgrade.tier].name}`}</Button><Button variant="ghost" disabled={busy} onClick={()=>setUpgrade(null)}>Not now</Button></div></div>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
    {me.checkout&&<p className="fine-print">Paying means you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>. Dodo Payments is our merchant of record.</p>}

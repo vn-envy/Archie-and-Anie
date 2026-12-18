@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p .
       - run: npm run -s check:web
+      - run: node --import tsx scripts/check-story-captions.ts
+      - run: node --import tsx scripts/check-narration.ts
       - run: node scripts/check-security.mjs
       - run: node scripts/check-payments.mjs
       - run: node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}

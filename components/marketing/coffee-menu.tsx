@@ -20,7 +20,7 @@ const FEATURES:Record<TierId,string[]>={
 export const CUSTOM_BLEND='Ask us for a component we don’t draw yet; we’ll tell you if and when we can draw it.';
 export const RULES=['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Paid plans carry unused credits over for one month.',`Cancel any time. Annual is three months free (${annualSaving('latte')}% off).`];
 export type MenuAction=(tier:TierId,interval:Interval)=>void;
-export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{current?:TierId;onChoose:MenuAction;busy?:boolean;compact?:boolean;founding?:boolean}){
+export function CoffeeMenu({narration,current,onChoose,busy,compact,founding=true,paused=false}:{paused?:boolean;narration?:boolean;current?:TierId;onChoose:MenuAction;busy?:boolean;compact?:boolean;founding?:boolean}){
  const [interval,setInterval]=useState<Interval>('year');
  return <div className={`coffee-menu${compact?' is-compact':''}`}>
   <div className="coffee-interval" role="group" aria-label="Billing">{(['year','month'] as Interval[]).map(i=><button type="button" key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i==='month'?'Monthly':<>Annual <em>· {monthsFree('latte')} months free</em></>}</button>)}</div>
@@ -31,9 +31,9 @@ export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{curren
     <p className="coffee-price">{paid?<>{interval==='year'&&<s aria-label={`Monthly price ${usd(t.usd.month)}`}>{usd(t.usd.month)}</s>}<strong>{usd(perMonth(id,interval))}</strong><small>/month</small></>:<strong>Free</strong>}</p>
     {paid&&<p className="coffee-billing">{interval==='year'?`Billed ${usd(t.usd.year)} once a year`:'Billed monthly'} · {usd(perDiagram(id as PaidTier,interval))} per AI diagram</p>}
     {t.founding&&<p className="coffee-founding">Founding price, locked while you stay subscribed</p>}
-    <ul>{FEATURES[id].filter(f=>founding||!f.includes('founding')).map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
+    <ul>{paid&&narration&&<li><Check size={15}/>GPT-6.3 Astra scripts for three audiences, up to five requests a day</li>}{FEATURES[id].filter(f=>founding||!f.includes('founding')).map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
     {firstOn[id]&&<p className="coffee-first"><span>Coming soon</span>{firstOn[id]}</p>}
-    <button type="button" className="coffee-choose" disabled={busy||isCurrent||included} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':included?'Included':id==='espresso'?'Start free':current&&current!=='espresso'&&rank(id)>rank(current)?`Upgrade to ${t.name}`:`Choose ${t.name}`}</button>
+    <button type="button" className="coffee-choose" disabled={busy||isCurrent||included||(paid&&paused)} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':included?'Included':id==='espresso'?'Start free':paused?'Sales paused':current&&current!=='espresso'&&rank(id)>rank(current)?`Upgrade to ${t.name}`:`Choose ${t.name}`}</button>
    </article>;})}</div>
   {!compact&&<div className="coffee-soon" role="group" aria-label="Coming soon"><p>Coming soon</p><dl>{comingSoon.map(g=><div key={g.when}><dt>{g.when}</dt>{g.items.map(item=><dd key={item}>{item}</dd>)}</div>)}</dl><p className="coffee-soon-join">To join a waitlist, email <a href={`mailto:${offer.contact}?subject=Waitlist`}>{offer.contact}</a>.</p></div>}
   <ol className="coffee-rules">{RULES.map(r=><li key={r}>{r}</li>)}</ol>

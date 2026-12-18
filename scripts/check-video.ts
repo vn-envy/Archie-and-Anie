@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {videoCaptions} from '../lib/studio/video-captions.ts';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
 // Sizes: platform-native 1080-class frames, always even (H.264 4:2:0).
@@ -66,6 +67,28 @@ eq(cut.length,2,'caps lines');ok(cut[1].endsWith('…')&&mono(cut[1])<=100,'last
 eq(wrapText('   ',100,mono,2),[],'blank text has no lines');
 ok(mono(wrapText('supercalifragilistic',80,mono,1)[0])<=80,'overlong single word is ellipsised');
 eq(videoName('Deno: CLI → V8!','9:16','mp4'),'deno-cli-v8-9x16.mp4','safe file name');eq(videoName('','1:1','gif'),'architecture-1x1.gif','fallback file name');
+
+// Burned-in captions use video time. A blank edit must not move the following cue or reserve a band on its own.
+const cue=(text:string,start=2.5,end=4)=>({text,start,end,label:'',description:'',connection:''});
+eq(videoCaptions(videoLayout('1:1'),[cue('  \n '),cue('skip',2,2)],mono),null,'no captions keeps the whole diagram');
+const captionTrack=videoCaptions(videoLayout('1:1'),[cue('One'),cue('Two',4,5),cue(' ',5,6),cue('Three',6,7)],mono)!;
+eq([74,75,119,120,149,150,179,180,210].map(i=>captionTrack.at(frameAt(i,fps,line).t)),[-1,0,0,1,1,-1,-1,2,-1],'half-open cues, held frames and blank steps');
+for(const preset of VIDEO_PRESETS)for(const size of [240,480,1080]){
+ const layout=videoLayout(preset,size),measure=(s:string)=>Array.from(s).length*26*layout.scale;
+ const text='Step 1. '+('architecture '.repeat(8))+'東京'.repeat(100)+' 👩‍💻'.repeat(8);
+ const track=videoCaptions(layout,[cue(text)],measure)!;
+ const {diagram,pages,center,padding,lineHeight}=track;
+ ok(diagram.h>layout.height*.45&&diagram.y===layout.diagram.y,`${preset} captioned diagram has room`);
+ eq(pages.flatMap(p=>p.lines).join('').replace(/\s/g,''),text.replace(/\s/g,''),'long captions and unbroken words retain every character');
+ ok(pages.length>1&&pages[0].start===2.5&&pages.at(-1)!.end===4,'pages stay in the original cue');
+ pages.forEach((page,i)=>{
+  eq(track.at(page.start),i,'caption changes even on a held frame');
+  if(i)eq(pages[i-1].end,page.start,'pages are contiguous');
+  ok(page.lines.every(l=>measure(l)<=page.width&&!l.startsWith('\u200d')&&!l.endsWith('\u200d')),'no clipping or broken emoji');
+  const half=page.lines.length*lineHeight/2+padding;
+  ok(page.width+4*padding<=layout.width&&center-half>=diagram.y+diagram.h&&center+half<=(layout.footer??layout.progress).y,'captions leave diagram, footer and progress unobstructed');
+ });
+}
 
 // Bundle boundary: the encoder module (muxer, GIF encoder) is only ever loaded with import(), never statically,
 // so it cannot reach the Worker bundle (3 MB limit).

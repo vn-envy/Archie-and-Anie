@@ -1,6 +1,6 @@
 'use client';
 import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type CSSProperties,type MutableRefObject,type PointerEvent as ReactPointerEvent} from 'react';
-import {Volume2,VolumeX,ArrowDownToLine,ArrowLeft,ArrowRight,Check,Clapperboard,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Lock,Palette,Link2,PanelLeftOpen,PanelLeftClose,BookOpen,Waves,Share2,FolderKanban,CircleHelp,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,Sun,Trash2,Undo2,X} from 'lucide-react';
+import {Volume2,VolumeX,ArrowDownToLine,ArrowLeft,ArrowRight,Check,Captions,Clapperboard,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Lock,Palette,Link2,PanelLeftOpen,PanelLeftClose,BookOpen,Waves,Share2,FolderKanban,CircleHelp,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,Sun,Trash2,Undo2,X} from 'lucide-react';
 import {catalog,iconIds,iconGroups,groupLabels,nodeIcon,families,type IconId} from '@/lib/architecture/icon-catalog';
 import {EDGE_KINDS,type Architecture,type Node,type Edge} from '@/lib/architecture/model';
 import {renderSvg,layout,type ComponentPalette} from '@/lib/architecture/render';
@@ -9,7 +9,7 @@ import {studioSound,SOUND_KEY} from '@/lib/studio/story-sound';
 import {renderPresentation} from '@/lib/studio/presentation';
 import {rasterize} from '@/lib/studio/raster';
 import {ShareDialog} from './share-dialog';
-import {VideoDialog} from './video-dialog';
+import {StoryDownloads,type NarrationAccess} from './caption-dialog';
 import {cleanGraph,parseProject,placeNode,project,removeItem,insertComponent,type Project} from '@/lib/studio/project';
 import {Collapsible,CollapsibleContent,CollapsibleTrigger} from '@/components/ui/collapsible';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
@@ -35,9 +35,9 @@ const Canvas=memo(function Canvas({svg}:{svg:string}){return <div className="edi
 function save(data:string|Blob,name:string,type:string){const url=URL.createObjectURL(typeof data==='string'?new Blob([data],{type}):data);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const fresh=(prefix:string)=>`${prefix}-${crypto.randomUUID().slice(0,8)}`;
 const groupOf=(id:IconId)=>Object.entries(iconGroups).find(([,ids])=>(ids as readonly string[]).includes(id))?.[0]||'architecture';
-export function DiagramStudio({architecture,incomingProject=null,restore=null,onTitle,rename=null,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,onChange,guard=true,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
+export function DiagramStudio({narration='off',architecture,incomingProject=null,restore=null,onTitle,rename=null,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,onChange,guard=true,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
  /** Plan gates (docs/strategy/pricing-2026-09-28.md): editing is Latte and up; Espresso downloads carry the badge. */
- canEdit?:boolean;badge?:boolean;onUpgrade?:(intent:Intent)=>void;
+ narration?:NarrationAccess;canEdit?:boolean;badge?:boolean;onUpgrade?:(intent:Intent)=>void;
  /** After an upgrade completes, carry on with what was attempted (a new nonce each time). */
  unlock?:{intent:Intent;nonce:number}|null;
  /** The current project, for the page to keep across a sign-in round trip. */
@@ -59,6 +59,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
  // Every edit path asks here first. Free plans can play, inspect, share and download; anything that
  // changes the diagram opens the upgrade dialog for that intent instead of slipping into Edit.
  const locked=!canEdit;
+ const [captionsOpen,setCaptionsOpen]=useState(false);
  function gate(intent:Intent){if(!locked)return false;onUpgrade?.(intent);return true;}
  const [history,setHistory]=useState(()=>({past:[] as Project[],present:restore??project(architecture,pageTheme),future:[] as Project[]}));
  const p=history.present,a=p.architecture;
@@ -128,6 +129,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
  const unlocked=useRef(0);
  useEffect(()=>{if(!unlock||locked||unlocked.current===unlock.nonce)return;unlocked.current=unlock.nonce;const t=setTimeout(()=>{
   if(unlock.intent==='edit'){setTool('select');setMode('compose');player.current?.setMode('compose');setPanel(selection?'properties':'canvas');}
+  else if(unlock.intent==='narration')setCaptionsOpen(true);
   else if(unlock.intent==='add'){setTab('components');setPanel('library');}
   else if(unlock.intent==='customize'){setSelection(null);setSettingsTab('canvas');setPanel('properties');}
  },0);return()=>clearTimeout(t);
@@ -167,7 +169,9 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
   // Each feed's native shape: X plays 16:9, LinkedIn's feed favours 4:5, a README takes a GIF, and
   // everything else (Stories, Reels, Shorts) is vertical.
   setVideoPreset(network==='x'?{format:'mp4',preset:'16:9'}:network==='linkedin'?{format:'mp4',preset:'4:5'}:network==='readme'?{format:'gif',preset:'16:9'}:{format:'mp4',preset:'9:16'});setShareOpen(false);setVideoOpen(true);}}}/>
-  <VideoDialog badge={badge} key={videoPreset?`${videoPreset.format}-${videoPreset.preset}`:'default'} initial={videoPreset} open={videoOpen} onOpenChange={v=>{setVideoOpen(v);if(!v)setVideoPreset(undefined);}} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={videoButton}/>
+  <StoryDownloads open={captionsOpen} onOpenChange={setCaptionsOpen} access={narration} project={p} dark={pageTheme==='dark'} triggerRef={videoButton}
+    videoOpen={videoOpen} onVideoChange={v=>{setVideoOpen(v);if(!v)setVideoPreset(undefined);}} initial={videoPreset} badge={badge}
+    onUnlock={()=>narration==='signin'?onWallet?.():onUpgrade?.('narration')}/>
   <div className={`editor-body panel-${panel}`}>
 
    <nav className={`editor-instrument-rail${railOpen?' is-open':''}`} aria-label="Studio">
@@ -210,6 +214,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
    <aside className="editor-library" id="editor-library" aria-label="Source and component library" hidden={panel!=='library'}><div className="editor-drawer-heading"><h2>{tab==='source'?'Your starting point':tab==='components'?'Component library':'Story outline'}</h2><button className="editor-icon" aria-label="Close library" onClick={closePanel}><X size={17}/></button></div>{tab==='source'?sourcePanel:tab==='steps'?<div className="editor-story-steps"><p>One component at a time. Then the complete picture.</p>{sequence.map((id,i)=>{const node=a.nodes.find(n=>n.id===id)!;return <button key={`${id}-${i}`} aria-current={i===step?'step':undefined} onClick={()=>{if(mode==='compose'){setMode('story');player.current?.setMode('story')}player.current?.go(i);setPanel('canvas')}}><span>{String(i+1).padStart(2,'0')}</span><img src={`/icon-library/svg/${p.nodePalettes[id]||p.componentPalette}/${nodeIcon(node)}.svg`} alt=""/><span>{node.label}<small>{node.description}</small></span></button>})}{!sequence.length&&<p>Connect components to make a story. Use Compose to start.</p>}<button className="editor-secondary editor-wide" onClick={()=>{if(gate('add'))return;setTab('components');changeMode('compose');setPanel('library');}}>Add a component {locked?<PlanPill/>:'+'}</button></div>:<><div className="editor-library-filter"><label><Search size={15}/><Input placeholder="Search components…" aria-label="Search components" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={13}/></button>}</label><StudioSelect aria-label="Component category" value={group} onValueChange={value=>setGroup(value)}><option value="all">All categories · {iconIds.length}</option>{Object.entries(iconGroups).map(([id,ids])=><option key={id} value={id}>{groupLabels[id as keyof typeof groupLabels]} · {ids.length}</option>)}</StudioSelect><p>{locked?<>Browse all {iconIds.length} components. Adding them is part of Latte <PlanPill/></>:inserting?'Choose a component to insert into this connection.':'Click a component to add it to your canvas.'}</p>{inserting&&<button className="editor-quiet" onClick={()=>setInserting('')}>Cancel insertion</button>}</div><div className="editor-icon-grid">{visibleIcons.map(id=><button key={id} onClick={()=>addNode(id)} aria-label={locked?`${catalog[id].label}: adding components is part of Latte`:`Add ${catalog[id].label}`} title={catalog[id].meaning}><img src={`/icon-library/svg/${p.componentPalette}/${id}.svg`} alt="" loading="lazy" width="64" height="64"/><span>{catalog[id].label}</span>{locked?<Lock className="add-sign" size={12}/>:<Plus className="add-sign" size={13}/>}</button>)}{!visibleIcons.length&&<p className="editor-no-results">No matches. Try a broader word or another category.</p>}</div><div className="editor-library-foot"><span>{visibleIcons.length} components</span><a href="/icon-library/index.html" target="_blank" rel="noreferrer">Full catalogue ↗</a></div></>}</aside>
    <div className="editor-center"><div className="editor-floating-actions" data-tour="download"><DropdownMenu><DropdownMenuTrigger asChild><button ref={videoButton} aria-label="Download" className="editor-floating-download" disabled={exporting||!!drawing.error||!a.nodes.length}><ArrowDownToLine size={14}/><span>Download</span><ChevronDown size={14}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
      <DropdownMenuItem onSelect={()=>setVideoOpen(true)}><Clapperboard size={16}/>Video · MP4 or GIF</DropdownMenuItem>
+     <DropdownMenuItem onSelect={()=>setCaptionsOpen(true)}><Captions size={16}/>Script &amp; captions</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>void exportFile('html')}><Play size={16}/>Animation · HTML</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>void exportFile('png')}><ArrowDownToLine size={16}/>Image · PNG</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>void exportFile('svg')}><ArrowDownToLine size={16}/>Vector · SVG</DropdownMenuItem>

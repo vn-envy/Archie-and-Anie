@@ -1,3 +1,4 @@
+import {narrationAvailable} from '@/lib/architecture/narration';
 import {database,setting,ready,onSale,canGenerate,signInMethods,ipLimit,dodoSettings} from '@/lib/commerce/runtime';
 import {walletFor,creditSummary,launchStatus,planFor} from '@/lib/commerce/ledger';
 import {accountForWallet} from '@/lib/commerce/accounts';
@@ -11,7 +12,8 @@ import {touchAccount} from '@/lib/telemetry/visitor';
  *  downloads are gated in the browser (they cost us nothing); AI credits and repositories are
  *  enforced on the server. A wallet on hold still sees all of this, and Billing, but cannot spend. */
 export async function GET(request:Request){
- const base={enabled:canGenerate(),plans:ready(),checkout:onSale(),signIn:signInMethods(),siteKey:setting('TURNSTILE_SITE_KEY'),contact:offer.contact};
+ const enabled=canGenerate();
+ const base={enabled,narration:enabled&&narrationAvailable(setting),plans:ready(),checkout:onSale(),signIn:signInMethods(),siteKey:setting('TURNSTILE_SITE_KEY'),contact:offer.contact};
  if(!base.enabled)return json({...base,signedIn:false,plan:'espresso',entitlements:tiers.espresso,balance:0,expires:null,launch:{remaining:0,credits:launch.credits}});
  try{
   const db=database();await ipLimit(request,'me',60,60);const pool=await launchStatus(db,60000);

@@ -5,6 +5,8 @@ import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
+import type {CaptionCue} from './story-captions';
+import {videoCaptions} from './video-captions';
 import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
@@ -22,6 +24,8 @@ export type VideoExportOptions={
  realtime?:boolean;
  /** MP4 only: a soundtrack voiced from the story's own moments (default on). GIFs are always silent. */
  sound?:boolean;
+ /** MP4 only, including its real-time fallback. Cue times include the opening title card. */
+ captions?:readonly CaptionCue[];
 };
 export type VideoExportResult={blob:Blob;mime:string;filename:string;frames:number;ms:number;duration:number;width:number;height:number;fps:number;codec:string;realtime:boolean;
  /** Diagnostics: distinct diagram rasters, main-thread render time and time spent waiting on the encoder (MP4 only). */
@@ -44,14 +48,22 @@ function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lin
 /** Renders frame i of a project deterministically: the player clock is set to i/fps, never read from wall time. */
 async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fps:number){
  const dark=o.dark??input.dark,p:Project={...input,dark,componentPalette:theme(input.componentPalette,dark),nodePalettes:Object.fromEntries(Object.entries(input.nodePalettes).map(([k,v])=>[k,theme(v,dark)]))};
- const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
+ const captionFont=`600 ${Math.round(40*L.scale)}px ${FONT}`;
+ const captions=await (async()=>{
+  if(o.format!=='mp4'||!o.captions?.length)return null;
+  await document.fonts?.ready;
+  const metrics=document.createElement('canvas').getContext('2d')!;
+  metrics.font=captionFont;
+  return videoCaptions(L,o.captions,text=>metrics.measureText(text).width);
+ })();
+ const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=captions?.diagram??L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
  // Offscreen but laid out: the player frames its camera from the host's box and reads edge geometry from the live SVG.
  host.style.cssText=`position:fixed;left:-${D.w+4000}px;top:0;width:${D.w}px;height:${D.h}px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict`;
  host.setAttribute('aria-hidden','true');host.innerHTML=renderSvg(a,{dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1,animated:false,interactive:true});
  document.body.appendChild(host);
  const svg=host.querySelector('svg')!;svg.setAttribute('width',String(D.w));svg.setAttribute('height',String(D.h));svg.style.maxWidth='none';svg.style.width=D.w+'px';svg.style.height=D.h+'px';
  svg.querySelector('style')?.append(SNAPSHOT_CSS);
- // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
+ // Component details and connection names are drawn by the player inside the diagram.
  // Sound cues arrive in player seconds; they are placed on the video clock once the timeline is known.
  let storyStart=0,speedK=1;const cues:CueEvent[]=[];
  const player=mountStory(host,{...playerConfig(p,'story'),textScale:L.textScale},undefined,(cue,at,n)=>cues.push({cue,at:storyStart+at/speedK,n}));
@@ -95,6 +107,17 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
   for(let i=0;i<n;i++){ctx.fillStyle=i<lit?colors.accent:colors.accent+'26';ctx.fillRect(P.x+i*(w+gap),P.y,w,P.h);}
  }
+ function paintCaption(ctx:CanvasRenderingContext2D,index:number){
+  if(!captions||index<0)return;
+  const {center,lineHeight,padding}=captions,{lines,width}=captions.pages[index];
+  const x=L.width/2,w=width+padding*4,h=lines.length*lineHeight+padding*2;
+  ctx.save();
+  ctx.fillStyle=dark?colors.surface:BRAND.deep;
+  ctx.beginPath();ctx.roundRect(x-w/2,center-h/2,w,h,padding);ctx.fill();
+  ctx.font=captionFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=BRAND.ink;
+  lines.forEach((text,j)=>ctx.fillText(text,x,center+(j-(lines.length-1)/2)*lineHeight,width));
+  ctx.restore();
+ }
  // Cards are static: paint each once and blend the cached bitmap (full-frame gradients cost ~10 ms a frame in software raster).
  const cards:Partial<Record<'title'|'end',HTMLCanvasElement>>={};
  function cardFrame(target:CanvasRenderingContext2D,kind:'title'|'end',alpha:number){
@@ -102,9 +125,12 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   target.save();target.globalAlpha=alpha;target.drawImage(cards[kind]!,0,0);target.restore();
  }
  function paintCard(ctx:CanvasRenderingContext2D,kind:'title'|'end'){
-  const W=L.width,H=L.height,s=L.scale,T=L.type,m=Math.round((tall?80:96)*s),max=W-2*m;
-  const g=ctx.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,BRAND.deep);g.addColorStop(1,BRAND.mid);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  // Story captions normally skip both cards. Leave room for custom cues that include them.
+  const segment=line.segments.find(s=>s.kind===kind)!;
+  const overlay=captions?.pages.some(page=>page.start<segment.end&&page.end>segment.start);
+  const W=L.width,H=overlay?D.y+D.h:L.height,s=L.scale,T=L.type,m=Math.round((tall?80:96)*s),max=W-2*m;
+  const g=ctx.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,BRAND.deep);g.addColorStop(1,BRAND.mid);ctx.fillStyle=g;ctx.fillRect(0,0,W,L.height);
+  const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,L.height);
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if(kind==='title'||o.badge===false){
    const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2);
@@ -127,16 +153,18 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  async function draw(ctx:CanvasRenderingContext2D,i:number,dt:number){
   const f=frameAt(i,fps,line),alpha=Math.round(cardAlpha(f)*1000)/1000,state=player!.renderAt(f.storyTime*speed,dt);
   const lit=f.kind==='title'?0:state.complete||f.kind!=='story'?steps:state.step+1;
-  if(alpha>=1){const sig=`card:${f.kind}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);return true;}
+  const page=captions?.at(f.t)??-1;
+  if(alpha>=1){const sig=`card:${f.kind}|${page}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);paintCaption(ctx,page);return true;}
    // Rasterising the SVG is the dominant cost (~15 ms parse + raster); dwell frames repeat the last snapshot. ViewBox rounding
    // to 0.5 unit (~1 px at story zoom) lets the camera's exponential ease settle into identical snapshots instead of creeping forever.
    const view=svg.getAttribute('viewBox')!.split(/\s+/).map(n=>Math.round(+n*2)/2);svg.setAttribute('viewBox',view.join(' '));
    const xml=serializer.serializeToString(svg);
    if(xml!==snap){const img=await svgImage(xml);layerCtx.clearRect(0,0,D.w,D.h);layerCtx.drawImage(img,0,0,D.w,D.h);snap=xml;stats.snapshots++;}
-   const sig=`${stats.snapshots}|${lit}|${alpha}`;
+   const sig=`${stats.snapshots}|${lit}|${alpha}|${page}`;
    if(sig===painted)return false;painted=sig;
    chrome(ctx,lit);dots(ctx,view);ctx.drawImage(layer,D.x,D.y);
    if(alpha>0)cardFrame(ctx,f.kind==='title'?'title':'end',alpha);
+   paintCaption(ctx,page);
    return true;
  }
  return {frames,line,draw,stats,cues,reset(){painted='';cues.length=0;},dispose(){player.dispose();host.remove();}};

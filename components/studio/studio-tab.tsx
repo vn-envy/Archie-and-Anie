@@ -20,8 +20,16 @@ import type {FunnelEvent} from '@/lib/studio/referrals';
 import {queueDraft,drawAfterSignIn,fingerprint,type Draft,type Picture} from '@/lib/studio/drafts';
 import './source-panel.css';
 const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m=>({default:m.DiagramStudio})));
-/** Four examples, one per kind of reader; the homepage's persona buttons open the others directly. */
-const EXAMPLES=[{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
+// This sample follows the same instant Mermaid import path as a pasted document.
+const orderFlow = `flowchart LR
+  web[Storefront] --> api[Orders API]
+  api --> pay[Payments]
+  api --> db[(Orders DB)]
+  api --> q[[Fulfilment queue]]
+  q --> worker[Fulfilment worker]
+  worker --> stock[(Inventory)]
+  worker --> notify[Notifications]`;
+const EXAMPLES=[{id:'order-flow',name:'Order flow'},{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
 const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
 /** A picture over the 4 MB cap (a phone photo of a whiteboard) is redrawn here as a JPEG at 2,048 px on its longest
  *  side, then 1,600 px if that is still too big, on white. The server's own cap and checks are unchanged. */
@@ -117,7 +125,16 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const {importSource}=await import('@/lib/import');const result=importSource(text,filename);arrive(result.architecture);setSource('');
   notify(`Drawn from your ${FORMATS[result.format]} instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');}
   catch(e){setError(e instanceof Error?e.message:'This source could not be read.')}finally{setBusy(false)}}
- async function loadExample(id:string){setError('');setImporting(true);try{const [doc,result]=await Promise.all([fetch(`/examples/${id}.md`),fetch(`/examples/${id}${['tauri','prometheus'].includes(id)?'-detailed':''}.json`)]);if(!doc.ok)throw new Error('Example could not be loaded.');setText(await doc.text());setFilename(`${id}/architecture.md`);setExample(id);setMode('document');if(result.ok){const data:any=await result.json();arrive(data.architecture);setSource(data.source);}else setSource('');}catch(e){setError(e instanceof Error?e.message:'Could not load example.')}finally{setImporting(false)}}
+ async function loadExample(id:string){setError('');setImporting(true);try{
+  if(id==='order-flow'){
+   const {importSource}=await import('@/lib/import');
+   const filename='order.mmd';
+   const {architecture}=importSource(orderFlow,filename);
+   setText(orderFlow);setFilename(filename);setExample(id);setMode('document');setSource('');arrive(architecture);
+   notify('Follow an order from Storefront to Inventory. Open Download to edit the captions.');
+   return;
+  }
+  const [doc,result]=await Promise.all([fetch(`/examples/${id}.md`),fetch(`/examples/${id}${['tauri','prometheus'].includes(id)?'-detailed':''}.json`)]);if(!doc.ok)throw new Error('Example could not be loaded.');setText(await doc.text());setFilename(`${id}/architecture.md`);setExample(id);setMode('document');if(result.ok){const data:any=await result.json();arrive(data.architecture);setSource(data.source);}else setSource('');}catch(e){setError(e instanceof Error?e.message:'Could not load example.')}finally{setImporting(false)}}
  async function upload(file?:File){if(!file||busy)return;setError('');if(!/\.(md|mdx|txt|mmd|mermaid|archie|ya?ml|json|tf)$/i.test(file.name)){setError('Choose a Markdown, text, Mermaid, YAML, JSON or Terraform file.');return;}
   const json=/\.json$/i.test(file.name);if(file.size>(json?500000:320000)){setError('Use a document under 80,000 characters.');return;}const content=await file.text();
   // A saved .archie.json reopens as the project it is, on every plan: no model, no credit. Other JSON that only
@@ -164,6 +181,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  // four examples, and one line under the button. Everything else is in the placeholder or the privacy note.
  const [dragging,setDragging]=useState(false),modeIndex=Math.max(0,MODES.findIndex(([v])=>v===mode));
  function drop(file?:File){setDragging(false);if(!file)return;if(/^image\//.test(file.type)){setMode('image');void uploadPicture(file);}else void upload(file);}
+ const aiOffline=me?.enabled===false;
  const max=detected?200000:MAX_CHARS,ready=mode==='image'?!!picture:mode==='document'&&text.trim().length>=80;
  const sourcePanel=(<aside className="source-panel">
     <div className="source-modes" role="tablist" aria-label="Architecture source" style={{'--i':modeIndex} as CSSProperties}>
@@ -199,10 +217,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
     <div className="source-go">
      {error&&<div className="error" role="alert">{error}{error===drawError&&<Button variant="outline" size="xs" disabled={busy||importing||readingPicture||!ready} onClick={()=>void generate()}>Try again</Button>}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
      {detected&&mode==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
-     :<Button className="generate-button" onClick={generate} disabled={busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':'Draw it · choose a plan'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
-     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':`Sign in to draw with AI: ${tiers.espresso.credits} free a month${me?.launch.remaining?`, plus ${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts`:''}.`}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI or Anthropic reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed. Your tabs stay in this browser for up to a week, so a reload brings them back; closing a studio tab or signing out removes them.</span></details></p>
+     :<Button className="generate-button" onClick={generate} disabled={aiOffline||busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':aiOffline?'AI drawing unavailable':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':me.checkout?'Draw it · choose a plan':'Check credits'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
+     <div className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':aiOffline?'Try Order flow or paste a Mermaid flowchart to draw for free.':me?.signedIn?'One credit, given back if the diagram fails.':`Sign in to draw with AI: ${tiers.espresso.credits} free a month${me?.launch.remaining?`, plus ${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts`:''}.`}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI or Anthropic reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed. Your tabs stay in this browser for up to a week, so a reload brings them back; closing a studio tab or signing out removes them.</span></details></div>
     </div>
    </aside>);
  if(!shown)return null;
- return <Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio architecture={architecture} incomingProject={remixProject} restore={snapshot} onTitle={onTitle} rename={renameReq} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} waiting={drawing&&!buildEvents.length} sourceRequest={sourceRequest} active={active} pageTheme={pageTheme} onPageThemeChange={onPageThemeChange} onWallet={onWallet} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={notify} canEdit={canEdit} badge={badge} onUpgrade={onUpgrade} unlock={unlock} projectRef={mine} onChange={onCanvas} guard={false} planChip={planChip}/></Suspense>;
+ const narration=!me?.narration||me.held?'off':!me.signedIn?'signin':me.plan!=='espresso'?'paid':me.checkout?'upgrade':'paused';
+ return <Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio narration={narration} architecture={architecture} incomingProject={remixProject} restore={snapshot} onTitle={onTitle} rename={renameReq} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} waiting={drawing&&!buildEvents.length} sourceRequest={sourceRequest} active={active} pageTheme={pageTheme} onPageThemeChange={onPageThemeChange} onWallet={onWallet} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={notify} canEdit={canEdit} badge={badge} onUpgrade={onUpgrade} unlock={unlock} projectRef={mine} onChange={onCanvas} guard={false} planChip={planChip}/></Suspense>;
 }
